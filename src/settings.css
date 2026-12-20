@@ -17,6 +17,7 @@ dialog[data-game=settings] {
   gap: .25rem;
 }
 .volume-title span { color: var(--accent); font-variant-numeric: tabular-nums }
+.settings-toggles { margin-block-end: .65rem }
 .volume-row {
   display: grid;
   grid-template-columns: auto minmax(0,1fr);
@@ -76,7 +77,7 @@ dialog[data-game=settings] {
 .side-choice > svg:last-child { position: absolute; inset-block-start: .35rem; inset-inline-end: .35rem; width: 1.15rem; height: 1.15rem; stroke-width: 3 }
 .side-choices input:checked + .side-choice { color: var(--accent); border-color: currentColor; background: var(--soft) }
 .side-choices input:focus-visible + .side-choice, .volume-row input:focus-visible { outline: 3px solid #5745ba; outline-offset: 3px }
-@media (max-height: 25rem) {
+@media (max-height: 25rem), (max-width: 22rem) and (max-height: 38rem) {
   dialog[data-game=settings] { padding-block: .8rem }
   dialog[data-game=settings] .sheet-title { margin-block-end: .3rem }
   dialog[data-game=settings] h1 { font-size: 1.55rem }
@@ -85,6 +86,18 @@ dialog[data-game=settings] {
   .side-choice { padding: .55rem .3rem; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .65rem }
   .side-preview { inline-size: 2.85rem }
   .side-choice > svg:last-child { position: static }
+}
+@media (orientation:landscape) and (min-width: 550px) and (max-height: 510px) {
+  dialog[open][data-game=settings]:has(.settings-toggles) {
+    display: grid;
+    inline-size: min(43rem, 100% - 1.8rem);
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    column-gap: 1.65rem;
+    align-items: start;
+  }
+  dialog[data-game=settings] .sheet-title { grid-column: 1/-1 }
+  .settings-toggles { grid-row: 2/5; margin-block-end: 0 }
+  .settings-toggles #kids-detail { margin-block-end: .5rem }
 }
 @container game (max-width: 18rem) {
   .side-choices { grid-template-columns: minmax(0,1fr) }

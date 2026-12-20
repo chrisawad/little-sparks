@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import {
   ArrowRight, Baby, BookOpen, Cast, Check, ChevronDown, ChevronRight, CircleHelp, Download, ExternalLink, Hand,
-  LayoutGrid, RefreshCw, RotateCcw, Smile, Smartphone, Sparkles, Tv, UserRound, Volume2, VolumeX,
+  LayoutGrid, Music, RefreshCw, RotateCcw, Smile, Smartphone, Sparkles, Tv, UserRound, Volume2, VolumeX,
 } from 'lucide-react'
 import { activities, byWord, levels, operations, type Activity, type Operation } from './deck.ts'
 import { current, operands, cardNumber, review, start, type Game, type Run } from './game.ts'
 import {
-  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resendBoard, resetCast, saveForUpdate, setVolume, stopCast, subscribe, toggleSound,
+  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resendBoard, resetCast, saveForUpdate, setMusic, setVolume, stopCast, subscribe, toggleSound,
 } from './controller.ts'
 import { applyUpdate, deferUpdate, installApp, usePwa } from './pwa.ts'
 import { problem } from './display.ts'
@@ -60,12 +60,12 @@ function Landing({ open, kids }: { open: (modal: Modal) => void, kids: boolean }
 }
 
 function VolumeControl() {
-  const { sound, volume } = useSyncExternalStore(subscribe, getState)
+  const { sound, volume, tvSound } = useSyncExternalStore(subscribe, getState)
   const value = sound ? volume : 0
   return <>
     <div className="volume-title">
       <label htmlFor="game-volume">Volume</label>
-      <span>{value}%</span>
+      <span>{tvSound && 'TV · '}{value}%</span>
     </div>
     <div className="volume-row">
       <button type="button" onClick={toggleSound} aria-label={sound ? 'Mute sound' : 'Unmute sound'}>
@@ -247,7 +247,7 @@ function Help({ close }: { close: () => void }) {
 }
 
 function TVOptions({ watch, close }: { watch: boolean, close: () => void }) {
-  const { status, notice, link, discovery, delivery } = useSyncExternalStore(subscribe, getState)
+  const { status, notice, link, discovery, delivery, tvSound } = useSyncExternalStore(subscribe, getState)
   if (localTV) return <Sheet title="Wi-Fi preview" close={close}>
     <p role="status">{link === 'linked' ? 'This phone controls the computer’s TV view. Your prompts stay here.' :
       link === 'busy' ? 'Another phone is playing. Disconnect it before choosing this phone.' :
@@ -279,7 +279,9 @@ function TVOptions({ watch, close }: { watch: boolean, close: () => void }) {
     <div className="cast-options">
       <div role="status">
         {status === 'local' && <p>Casting isn’t set up yet. You can play every game on this phone.</p>}
-        {status === 'connected' && <p>{delivery === 'shown' ? 'Your TV has the current board. The controls stay on your phone.' :
+        {status === 'connected' && <p>{delivery === 'shown' ? (tvSound ?
+          'Your TV has the current board. Use Settings on this phone for music and volume.' :
+          'Your TV has the current board. Sound is on this phone. Stop casting and reconnect to load TV audio.') :
           delivery === 'sending' ? 'Sending the board to your TV…' :
           delivery === 'legacy' ? 'Your TV is running an earlier version. If the board is missing, stop casting and choose your TV again.' :
           'Your TV hasn’t confirmed the board. Send it again or stop casting and reconnect. Your card will stay here.'}</p>}
@@ -373,7 +375,7 @@ function Round({ game, run, open, kids }: { game: Game, run: Run, open: (modal: 
 }
 
 export function App() {
-  const { game, status, unsaved, link, delivery } = useSyncExternalStore(subscribe, getState)
+  const { game, status, unsaved, link, delivery, music } = useSyncExternalStore(subscribe, getState)
   const { showInstall, installing } = usePwa()
   const watching = useTVLinked() && status !== 'connected'
   const modal = usePanel()
@@ -465,14 +467,22 @@ export function App() {
         <Finished game={game} run={run} /> : <Round game={game} run={run} open={showPanel} kids={kids} />}
     </main>
     {modal === 'settings' ? <SettingsSheet close={dismiss}>
-      <label className="kids-setting">
-        <Smile aria-hidden="true" />
-        <span>Kids mode</span>
-        <input type="checkbox" role="switch" aria-describedby="kids-detail" checked={kidsMode}
-          onChange={event => changeKidsMode(event.currentTarget.checked)} />
-      </label>
-      <p id="kids-detail">{hosting ? 'While another player is here, this device keeps the grown-up controls.' :
-        'Fill the screen with the board and hide grown-up prompts. Tap the child or grown-up beside Settings to switch.'}</p>
+      <div className="settings-toggles">
+        <label className="kids-setting" htmlFor="kids-mode">
+          <Smile aria-hidden="true" />
+          <span>Kids mode</span>
+          <input id="kids-mode" type="checkbox" role="switch" aria-describedby="kids-detail" checked={kidsMode}
+            onChange={event => changeKidsMode(event.currentTarget.checked)} />
+        </label>
+        <p id="kids-detail">{hosting ? 'While another player is here, this device keeps the grown-up controls.' :
+          'Give the board more space. Tap the grown-up beside Settings to switch back.'}</p>
+        <label className="kids-setting" htmlFor="game-music">
+          <Music aria-hidden="true" />
+          <span>Music</span>
+          <input id="game-music" type="checkbox" role="switch" checked={music}
+            onChange={event => setMusic(event.currentTarget.checked)} />
+        </label>
+      </div>
       <VolumeControl />
     </SettingsSheet> :
       modal === 'family' || modal === 'endRoom' ?

@@ -7,6 +7,7 @@ const senderPath = '**/cv/js/sender/v1/cast_sender.js*'
 const receiverPath = '**/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js'
 declare global {
   interface Window {
+    inspectAudio(): {playing:boolean, loops:number, notes:number, peak:number, level:number}
     fake: {
       devices(found: boolean, notify?: boolean): void, picker: string, lookups: string[], options: Record<string,unknown>, wake(): void,
       rediscover(id: string): void, lose(): void, sent: {namespace: string, data: Snapshot}[],
@@ -18,6 +19,90 @@ declare global {
     }
   }
 }
+
+// Sample the actual Web Audio mix without touching the machine's volume.
+function measureGameAudio() {
+  let master: GainNode | undefined
+  let meter: AnalyserNode | undefined
+  let loops = 0, notes = 0
+  const createGain = AudioContext.prototype.createGain
+  AudioContext.prototype.createGain = function() {
+    const gain = createGain.call(this)
+    if (master?.context !== this) {
+      master = gain
+      meter = this.createAnalyser()
+      master.connect(meter)
+    }
+    return gain
+  }
+  const createNote = AudioContext.prototype.createOscillator
+  AudioContext.prototype.createOscillator = function() {
+    notes++
+    return createNote.call(this)
+  }
+  const createTrack = AudioContext.prototype.createBufferSource
+  AudioContext.prototype.createBufferSource = function() {
+    const source = createTrack.call(this)
+    const start = source.start.bind(source)
+    source.start = (...args) => {
+      if (source.loop && source.buffer?.duration === 48) loops++
+      start(...args)
+    }
+    return source
+  }
+  window.inspectAudio = () => {
+    const playing = master?.context.state === 'running'
+    const samples = new Float32Array(2048)
+    if (playing) meter?.getFloatTimeDomainData(samples)
+    return {playing,loops,notes,peak:Math.max(...samples),level:Math.round(100 * (master?.gain.value ?? 0))}
+  }
+}
+
+test('Music and chimes move to the confirmed TV and back with no double audio or replayed answers', async ({page,context}) => {
+  await context.addInitScript(measureGameAudio)
+  const tv = await bridge(context,page)
+  // A regular tab emulating a receiver may need an initial media gesture.
+  await tv.locator('.waiting').click()
+  const audio = (p:Page) => p.evaluate(()=>window.inspectAudio())
+  const audible = (p:Page) => expect.poll(async()=>(await audio(p)).peak).toBeGreaterThan(.0005)
+  expect((await audio(page)).loops).toBe(0)
+  await choose(page,'make','1')
+  await audible(page)
+  await pair(page)
+  await audible(tv)
+  expect(await audio(page)).toMatchObject({playing:false,loops:1,notes:0})
+  await cell(page,0).click()
+  await press(page,'Check 1')
+  await expect.poll(async()=>(await audio(tv)).notes).toBe(3)
+  await press(page,'Connected')
+  await press(page,'Send board again')
+  await expect(page.getByRole('dialog')).toContainText('TV has the current board')
+  await press(page,'Back to game')
+  await press(page,'Settings')
+  await expect(page.locator('.volume-title')).toContainText('TV · 100%')
+  const music = page.getByRole('switch',{name:'Music'})
+  await expect(music).toBeChecked()
+  await music.click()
+  await expect.poll(async()=>(await audio(tv)).peak).toBeLessThan(.0001)
+  expect(await audio(tv)).toMatchObject({loops:1,notes:3})
+  await page.getByRole('slider',{name:'Volume'}).fill('32')
+  await expect.poll(async()=>(await audio(tv)).level).toBe(32)
+  await press(page,'Mute sound')
+  await expect.poll(async()=>(await audio(tv)).playing).toBe(false)
+  await press(page,'Unmute sound')
+  await expect.poll(async()=>(await audio(tv)).notes).toBe(6)
+  expect((await audio(tv)).loops).toBe(1)
+  await music.click()
+  await expect.poll(async()=>(await audio(tv)).loops).toBe(2)
+  await press(page,'Close')
+  await press(page,'Connected')
+  await press(page,'Stop casting')
+  await audible(page)
+  await expect.poll(async()=>(await audio(tv)).playing).toBe(false)
+  expect(await audio(page)).toMatchObject({level:32,loops:2,notes:0})
+  await press(page,'Games')
+  await expect.poll(async()=>(await audio(page)).peak).toBeLessThan(.0001)
+})
 
 async function bridge(context: BrowserContext, page: Page) {
   await context.addInitScript(() => {

@@ -1,6 +1,7 @@
 import { namespace, object, type Snapshot } from './display.ts'
+import type { SoundMessage } from './audio.ts'
 
-export type CastMessage = Snapshot | { type:'board', snapshot:Snapshot } |
+export type CastMessage = Snapshot | SoundMessage | { type:'board', snapshot:Snapshot } |
   { type:'getDisplayStatus', requestId:number }
 export type Delivery = 'sending' | 'shown' | 'waiting' | 'legacy'
 type Listener = (name:string, message:unknown) => void
@@ -16,7 +17,7 @@ type Sender = {
 
 // The shared sender pairs the phone. Only the receiver can confirm which
 // board it actually rendered. Keep one outstanding check for the latest view.
-export function castBoard(sender:Sender, notify:(state:Delivery)=>void) {
+export function castBoard(sender:Sender, notify:(state:Delivery, supportsSound?:boolean)=>void) {
   let session: DisplaySession | undefined
   let target: Snapshot | undefined
   let timer: number | undefined
@@ -47,7 +48,8 @@ export function castBoard(sender:Sender, notify:(state:Delivery)=>void) {
     if (!object(shown) || shown.roundId !== target.roundId ||
       shown.revision !== target.revision || shown.kind !== target.view.kind) return
     cancel()
-    notify('shown')
+    const audio = reply.littleSparksAudio
+    notify('shown', object(audio) && audio.state !== 'unavailable')
   }
 
   function attach(next?: DisplaySession) {
