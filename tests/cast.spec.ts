@@ -60,7 +60,10 @@ test('Two WebRTC children share one parent-controlled Cast receiver', async ({ c
   expect(signal[0]).toContain('127.0.0.1:4219/peerjs')
   const first = await browser.newPage({hasTouch:true})
   const second = await browser.newPage({hasTouch:true})
+  const watched = await browser.newPage({viewport:{width:1280,height:720}})
   try {
+    await watched.goto(origin+'/tv.html'+new URL(invite!).hash)
+    await expect(watched.locator('.welcome')).toBeVisible({timeout:12000})
     for (const [i,child] of [first,second].entries()) {
       child.on('websocket', ws=>signal.push(ws.url()))
       await child.goto(invite!)
@@ -84,18 +87,23 @@ test('Two WebRTC children share one parent-controlled Cast receiver', async ({ c
     await expect(cell(first,12)).toBeDisabled()
     await cell(second,12).tap()
     await visibleCounters(tv,10,3)
+    await visibleCounters(watched,10,3)
+    await expect(watched.locator('.question')).toHaveText('10 + 3 = ?')
     expect((await last(page)).view).toEqual({kind:'sum',start:10,plus:3,added:7168,building:true})
     await press(page,'Show answer')
     await expect(tv.locator('.question')).toHaveText('10 + 3 = 13')
+    await expect(watched.locator('.question')).toHaveText('10 + 3 = 13')
     await page.getByRole('button',{name:/Family room/}).click()
     await press(page,'End room')
     await press(page,'End for everyone')
     for (const child of [first,second]) await expect(child.locator('h1')).toHaveText('All done!')
+    await expect(watched.getByLabel('Room code')).toBeVisible()
     await expect(button(page,'Connected')).toBeVisible()
     expect(JSON.stringify(await messages(page))).not.toMatch(/guest-|host-|Moon|Star|badge/)
   } finally {
     await first.close()
     await second.close()
+    await watched.close()
   }
 })
 

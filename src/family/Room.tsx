@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react'
-import { Check, ChevronDown, Copy, ExternalLink, Hand, Share2, Smartphone, Users } from 'lucide-react'
+import { Check, ChevronDown, Copy, ExternalLink, Hand, Share2, Smartphone, Tv, Users } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { getState } from '../controller.ts'
 import { home, joinURL, loopback } from './connection.ts'
@@ -8,6 +8,37 @@ import { SymbolBadge, JoinForm } from './shared.tsx'
 import type { Badge } from './protocol.ts'
 
 const useRoom = () => useSyncExternalStore(family.subscribe,family.get)
+
+export function DisplayRoom() {
+  const {code,phase,viewers,message} = useRoom()
+  const link = new URL('./tv.html',location.href)
+  if (code) link.hash = 'room='+code
+  const ready = phase === 'connected'
+  const opening = phase === 'connecting' || phase === 'reconnecting'
+  return <section className="watch-link">
+    <h2>TV browser or tablet</h2>
+    {ready ? <>
+      <p>Open this address on the other screen and enter the room code, or scan here to watch.</p>
+      <p className="watch-path">{link.host}{link.pathname}</p>
+      <div className="invite">
+        <div className="invite-qr">
+          <QRCodeSVG size={170} level="M" marginSize={3} fgColor="#203657" title="Scan to watch this room" value={link.href} />
+        </div>
+        <div><strong className="invite-code">{code}</strong>
+          <p role="status">{viewers ? viewers + (viewers===1?' screen linked':' screens linked') : 'Waiting for a screen…'}</p>
+        </div>
+      </div>
+    </> : <>
+      <p role="status">{message || 'Show just the puzzle in another browser. Your phone keeps the controls.'}</p>
+      <button className="secondary" disabled={opening} onClick={phase==='paused' ? family.retry : family.create}>
+        <Tv aria-hidden="true" /> {opening ? 'Connecting…' : phase==='paused' ? 'Try again' : 'Create room for TV'}
+      </button>
+    </>}
+    <a className="text-button" href={link.href} target="_blank" rel="noopener noreferrer">
+      <ExternalLink aria-hidden="true" /> {ready ? 'Open watch screen' : 'Use this screen as the TV'}
+    </a>
+  </section>
+}
 
 export function RoomButton({open}:{open:()=>void}) {
   const {phase,present} = useRoom()

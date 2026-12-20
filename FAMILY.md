@@ -10,9 +10,10 @@ One grown-up can invite up to seven additional devices. The parent plays normall
 | --- | --- | --- |
 | Computer’s TV page | Grown-up only | Controller with access to hints, answers and the TV |
 | Family room on the grown-up’s phone | Each participating child | Child screen with a six-character room code |
+| Play on TV on the grown-up’s phone | Tablet acting as a display | Read-only puzzle at [the TV page](https://chrisawad.github.io/little-sparks/tv.html) |
 | Screenshot gallery | Nobody | Examples from finished test sessions |
 
-Use the parent phone to choose which symbol has the turn. The other children follow along. If the phone lacks a built-in share menu, **Share invite** lets you copy the child link. Keep both links in the family. Anyone with the room code can request a seat. Local HTTP is intended for a trusted home network.
+Use the parent phone to choose which symbol has the turn. The other children follow along. If the phone lacks a built-in share menu, **Share invite** lets you copy the child link. Keep the links in the family. Anyone with the room code can request a seat. Local HTTP is intended for a trusted home network.
 
 ## A child’s turn
 
@@ -32,7 +33,8 @@ Little Sparks pins [@chrisawad/multiplayer v1.2.0](https://github.com/chrisawad/
 - [The parent adapter](src/family/parent.ts) applies requests to the current game. [Rules](src/family/rules.ts) validate the sending seat, turn, card and sequence. [Allowed moves](src/family/moves.ts) depend on the current activity and stage. Old actions cannot carry over to another card or a later turn. A child cannot select another player or reveal an answer.
 - [The child page](play.html) has a separate entry bundle. It receives the display-safe card, symbols and its own permitted controls. Predictions go to the parent. Read-only children and the TV never receive the entered number. No guest handoff is allowed. The room state contains the seat list and no private game. Explicit end sends an empty display and closes connections instead of transferring the host seat.
 - On the [Wi-Fi preview](scripts/home.mjs) and loopback Vite previews, [the local connection](src/family/local.ts) uses the package’s `hostFor`, `startRoom` and response validators. [The computer](scripts/rooms.mjs) forwards ordered messages between sockets, so WebRTC support over HTTP and internet signaling are unnecessary. The Wi-Fi child URL is independent of the randomly generated TV controller URL.
-- On a hosted secure origin, [the connection module](src/family/connection.ts) loads the package’s `createGroupMultiplayer` and PeerJS when someone creates, joins or resumes a room. It uses PeerJS defaults for signaling and connectivity. No custom relay or external accounts have been configured. Internet play on a deployed origin remains unverified.
+- On a hosted secure origin, [the connection module](src/family/connection.ts) loads the package’s `createGroupMultiplayer` and PeerJS when someone creates, joins or resumes a room. It uses PeerJS defaults for signaling and connectivity. No custom relay has been configured. A restrictive network may block connections between devices.
+- [The read-only TV](src/family/tv.ts) joins as a viewer. It can follow the parent with zero child devices. The display receives the public puzzle without names, device symbols, hints for the grown-up or entered predictions. The watch link and the play link have separate roles.
 
 ## Verification
 

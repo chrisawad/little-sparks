@@ -2,13 +2,21 @@
 
 A family game for a TV and one grown-up’s phone. The TV shows the puzzle. Use the same phone to give quiet hints and build an answer, or invite children to take turns on their own devices.
 
-**[Play Little Sparks](https://chrisawad.github.io/little-sparks/)** on a phone or tablet. Pick a game for one screen or choose **Family** → **Create private room** to play on several devices. The phone runs the game. No computer is required. A dedicated Chromecast receiver is bundled and tested with simulated SDKs. Google registration and physical Chromecast testing are pending.
+**[Play Little Sparks](https://littlesparks.chrisawad.com/)** on a phone or tablet. Pick a game for one screen or choose **Family** → **Create private room** to play on several devices. The phone runs the game. No computer is required. A dedicated Chromecast receiver is bundled and tested with simulated SDKs. Google registration and physical Chromecast testing are pending.
 
 [Teaching notes and sources](LEARNING.md) · [Cast and device tests](CAST.md) · [Family rooms](FAMILY.md) · [Pictures and fonts](ARTWORK.md)
 
 ## Play at home
 
 Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s device. The first load needs internet access. The phone caches the game for offline single-screen play. [Invite other devices](#add-a-childs-phone-or-tablet) while online.
+
+### Put the puzzle on a bigger screen
+
+1. From the parent phone, select **Play on TV**. If you don’t already have a family room, choose **Create room for TV**.
+2. On a tablet, scan the watch code shown there. On a TV with a compatible web browser, open [the TV page](https://chrisawad.github.io/little-sparks/tv.html) and enter the six-character code. You can also open the normal game URL and choose **Play on TV** → **Use this screen as the TV**.
+3. Return to the game on the parent phone. The linked screen shows the current puzzle without the parent controls. No child device is required. Use **Family** on the phone to invite a child with touch controls.
+
+The watch screen uses a browser that supports WebRTC. A Chromecast without a browser will need the separate [Google receiver setup](CAST.md#physical-device-setup-still-pending).
 
 ## Optional development previews
 
@@ -53,6 +61,8 @@ The standard production game caches its local cards, fonts and screens after the
 Each set has three cards. **Again later** marks one for an optional review after the set. **Repeat** resets the same card. **Finish** ends the set early. **Games** returns to the menu. Selecting a different set starts a new round.
 
 ## Develop and verify
+
+[GitHub Actions](.github/workflows/pages.yml) tests the game on pushes to main, publishes the static `dist/` files to [GitHub Pages](https://chrisawad.github.io/little-sparks/) and compares the deployed files with the tested build. The repository’s optional `CAST_APP_ID` variable must belong to Little Sparks. The forwarding address is managed separately.
 
 | Command | Purpose |
 | --- | --- |

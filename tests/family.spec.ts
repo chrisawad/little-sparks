@@ -21,6 +21,43 @@ async function pick(page:Page,name:string) {
   await press(page,name)
 }
 
+test('A phone can drive a read-only TV browser with no child devices or Cast receiver', async ({page,browser})=>{
+  await page.goto('/')
+  await press(page,'TV preview')
+  await page.getByText('Link a separate screen').click()
+  await press(page,'Create room for TV')
+  const code = await page.locator('.invite-code').innerText()
+  const tv = await browser.newPage({viewport:{width:1280,height:720}})
+  try {
+    await tv.goto('http://127.0.0.1:4216/tv.html')
+    await tv.getByLabel('Room code').fill(code.toLowerCase())
+    await press(tv,'Watch on TV')
+    await expect(tv.locator('.welcome')).toBeVisible()
+    await expect(page.getByText('1 screen linked')).toBeVisible()
+    await press(page,'Play on this screen')
+    await choose(page,'name','dog')
+    await press(page,'Give a choice')
+    await expect(tv.locator('.picture img')).toBeVisible()
+    await expect(tv.locator('body')).not.toContainText(/dog|woof|choice/i)
+    await press(page,'Show word')
+    await expect(tv.locator('.pair')).toContainText('dog')
+    await press(page,'Games')
+    await choose(page,'make','6')
+    await cell(page,3).click()
+    await visibleCounters(tv,1)
+    await tv.reload()
+    await visibleCounters(tv,1)
+    await cell(page,6).click()
+    await visibleCounters(tv,2)
+    await expect(tv.locator('button,input')).toHaveCount(0)
+    await page.getByRole('button',{name:/Family room/}).click()
+    await press(page,'End room')
+    await press(page,'End for everyone')
+    await expect(tv.getByLabel('Room code')).toBeVisible()
+    await visibleCounters(page,2)
+  } finally { await tv.close() }
+})
+
 test('Private room passes a live ten-frame between two children and the parent', async ({page,browser})=>{
   await page.goto('/')
   const tv = await preview(page)

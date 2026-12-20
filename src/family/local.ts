@@ -39,7 +39,7 @@ export function openLocal(rules:Rules, request:Join, receive:Receive, lost:()=>v
   let room: ReturnType<typeof startRoom<Family>> | undefined
   const clients = new Map<number,ReturnType<typeof participant>>()
   let closed = false
-  let seat = 0
+  let seat:number|'tv' = 0
   let ready = false
   let probe = 0
   let waiting: number | undefined
@@ -100,8 +100,11 @@ export function openLocal(rules:Rules, request:Join, receive:Receive, lost:()=>v
         return
       }
       const data = value as Response
-      if (!seat && data.type === 'welcome' && data.code === code && integer(data.role,1,7) &&
-          guestToken(data.token) && (request.type !== 'resume' || request.token === data.token)) {
+      if (!seat && data.type === 'welcome' && data.code === code && request.type === 'watch' &&
+          data.role === 'tv' && data.token === '') {
+        seat = 'tv'
+      } else if (!seat && data.type === 'welcome' && data.code === code && request.type !== 'watch' &&
+          integer(data.role,1,7) && guestToken(data.token) && (request.type !== 'resume' || request.token === data.token)) {
         seat = data.role
       } else if ((!seat && data.type !== 'error') || !validResponse<Family>(rules,data,seat)) {
         return fail('The room sent an unreadable card.')

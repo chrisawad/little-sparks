@@ -10,6 +10,7 @@ export interface Parent {
   pad(): Pad
   input(action: Input): boolean
   present(who: Badge): boolean
+  connected(): boolean
   read(key: string): unknown
   save(key: string, data: Save | null): void
 }
@@ -28,7 +29,7 @@ export function roomRules(parent?: Parent): Rules {
   const puzzle = () => parent?.view() ?? welcome
   const roster = (): Roster => ({...empty(), round:puzzle().roundId})
   return {
-    namespace, codeLength:6, maxPlayers:badges.length + 1, maxViewers:0,
+    namespace, codeLength:6, maxPlayers:badges.length + 1, maxViewers:4,
     load: key => parent?.read(key),
     save: (key, data) => parent?.save(key, data),
     validatePlayer: p => p?.edition === 1 ? '' : 'Open the latest Little Sparks game.',
@@ -41,7 +42,9 @@ export function roomRules(parent?: Parent): Rules {
       if (!parent || !validRoster(data) || data.ended || data.setup.type !== 'create' || data.setup.public) return null
       return {...roster(), members:data.members.slice(), epoch:data.epoch+1}
     },
-    players: s => ({active:s.members.length ? s.members.length+1 : 0, queued:0}),
+    // Empty saved lobbies have no players yet. Once the host is connected,
+    // updates also need to reach a TV with no child devices in the room.
+    players: s => ({active:s.members.length || parent?.connected() ? s.members.length+1 : 0, queued:0}),
     start: () => ({...roster(), members:[badges[0]]}),
     enqueue(s) {
       const free = badges.find(value => !s.members.includes(value))
@@ -83,6 +86,9 @@ export function roomRules(parent?: Parent): Rules {
     project(s,viewer) {
       const selected = typeof viewer === 'number' && viewer > 0 && s.members[viewer-1] === s.turn
       const snap = s.ended ? welcome : puzzle()
+      if (viewer === 'tv') return {
+        ...empty(), puzzle:snap, round:snap.roundId, ended:s.ended, pad:'watch',
+      }
       return {
         ...s, members:s.members.slice(), round:snap.roundId, puzzle:snap,
         reply:selected || viewer === 0 ? s.reply : '',

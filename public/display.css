@@ -68,6 +68,23 @@
   border-radius: 2.2vmin;
   box-shadow: 0 .7vmin 2vmin #25487122;
 }
+.screen.waiting.tv-entry { gap:2vmin; padding:6vmin 5vw 11vmin }
+.screen.waiting.tv-entry > img { width:19vmin }
+.screen.waiting.tv-entry h1 { font-size:9vmin }
+.screen.waiting.tv-entry p { font-size:clamp(1rem,3.4vmin,2.4rem); text-wrap:balance }
+.tv-entry form {
+  display:flex; flex-wrap:wrap; justify-content:center; gap:1.8vmin;
+  width:min(92vw,50em); margin-top:2vmin;
+}
+.tv-entry input,.tv-entry button {
+  font:600 clamp(1.2rem,4.2vmin,3rem)/1.2 var(--round);
+  min-height:48px; border-radius:.58em; padding:.48em .8em;
+  border:3px solid #3265a7; background:white; color:#223c60;
+}
+.tv-entry input { width:min(86vw,10em); min-width:0; letter-spacing:.07em; text-align:center }
+.tv-entry button { background:#1c5590; border-color:#1c5590; color:white; cursor:pointer }
+.tv-entry button:disabled { background:#e6eff8; color:#435a77; border-color:#b0c0d7; cursor:default }
+.tv-entry :focus-visible { outline:5px solid #6d3cb9; outline-offset:3px }
 .screen .print {
   font: 700 min(32vmin, 21vw)/1.35 var(--reading);
   font-size: min(39cqmin, 19cqw);

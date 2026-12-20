@@ -9,7 +9,8 @@ import {
   chooseTV, getState, loadCast, localTV, previewURL, resetCast, stopCast, subscribe, toggleSound, update,
 } from './controller.ts'
 import { TurnPanel } from './TurnPanel.tsx'
-import { RoomButton, RoomPanel, TurnPicker } from './family/Room.tsx'
+import { DisplayRoom, RoomButton, RoomPanel, TurnPicker } from './family/Room.tsx'
+import { loopback } from './family/connection.ts'
 
 type Modal = Activity | 'help' | 'tv' | 'family'
 const games: Activity[] = ['name', 'read', 'make', 'add']
@@ -102,7 +103,8 @@ function Help({ close }: { close: () => void }) {
         <p>Play three cards at your own pace. Skip, repeat or switch games whenever you like.</p></div>
       <Monitor aria-hidden="true" /><div><h2>Share the puzzle</h2>
         <p>{localTV ? 'Keep the TV tab open on the computer. Look for “TV linked” on your phone.' :
-          'Play on this screen or open TV preview in a second tab.'} Only the puzzle goes to the other screen.</p></div>
+          loopback ? 'Play on this screen or open TV preview in a second tab.' :
+          'Choose Play on TV to link another browser on a TV or tablet.'} Only the puzzle goes to the other screen.</p></div>
       <Smartphone aria-hidden="true" /><div><h2>Play on more devices</h2>
         <p>Open Family and create a private room. Invite children with the code, then tap a symbol to give one child a turn.</p></div>
       <BookOpen aria-hidden="true" /><div><h2>Take turns</h2>
@@ -146,6 +148,8 @@ function TVOptions({ close }: { close: () => void }) {
       {(notice || status === 'picking' || status === 'connected') &&
         <button className="text-button" onClick={resetCast}><RefreshCw aria-hidden="true" /> Reset Cast</button>}
     </div>}
+    {!loopback && <DisplayRoom />}
+    {loopback && <>
     <h2>TV preview</h2>
     {previewURL ? <>
       <p>Open a second tab in this browser and move it to a bigger screen. Keep this tab open to play.</p>
@@ -153,7 +157,10 @@ function TVOptions({ close }: { close: () => void }) {
         rel="noopener noreferrer" onClick={close}><ExternalLink aria-hidden="true" /> Open TV preview</a>
     </> : <p>This browser can’t link the two tabs. You can still play here.</p>}
     {status === 'local' && <p className="note">This local version has no Chromecast receiver registered yet.</p>}
-    <button className="text-button" onClick={close}>{status === 'connected' ? 'Back to game' : 'Play on this screen'}</button>
+    <details><summary>Link a separate screen</summary><DisplayRoom /></details>
+    </>}
+    {!loopback && status === 'local' && <p className="note">Direct Chromecast support is pending. Use a device with a web browser.</p>}
+    <button className="text-button" onClick={close}>{status === 'connected' || !loopback ? 'Back to game' : 'Play on this screen'}</button>
   </Sheet>
 }
 
@@ -232,7 +239,7 @@ export function App() {
       <button className="bubble tv-link" onClick={() => setModal('tv')} aria-haspopup="dialog">
         {status === 'local' ? <Tv aria-hidden="true" /> : <Cast aria-hidden="true" />}
         {localTV ? link === 'linked' ? 'TV linked' : link === 'busy' ? 'TV in use' : 'Wi-Fi preview' :
-          status === 'connected' ? 'Connected' : status === 'local' ? 'TV preview' : 'Play on TV'}
+          status === 'connected' ? 'Connected' : status === 'local' && loopback ? 'TV preview' : 'Play on TV'}
       </button>
     </header>
     <TurnPicker open={()=>setModal('family')} />
