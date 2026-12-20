@@ -26,7 +26,7 @@ if (homeMode) {
     stage.append(code)
   })
   link.connect()
-} else if (/^[a-f0-9]{24}$/.test(id) && 'BroadcastChannel' in window) {
+} else if (import.meta.env.MODE !== 'pages' && /^[a-f0-9]{24}$/.test(id) && 'BroadcastChannel' in window) {
   const channel = new BroadcastChannel(previewPrefix + id)
   channel.onmessage = ({ data }) => {
     if (data === 'close') display.clear()
@@ -37,5 +37,7 @@ if (homeMode) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() })
   refresh()
 } else {
-  document.querySelector('#screen p')!.textContent = 'Open TV preview from the Little Sparks game in this browser.'
+  void import('./family/tv.ts').then(({watchRoom})=>watchRoom(display)).catch(()=>{
+    document.querySelector('#screen p')!.textContent = 'Please check the connection and reopen this page.'
+  })
 }

@@ -9,6 +9,7 @@ One grown-up can invite up to seven additional devices. The parent plays normall
 | Where you see it | Who scans | What opens |
 | --- | --- | --- |
 | Family room on the grown-up’s phone | Each participating child | Child screen with a six-character room code |
+| **Cast** → **Use TV browser** on the grown-up’s phone | A tablet acting as a display | The [read-only TV page](https://chrisawad.github.io/little-sparks/tv.html). A TV browser can enter the code instead. |
 | Optional local developer preview | Grown-up only | Test controller for the local preview |
 | Screenshot gallery | Nobody | Examples from finished test sessions |
 
@@ -23,7 +24,7 @@ Use the parent phone to choose which symbol has the turn. The other children fol
 | Make the Number | Add and remove counters, undo or signal readiness | Check the arrangement and show another way |
 | Add It Up | Predict aloud or send a number. When invited to build, add diamonds or undo | Receive the prediction privately, begin building and reveal the total |
 
-If a child’s connection drops, the parent takes over. A returning child can reclaim their symbol by reopening the same tab. Tap the symbol to hand back control. If the parent refreshes, the game and room resume from tab storage when available. The parent selects the next child. If a device was put to sleep, give it a moment to reconnect before tapping **Try again**. Ending the room clears child screens. The parent’s card and TV connection continue. The last child explicitly leaving also ends the room.
+If a child’s connection drops, the parent takes over. A returning child can reclaim their symbol by reopening the same tab. Tap the symbol to hand back control. If the parent refreshes, the game and room resume from tab storage when available. The parent selects the next child. If a device was put to sleep, give it a moment to reconnect before tapping **Try again**. Ending the room clears child screens and browser displays. The parent’s card and any direct Chromecast connection continue. The last child explicitly leaving also ends the room.
 
 ## Implementation
 
@@ -32,7 +33,8 @@ Little Sparks pins [@chrisawad/multiplayer v1.2.0](https://github.com/chrisawad/
 - [The parent adapter](src/family/parent.ts) applies requests to the current game. [Rules](src/family/rules.ts) validate the sending seat, turn, card and sequence. [Allowed moves](src/family/moves.ts) depend on the current activity and stage. Old actions cannot carry over to another card or a later turn. A child cannot select another player or reveal an answer.
 - [The child page](play.html) has a separate entry bundle. It receives the display-safe card, symbols and its own permitted controls. Predictions go to the parent. Read-only children and the TV never receive the entered number. No guest handoff is allowed. The room state contains the seat list and no private game. Explicit end sends an empty display and closes connections instead of transferring the host seat.
 - On the [Wi-Fi preview](scripts/home.mjs) and loopback Vite previews, [the local connection](src/family/local.ts) uses the package’s `hostFor`, `startRoom` and response validators. [The computer](scripts/rooms.mjs) forwards ordered messages between sockets, so WebRTC support over HTTP and internet signaling are unnecessary. The Wi-Fi child URL is independent of the randomly generated TV controller URL.
-- On a hosted secure origin, [the connection module](src/family/connection.ts) loads the package’s `createGroupMultiplayer` and PeerJS when someone creates, joins or resumes a room. It uses PeerJS defaults for signaling and connectivity. No custom relay or external accounts have been configured. Internet play on a deployed origin remains unverified.
+- On a hosted secure origin, [the connection module](src/family/connection.ts) loads the package’s `createGroupMultiplayer` and PeerJS when someone creates, joins or resumes a room. It uses PeerJS defaults for signaling and connectivity. No custom relay or external accounts have been configured. Networks that restrict WebRTC may block a connection.
+- The [browser display](src/family/tv.ts) uses a viewer seat. It shows the public puzzle without turn symbols, entered predictions or the grown-up’s controls. With no child devices connected, use **TV linked** → **End TV room** to stop. When children are playing, close the display tab to leave them connected.
 
 ## Verification
 

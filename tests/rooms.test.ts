@@ -8,7 +8,7 @@ import { roomRules } from '../src/family/rules.ts'
 function createRoom() {
   let game = start(initial,'make',2,'6')
   const rules = roomRules({
-    view:()=>snapshot(game),pad:()=>padFor(game),read:()=>null,save:()=>{},present:()=>true,
+    view:()=>snapshot(game),pad:()=>padFor(game),read:()=>null,save:()=>{},present:()=>true,connected:()=>true,
     input(action) {
       const next = childMove(game,action)
       if (!next) return false
@@ -63,6 +63,12 @@ test('Each child keeps its badge, only the selected child has controls, and cred
   assert.equal(rules.players(state).active,8)
   choose('Rocket')
   assert.equal(run(event({kind:'help'}),7),true)
+  const tv = rules.project(state,'tv')
+  assert.equal(validChild(tv,'tv'),true)
+  assert.equal(tv.pad,'watch')
+  assert.deepEqual(tv.members,[])
+  assert.equal(tv.reply,'')
+  assert.equal(tv.turn,null)
   for(let seat=1;seat<=7;seat++) {
     const view = {...rules.project(state,seat),seat}
     assert.equal(validChild(view,seat),true)

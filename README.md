@@ -9,6 +9,7 @@
 Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s device. Choose a game and a set, or expand **Choose the first card** to try a specific example. The first load needs internet access. Once the game is cached you can use that same GitHub Pages address for offline play.
 
 - **Cast** shares just the puzzle with a Chromecast. In Chrome on Android, tap **Cast**, choose your TV and keep playing. Select **Connected** → **Stop casting** to return to phone-only play. The card stays in place. While [the receiver](CAST.md) is in private testing, the TV must be registered as a test device in the same Google Cast developer account.
+- **Cast** → **Use TV browser** appears when direct casting is unavailable or no TV was selected. On an iPhone or iPad, use this option to show the puzzle on a second screen. Open [littlesparks.chrisawad.com/tv](https://littlesparks.chrisawad.com/tv) in the TV’s browser, enter the six-character code from the phone and choose **Watch on TV**. The display needs a browser with WebRTC. A tablet can also scan the TV QR code. Your phone keeps the controls.
 - **Family** lets you [invite children](#add-a-childs-phone-or-tablet) to join from other devices. This works independently of casting.
 
 ### Add a child’s phone or tablet
@@ -69,7 +70,7 @@ Each set has three cards. **Again later** marks one for an optional review after
 | `npm run check` | Type-check the app and tests |
 | `npm test` | Test all ten-frame layouts, addition levels, card privacy, private room permissions, turn order and validation |
 | `npm run build` | Build the controller, child page, TV, classic Cast receiver and offline cache in `dist/` |
-| `npm run build:pages` | Build the hosted phone and child experiences, dedicated Cast receiver and offline cache, omitting the developer TV preview |
+| `npm run build:pages` | Build the website, child screen, read-only TV page, dedicated Cast receiver and offline cache |
 | `npx playwright install chromium` | Install the test browser if needed |
 | `npm run test:browser` | Test isolated production builds in Chromium, including private rooms, WebRTC, the Wi-Fi preview and simulated Cast |
 

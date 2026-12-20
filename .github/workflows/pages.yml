@@ -34,7 +34,7 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Check cards, counters and turns
         run: npm test
-      - name: Build the phone game, child screen and Chromecast receiver
+      - name: Build the phone game, child screen, browser display and Chromecast receiver
         env:
           VITE_CAST_APP_ID: ${{ vars.CAST_APP_ID }}
         run: |
@@ -50,8 +50,7 @@ jobs:
         id: verify
         working-directory: dist
         run: |
-          test ! -e tv.html
-          for file in index.html play.html receiver.html receiver.js manifest.webmanifest sw.js; do
+          for file in index.html play.html tv.html receiver.html receiver.js manifest.webmanifest sw.js; do
             test -s "$file"
           done
           {

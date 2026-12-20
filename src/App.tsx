@@ -9,7 +9,7 @@ import {
   chooseTV, getState, loadCast, localTV, previewMode, previewURL, resetCast, stopCast, subscribe, toggleSound, update,
 } from './controller.ts'
 import { TurnPanel } from './TurnPanel.tsx'
-import { RoomButton, RoomPanel, TurnPicker } from './family/Room.tsx'
+import { DisplayRoom, linkBrowser, RoomButton, RoomPanel, TurnPicker, useTVLinked } from './family/Room.tsx'
 
 type Modal = Activity | 'help' | 'tv' | 'pair' | 'family'
 const games: Activity[] = ['name', 'read', 'make', 'add']
@@ -117,6 +117,8 @@ function Help({ close }: { close: () => void }) {
 
 function TVOptions({ close }: { close: () => void }) {
   const { status, notice, link } = useSyncExternalStore(subscribe, getState)
+  const linked = useTVLinked()
+  const [watch,setWatch] = useState(linked && status !== 'connected')
   if (localTV) return <Sheet title="Wi-Fi preview" close={close}>
     <p role="status">{link === 'linked' ? 'This phone controls the computer’s TV view. Your prompts stay here.' :
       link === 'busy' ? 'Another phone is playing. Disconnect it before choosing this phone.' :
@@ -135,6 +137,10 @@ function TVOptions({ close }: { close: () => void }) {
     </> : <p>This browser can’t link the two tabs. You can still play here.</p>}
     <button className="text-button" onClick={close}>Play on this screen</button>
   </Sheet>
+  if (watch) return <Sheet title="TV browser" close={close}>
+    <DisplayRoom close={close} />
+  </Sheet>
+  const fallback = status === 'unsupported' || status === 'local' || (status === 'ready' && !!notice)
   function back() {
     if (getState().status === 'picking') stopCast()
     close()
@@ -145,14 +151,19 @@ function TVOptions({ close }: { close: () => void }) {
         {status === 'local' && <p>Casting isn’t set up yet. You can play every game on this phone.</p>}
         {status === 'connected' && <p>Your TV shows the puzzle. The controls and grown-up prompts stay on your phone.</p>}
         {status === 'loading' && <p>Getting Cast ready…</p>}
-        {status === 'unsupported' && <p>Cast isn’t available here. To cast, try Chrome on Android with your TV on the same Wi-Fi.</p>}
+        {status === 'unsupported' && <p>Cast isn’t available here. You can still show the puzzle in a TV or tablet browser.</p>}
         {status === 'picking' && <p>Choose your TV on this phone.</p>}
         {notice && <p>{notice}</p>}
       </div>
       {status === 'ready' && <button className="primary" onClick={chooseTV}>
         <Cast aria-hidden="true" /> {notice ? 'Try again' : 'Choose TV'}
       </button>}
-      {status === 'unsupported' && <button className="secondary" onClick={() => void loadCast()}>Try again</button>}
+      {fallback && <button className={status === 'ready' ? 'secondary' : 'primary'}
+        onClick={() => { linkBrowser(); setWatch(true) }}>
+        <Tv aria-hidden="true" /> Use TV browser
+      </button>}
+      {status === 'unsupported' && 'PresentationRequest' in window &&
+        <button className="secondary" onClick={() => void loadCast()}>Try again</button>}
       {status === 'connected' &&
         <button className="secondary" onClick={() => { stopCast(); close() }}>Stop casting</button>}
       {(notice || status === 'picking' || status === 'connected') &&
@@ -211,6 +222,7 @@ function Round({ game, run, open }: { game: Game, run: Run, open: (modal: Modal)
 
 export function App() {
   const { game, sound, status, unsaved, link } = useSyncExternalStore(subscribe, getState)
+  const watching = useTVLinked() && status !== 'connected'
   const [modal, setModal] = useState<Modal | null>(null)
   const close = () => setModal(null)
   const { run } = game
@@ -219,7 +231,7 @@ export function App() {
   function cast() {
     setModal(status === 'connected' ? 'tv' : 'pair')
     // Keep the native device picker in the same user gesture as the Cast tap.
-    if (status === 'ready') chooseTV()
+    if (status === 'ready' && !watching) chooseTV()
   }
   useLayoutEffect(() => {
     if (modal === 'pair' && status === 'connected') setModal(null)
@@ -244,9 +256,9 @@ export function App() {
       </button>
       <RoomButton open={()=>setModal('family')} />
       <button className="bubble tv-link" onClick={cast} aria-haspopup="dialog">
-        {localTV || previewMode ? <Tv aria-hidden="true" /> : <Cast aria-hidden="true" />}
+        {localTV || previewMode || watching ? <Tv aria-hidden="true" /> : <Cast aria-hidden="true" />}
         {localTV ? link === 'linked' ? 'TV linked' : link === 'busy' ? 'TV in use' : 'Wi-Fi preview' :
-          status === 'connected' ? 'Connected' : previewMode ? 'TV preview' : 'Cast'}
+          status === 'connected' ? 'Connected' : watching ? 'TV linked' : previewMode ? 'TV preview' : 'Cast'}
       </button>
     </header>
     <TurnPicker open={()=>setModal('family')} />
