@@ -8,7 +8,7 @@
 
 Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s device. Choose a game and a set, or expand **Choose the first card** to try a specific example. The first load needs internet access. Once the game is cached you can use that same GitHub Pages address for offline play.
 
-- **Cast** shares just the puzzle with a Chromecast. Tap it on the phone, choose a TV and keep playing. Select **Connected** → **Stop casting** to return to phone-only play. The card stays in place. The [dedicated receiver](CAST.md) has passed simulated tests. Google registration and physical testing are pending.
+- **Cast** shares just the puzzle with a Chromecast. In Chrome on Android, tap **Cast**, choose your TV and keep playing. Select **Connected** → **Stop casting** to return to phone-only play. The card stays in place. While [the receiver](CAST.md) is in private testing, the TV must be registered as a test device in the same Google Cast developer account.
 - **Family** lets you [invite children](#add-a-childs-phone-or-tablet) to join from other devices. This works independently of casting.
 
 ## Optional development previews

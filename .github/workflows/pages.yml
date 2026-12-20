@@ -37,7 +37,11 @@ jobs:
       - name: Build the phone game, child screen and Chromecast receiver
         env:
           VITE_CAST_APP_ID: ${{ vars.CAST_APP_ID }}
-        run: npm run build:pages
+        run: |
+          npm run build:pages
+          if [ -n "$VITE_CAST_APP_ID" ]; then
+            grep -Fq -- "$VITE_CAST_APP_ID" dist/assets/index-*.js
+          fi
       - name: Install test browser
         run: npx playwright install --with-deps chromium --only-shell
       - name: Check play, private rooms and simulated Cast

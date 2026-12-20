@@ -30,11 +30,11 @@ The picture allowlist contains `p01` through `p20`. The receiver replaces the ol
 - **Direct Cast.** On a secure page with `VITE_CAST_APP_ID`, the controller preloads a single shared sender and calls `connect()` directly from the **Cast** tap. It restores the round before resuming a saved session, probes again on wake and sends the latest snapshot whenever paired. **Reset Cast** saves before detaching and reloading. A failed save leaves the active game intact.
 - **Receiver.** `receiver.html` loads the [Web Receiver framework](https://developers.google.com/cast/docs/web_receiver/basic) before the deferred `receiver.js` bundle. Both ends use `urn:x-cast:com.chrisawad.littlesparks.display`. The shared library handles pairing and transport. Disconnect clears the display immediately, including the previous sequence number.
 
-## Physical device setup still pending
+## Private Chromecast test
 
 1. Use [the Little Sparks game](https://chrisawad.github.io/little-sparks/) and its dedicated [receiver page](https://chrisawad.github.io/little-sparks/receiver.html). Keep its path and registration independent of Doodle Dash.
-2. When authorized, register Little Sparks as a [Custom Web Receiver and register the test Chromecast](https://developers.google.com/cast/docs/registration). Use only its own application ID.
-3. For Pages, set the repository Actions variable `CAST_APP_ID` and run the Pages workflow. For a local build, copy `.env.example` to `.env.local` and set `VITE_CAST_APP_ID`. Verify the receiver document, script, fonts and pictures are reachable by the device.
+2. The dedicated Custom Web Receiver is set up for private testing. Use a [registered test Chromecast](https://developers.google.com/cast/docs/registration#register-devices) in the same Google Cast developer account. Connect the phone and TV to the same Wi-Fi.
+3. Pages reads the repository Actions variable `CAST_APP_ID` at build time. Re-run the Pages workflow after any change. A configured build verifies that the phone bundle contains that ID. For a local build, copy `.env.example` to `.env.local` and set `VITE_CAST_APP_ID`. Verify the receiver document, script, fonts and pictures are reachable by the device.
 4. On a phone in Chrome on Android, start a game, tap **Cast** and choose the registered TV. Test all activities, sleep and wake, phone refresh, a second sender, explicit disconnect and reconnect. Confirm the answer stays hidden until the adult reveals it. Select **Connected** → **Stop casting** and confirm the phone keeps the current card and counters.
 
 ## Acceptance checks
