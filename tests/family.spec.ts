@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
-import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, press, preview, visibleCounters } from './helpers.ts'
+import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, press, preview, settingsOnRight, visibleCounters } from './helpers.ts'
 
 async function start(page:Page) {
   await press(page,'Family room')
@@ -336,6 +336,7 @@ test('Join errors stay recoverable and the parent and child controls fit small s
         await p.setViewportSize({width,height})
         await p.addStyleTag({content:'html{font-size:'+font+'%}'})
         await noOverflow(p)
+        if (font === 100) await settingsOnRight(p)
       }
     }
   } finally { await child.context().close() }

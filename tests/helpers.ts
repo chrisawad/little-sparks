@@ -8,6 +8,16 @@ export const letter = (page: Page, index: number) => page.locator('.reading-card
 export const nextSound = (page: Page) => page.locator('.reading-card').click({position:{x:22,y:24}})
 export const cell = (page: Page, index: number) => page.locator('.cell').nth(index)
 
+export async function settingsOnRight(page: Page) {
+  const position = await button(page, 'Settings').evaluate(gear => {
+    const header = gear.closest('header')!.getBoundingClientRect()
+    const rect = gear.getBoundingClientRect()
+    return { inset: header.right - rect.right, offset: rect.top - header.top }
+  })
+  expect(Math.abs(position.inset)).toBeLessThan(1)
+  expect(position.offset).toBeLessThan(8)
+}
+
 export async function choose(page: Page, mode: Activity, first: string) {
   await page.locator('[data-game="' + mode + '"] .game-tile').click()
   await page.locator('summary').click()

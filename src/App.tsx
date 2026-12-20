@@ -30,7 +30,7 @@ function Brand() {
 }
 
 function Landing({ open }: { open: (modal: Modal) => void }) {
-  const { showInstall, installing, update: release } = usePwa()
+  const { update: release } = usePwa()
   return <div className="landing">
     <Brand />
     <p className="invitation">What shall we play?</p>
@@ -50,10 +50,6 @@ function Landing({ open }: { open: (modal: Modal) => void }) {
       <button className="how" onClick={() => open('help')} aria-haspopup="dialog">
         <CircleHelp aria-hidden="true" /> How to play
       </button>
-      {showInstall && <button className="how install" disabled={installing}
-        onClick={() => void installApp(() => open('install'))}>
-        <Download aria-hidden="true" /> Install
-      </button>}
       {release === 'later' && <button className="how" onClick={() => applyUpdate(saveForUpdate)}>
         <RefreshCw aria-hidden="true" /> Update now
       </button>}
@@ -374,6 +370,7 @@ function Round({ game, run, open }: { game: Game, run: Run, open: (modal: Modal)
 
 export function App() {
   const { game, status, unsaved, link } = useSyncExternalStore(subscribe, getState)
+  const { showInstall, installing } = usePwa()
   const watching = useTVLinked() && status !== 'connected'
   const modal = usePanel()
   const { run } = game
@@ -408,13 +405,19 @@ export function App() {
       {run && <button className="bubble" onClick={toGames}>
         <LayoutGrid aria-hidden="true" /> Games
       </button>}
-      <SettingsButton open={() => showPanel('settings')} />
-      <RoomButton open={()=>showPanel('family')} />
+      {!run && showInstall && <button className="bubble install" disabled={installing}
+        onClick={() => void installApp(() => showPanel('install'))}>
+        <Download aria-hidden="true" /> Install
+      </button>}
+      <div className="family-slot">
+        <RoomButton open={() => showPanel('family')} />
+      </div>
       <button className="bubble tv-link" onClick={cast} aria-haspopup="dialog">
-        {localTV || previewMode || watching ? <Tv aria-hidden="true" /> : <Cast aria-hidden="true" />}
+        {localTV || previewMode || watching ? <Tv className="preview-icon" aria-hidden="true" /> : <Cast aria-hidden="true" />}
         {localTV ? link === 'linked' ? 'TV linked' : link === 'busy' ? 'TV in use' : 'Wi-Fi preview' :
           status === 'connected' ? 'Connected' : watching ? 'TV linked' : previewMode ? 'TV preview' : 'Cast'}
       </button>
+      <SettingsButton open={() => showPanel('settings')} />
     </header>
     <UpdateNotice modalOpen={modal !== null} />
     <TurnPicker open={()=>showPanel('family')} />

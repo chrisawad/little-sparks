@@ -31,6 +31,19 @@ The picture allowlist contains `p01` through `p60`. The receiver replaces the ol
 - **Direct Cast.** On a secure page with `VITE_CAST_APP_ID`, the controller loads one shared sender when the Cast panel opens. A saved session reconnects on startup. It observes [the framework’s Cast state](https://developers.google.com/cast/docs/reference/web_sender/cast.framework#CastState) independently of the SDK load. On first use, **Choose TV** opens the native picker directly from a user gesture. Once the sender is ready, **Cast** opens the picker in one tap when a device is available or discovery information is missing. When the framework reports no devices, the panel stays open, listens for changes and offers **Choose TV** for a manual search. The game rechecks on wake. **Reset Cast** saves before detaching and reloading. A failed save leaves the active game intact.
 - **Receiver.** `receiver.html` loads the [Web Receiver framework](https://developers.google.com/cast/docs/web_receiver/basic) before the deferred `receiver.js` bundle. Both ends use `urn:x-cast:com.chrisawad.littlesparks.display`. The shared library handles pairing and transport. Disconnect clears the display immediately, including the previous sequence number.
 
+## Google Cast console
+
+In the [Cast Developer Console](https://cast.google.com/publish/), open the existing **Little Sparks** registration. The phone and TV load different pages.
+
+| Field | Little Sparks value |
+| --- | --- |
+| Sender Details → Web → Website URL | `https://chrisawad.github.io/little-sparks/` |
+| Custom Receiver → Receiver Application URL | `https://chrisawad.github.io/little-sparks/receiver.html` |
+| Native Android, Android TV and iOS details | Leave blank. The installed game runs as a web app. |
+| Audio-only devices | Leave unchecked. Players need to see the puzzle. |
+
+Google asks for [sender information before publication](https://developers.google.com/cast/docs/registration). A GitHub Pages deployment only updates the website. Publishing the receiver separately allows compatible Cast devices worldwide to use it. Appearance in Google's app directory is a separate choice. If the console asks for an icon, use the [512 × 512 game icon](public/icon-512.png).
+
 ## Private Chromecast test
 
 1. Use [the Little Sparks game](https://chrisawad.github.io/little-sparks/) and its dedicated [receiver page](https://chrisawad.github.io/little-sparks/receiver.html). Keep its path and registration independent of Doodle Dash.

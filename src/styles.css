@@ -72,6 +72,7 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
 .bar {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   width: min(100%, 88rem);
   gap: .75rem;
   align-items: center;
@@ -89,8 +90,13 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
 .bubble svg { width: 1.4rem; height: 1.4rem }
 .icon { padding: .65rem; width: 48px; height: 48px; flex: none; border-radius: 50% }
 .icon[aria-pressed=true] { color: #0b6374 }
-.playing .bar .icon { margin-left: auto }
-.app:not(.playing) .tv-link { margin-left: auto }
+/* The available space changes when Cast connects or Install disappears. */
+.family-slot {
+  container: family-slot / inline-size;
+  flex: 1 0 44px;
+  display: flex;
+  justify-content: flex-end;
+}
 .app main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -306,7 +312,6 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
   .tile-copy > span { font-size: .81rem }
   .how { padding-inline: .8rem; gap: .38rem }
   .bubble { gap: .35rem; padding-inline: .7rem; font-size: .94rem }
-  .bar { gap: .45rem }
 }
 @media (prefers-reduced-motion: no-preference) {
   button, a { transition: transform .16s ease, background-color .16s, box-shadow .16s }
@@ -346,12 +351,36 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
 }
 .update-notice span { padding: .28rem; font-weight: 850 }
 .update-now { background: #204c89; color: white; border-radius: 1.4rem }
+@container game (max-width: 31rem) {
+  .bar { gap: .5rem }
+  .bar :where(.bubble:not(.icon)) { padding-inline: .6rem; gap: .32rem }
+}
+@container game (max-width: 23.5rem) {
+  .bar .preview-icon { display: none }
+}
+@container game (max-width: 22rem) {
+  .bar { gap: .35rem }
+  .bar :where(.bubble:not(.icon)) { font-size: .9rem; padding-inline: .42rem; gap: .28rem }
+  .bar .bubble:not(.icon) svg { width: 1.2rem }
+}
+@container game (max-width: 20.5rem) {
+  .bar > button:first-child svg { display: none }
+}
+@container family-slot (max-width: 8.8rem) {
+  .bar .family-link { font-size: .94rem; gap: .26rem; padding-inline: .45rem }
+}
+@container family-slot (max-width: 6.6rem) {
+  .bar .family-link { padding: 0; border-radius: 50% }
+  .family-link span { display: none }
+}
 /* Narrow in units of the user's chosen type size, including text-only zoom. */
 @container game (max-width: 18rem) {
-  .bar { justify-content: space-between; gap: .4rem }
-  .bar .bubble { flex-shrink: 0; max-width: 100%; padding: .43rem .62rem; font-size: .93rem }
-  .bar .icon { width: max(44px, 2.2rem); height: max(44px, 2.2rem); padding: 0 }
-  .bar .tv-link { margin-inline: auto }
+  .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto }
+  .bar .bubble { padding-block: .43rem }
+  .bar .icon, .bar .family-slot:not(:first-child) .family-link { width: max(44px, 2.2rem); height: max(44px, 2.2rem); padding: 0 }
+  .bar .bubble:not(.icon) svg { width: 26px; height: 26px }
+  .bar .family-slot:not(:first-child) { inline-size: max(44px, 2.2rem) }
+  .bar .family-slot:first-child { grid-column: 1 / -1; justify-content: flex-start }
   .landing { width: 100%; margin-block: 1rem }
   .brand { font-size: 1.5rem; margin: 0; gap: .1em }
   .brand img { width: 1.1em }

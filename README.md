@@ -14,8 +14,8 @@ Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s 
 
 ### Install, settings and updates
 
-- Tap **Install** next to **How to play** in the game menu and confirm the browser’s install prompt. On Android you can also choose **Add to Home screen** → **Install** in Chrome. On iPhone or iPad, open the game in Safari and choose **Share** → **Add to Home Screen**. Enable **Open as Web App** if offered, then tap **Add**.
-- Open the **Settings** gear at the top. **Volume** starts at 100%. Tap the speaker to mute or restore the last audible level. The slider controls the game’s chime. There’s no microphone or automatic speech grading.
+- Tap **Install** at the top left of the game menu and confirm the browser’s install prompt. On Android you can also choose **Add to Home screen** → **Install** in Chrome. On iPhone or iPad, open the game in Safari and choose **Share** → **Add to Home Screen**. Enable **Open as Web App** if offered, then tap **Add**.
+- Open the **Settings** gear at the top right of the menu or a game. **Volume** starts at 100%. Tap the speaker to mute or restore the last audible level. The slider controls the game’s chime. There’s no microphone or automatic speech grading.
 - **Board in landscape** starts on the right. Choose **Left** to switch hands. Each device remembers its own preferences when browser storage is available. Narrow layouts keep the board above the controls.
 - Use the system **Back** button or gesture to close panels, return to the set picker or go back to the game menu. It steps through screens. **Undo** changes a counter. **Games** goes straight to the menu.
 - The game checks for releases when it opens, when you return, when the connection comes back and every two minutes while visible. When a new release finishes downloading, choose **Update now** to reload this tab with the current card, counters and answer, or **Later** to keep playing. The update button stays on the game menu. If the tab can’t save your round, finish the round first.

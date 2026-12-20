@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { namespace, validSnapshot, type Snapshot } from '../src/display.ts'
-import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, press, visibleCounters } from './helpers.ts'
+import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, press, settingsOnRight, visibleCounters } from './helpers.ts'
 
 const origin = 'http://127.0.0.1:4217'
 const senderPath = '**/cv/js/sender/v1/cast_sender.js*'
@@ -89,6 +89,10 @@ test('Cast is optional and a phone can start, cast and stop mid-card with every 
   await expect(tv.locator('.waiting')).toBeVisible()
   await pair(page)
   await visibleCounters(tv,3)
+  await settingsOnRight(page)
+  await page.setViewportSize({width:320,height:568})
+  await settingsOnRight(page)
+  await noOverflow(page)
   expect(await page.evaluate(() => window.fake.gestures)).toEqual([true])
   await press(page,'Connected')
   await expect(page.getByRole('dialog')).not.toContainText('preview')

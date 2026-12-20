@@ -1,7 +1,37 @@
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { expect, test } from '@playwright/test'
-import { button, cell, choose, noOverflow, press, visibleCounters } from './helpers.ts'
+import { button, cell, choose, noOverflow, press, settingsOnRight, visibleCounters } from './helpers.ts'
+
+test('Install starts the menu header and Settings stays on the right in a game and after installation', async ({page}) => {
+  await page.goto('http://127.0.0.1:4220/')
+  const bar = page.locator('header.bar')
+  await expect(bar.getByRole('button', {name:'Install'})).toBeVisible()
+  await expect(page.locator('main').getByRole('button', {name:'Install'})).toHaveCount(0)
+  await page.evaluate(() => document.fonts.ready)
+  const checkLayout = async (first: string) => {
+    for (const [width, height] of [[320,568],[375,667],[390,844],[568,320],[1024,768]]) {
+      await page.setViewportSize({width,height})
+      const offset = await button(page,first).evaluate(el =>
+        el.getBoundingClientRect().left - el.closest('header')!.getBoundingClientRect().left)
+      expect(Math.abs(offset)).toBeLessThan(1)
+      await settingsOnRight(page)
+      await noOverflow(page)
+    }
+  }
+  await checkLayout('Install')
+  await choose(page,'make','6')
+  await expect(button(page,'Install')).toHaveCount(0)
+  await checkLayout('Games')
+  await press(page,'Games')
+  await page.setViewportSize({width:320,height:568})
+  await expect(button(page,'Install')).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
+  await expect(button(page,'Install')).toHaveCount(0)
+  await settingsOnRight(page)
+  await press(page,'Settings')
+  await expect(page.getByRole('slider',{name:'Volume'})).toBeVisible()
+})
 
 test('Install uses the browser prompt in the tap and permits a retry after dismissal', async ({page}) => {
   await page.goto('/')
