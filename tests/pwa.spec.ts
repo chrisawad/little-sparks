@@ -70,13 +70,15 @@ test('Old addition cards recover in one step and the previous silent default bec
     sessionStorage.setItem(key,JSON.stringify(save))
   })
   await page.reload()
-  await expect(button(page,'Sound')).toHaveAttribute('aria-pressed','true')
+  await press(page,'Settings')
+  await expect(page.getByRole('slider',{name:'Volume'})).toHaveValue('100')
+  await press(page,'Close')
   await visibleCounters(page,8,1)
   await press(page,'1')
   await cell(page,8).click()
   await press(page,'1')
   await expect(page.locator('.guess')).toHaveText('11')
-  await expect(button(page,'Check')).toBeVisible()
+  await expect(button(page,'Show answer')).toBeVisible()
   await page.evaluate(() => {
     const key = 'little-sparks.tab.v1'
     const save = JSON.parse(sessionStorage.getItem(key)!)
@@ -88,7 +90,7 @@ test('Old addition cards recover in one step and the previous silent default bec
   await expect(page.locator('.guess')).toHaveText('11')
   await expect(button(page,'Show answer')).toBeVisible()
   await cell(page,10).click()
-  await expect(page.locator('.sum-note')).toContainText('That’s right')
+  await expect(page.locator('.expression')).toHaveText('8 + 3 = 10 + 1 = 11')
 })
 
 // Isolate each test on a fresh origin. Change the generated worker's version
@@ -255,8 +257,6 @@ test.describe('PWA release lifecycle', () => {
       await expect(button(page,'Update now')).toHaveCount(0)
       await cell(page,10).click()
       await press(page,'1')
-      await press(page,'Check')
-      await press(page,'Show answer')
       await expect(page.locator('.expression')).toHaveText('8 + 3 = 10 + 1 = 11')
       await expect(other.locator('html')).toHaveAttribute('data-release','1')
       await visibleCounters(other,1)

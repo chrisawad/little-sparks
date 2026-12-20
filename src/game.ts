@@ -1,5 +1,5 @@
 import { byWord, levels, type Activity } from './deck.ts'
-import { count, filled, has, integer, object, validAdded, type Snapshot, type View } from './display.ts'
+import { count, filled, has, integer, needsDigit, object, validMarkers, type Snapshot, type View } from './display.ts'
 
 export type NameTurn = {
   mode: 'name', prompt: 'ask' | 'choice' | 'model', revealed: boolean
@@ -28,7 +28,10 @@ export const current = (run: Run) => run.deck[run.index]
 // Earlier saves have three cards and no counter. Continue those sets in place.
 export const cardNumber = (run: Run) => run.cardNumber ??
   (run.deck.length === 3 ? run.index + 1 : 0)
-export const operands = (item: string) => item.split('+').map(Number)
+export function operands(item: string): [number, number] {
+  const at = item.search(/[+-]/)
+  return [Number(item.slice(0, at)), Number(item.slice(at))]
+}
 
 function fresh(mode: Activity): Turn {
   switch (mode) {
@@ -45,11 +48,22 @@ function deal(items: string[], previous: string, size = items.length, first?: st
     const j = Math.floor(Math.random() * (i + 1))
     ;[pool[i], pool[j]] = [pool[j], pool[i]]
   }
-  const lead = first && items.includes(first) ? first : pool.find(item => item !== previous) ?? pool[0]
+  const selected = first && items.includes(first) ? first : undefined
+  const sums = pool.filter(item => item.includes('+'))
+  const differences = pool.filter(item => item.includes('-'))
+  if (sums.length && differences.length) {
+    // Mixed sets alternate signs even across shuffles. Preserve a hand-picked opening.
+    const addFirst = selected ? selected.includes('+') : !previous.includes('+')
+    const [one, two] = addFirst ? [sums, differences] : [differences, sums]
+    if (selected) one.unshift(...one.splice(one.indexOf(selected), 1))
+    return Array.from({length: Math.max(one.length, two.length)}, (_, i) =>
+      [one[i],two[i]].filter(Boolean)).flat().slice(0, size)
+  }
+  const lead = selected ?? pool.find(item => item !== previous) ?? pool[0]
   return [lead, ...pool.filter(item => item !== lead)].slice(0, size)
 }
 
-function open(game: Game, run: Run | null): Game {
+export function open(game: Game, run: Run | null): Game {
   return {
     roundId: game.roundId + 1, revision: 0, run,
     previous: run && !run.done ? current(run) : game.previous,
@@ -143,32 +157,49 @@ export function toggle(turn: MakeTurn, index: number) {
   return changeDots(turn, turn.dots ^ (1 << index))
 }
 
-export function alternative(mask: number) {
-  const size = count(mask)
-  // Alternate a full top row with a balanced pair of rows. Keep the child's
-  // own mask and history intact so the comparison can be reversed.
-  if (size === 0 || size === 10) return null
-  if (mask !== filled(size)) return filled(size)
-  if (size === 1) return 1 << 5
-  if (size === 9) return 1023 ^ (1 << 4)
-  return filled(Math.ceil(size / 2)) | (filled(Math.floor(size / 2)) << 5)
+// Show each split between the two rows once, starting with a full top
+// row when possible. Returning null brings back the child's exact layout.
+function arrangements(mask: number) {
+  const n = count(mask)
+  const ways: number[] = []
+  for (let top = Math.min(n, 5); top >= Math.max(0, n - 5); top--) {
+    const candidate = filled(top) | (filled(n - top) << 5)
+    if (candidate !== mask) ways.push(candidate)
+  }
+  return ways
+}
+export function alternative(mask: number, shown: number | null = null) {
+  const ways = arrangements(mask)
+  const index = shown === null ? 0 : ways.indexOf(shown) + 1
+  return ways[index] ?? null
+}
+export function checkOrCompare(turn: MakeTurn, target: number): MakeTurn {
+  if (!turn.checked) return { ...turn, checked: true }
+  if (count(turn.dots) !== target) return turn
+  const example = alternative(turn.dots, turn.example)
+  return example === turn.example ? turn : { ...turn, example }
 }
 
-export function canAddAt(turn: AddTurn, start: number, plus: number, index: number) {
-  if (turn.phase === 'answer' || !integer(index, start, start + plus > 10 ? 19 : 9)) return false
-  return validAdded(start, plus, turn.dots ^ (1 << index))
+export function canMark(turn: AddTurn, start: number, plus: number, index: number) {
+  if (turn.phase === 'answer' || !integer(index, 0, 19)) return false
+  return validMarkers(start, plus, turn.dots ^ (1 << index))
 }
 
 export function buildAt(turn: AddTurn, start: number, plus: number, index: number) {
-  return canAddAt(turn, start, plus, index) ? changeDots(turn, turn.dots ^ (1 << index)) : turn
+  return canMark(turn, start, plus, index) ? changeDots(turn, turn.dots ^ (1 << index)) : turn
 }
-function nextSpace(start: number, mask: number) {
+function nextSpace(start: number, plus: number, mask: number) {
+  if (plus < 0) {
+    let index = start - 1
+    while (index >= 0 && has(mask, index)) --index
+    return index
+  }
   let index = start
   while (index < 20 && has(mask, index)) ++index
   return index
 }
 export function countOn(turn: AddTurn, start: number, plus: number) {
-  return buildAt(turn, start, plus, nextSpace(start, turn.dots))
+  return buildAt(turn, start, plus, nextSpace(start, plus, turn.dots))
 }
 
 export function predict(turn: AddTurn, digit: string): AddTurn {
@@ -184,10 +215,22 @@ export function checkGuess(turn: AddTurn, start: number, plus: number): AddTurn 
   if (turn.phase === 'answer' || !turn.guess) return turn
   return { ...turn, checked: true, phase: Number(turn.guess) === start + plus ? 'tried' : 'predict' }
 }
+export function typeNumber(turn: AddTurn, digit: string, a: number, b: number) {
+  const next = predict(turn, digit)
+  if (next === turn || digit === 'erase' || needsDigit(next.guess, a, b)) return next
+  return checkGuess(next, a, b)
+}
+
+// Only an action on the controller can complete the card. Guesses on
+// another device use checkGuess alone and never publish a private guess.
+export function finishSum(turn: AddTurn, a: number, b: number) {
+  return turn.phase === 'tried' && count(turn.dots) === Math.abs(b) ? answer(turn, a, b) : turn
+}
+
 export function answer(turn: AddTurn, start: number, plus: number): AddTurn {
-  if (turn.phase === 'answer' || (turn.phase === 'predict' && !turn.checked && count(turn.dots) < plus)) return turn
+  if (turn.phase === 'answer' || (turn.phase === 'predict' && !turn.checked && count(turn.dots) < Math.abs(plus))) return turn
   let dots = turn.dots
-  while (count(dots) < plus) dots |= 1 << nextSpace(start, dots)
+  while (count(dots) < Math.abs(plus)) dots |= 1 << nextSpace(start, plus, dots)
   return { ...turn, dots, checked: false, phase: 'answer' }
 }
 
@@ -235,15 +278,15 @@ function validTurn(turn: Record<string, unknown>, item: string) {
         !integer(turn.dots, 0, filled(20))) return false
       if (turn.mode === 'make') {
         return typeof turn.hint === 'boolean' && turn.dots <= 1023 && turn.undo.every(v => integer(v, 0, 1023)) &&
-          (turn.example === null || (turn.checked && count(turn.dots) === Number(item) && turn.example === alternative(turn.dots)))
+          (turn.example === null || (turn.checked && count(turn.dots) === Number(item) && integer(turn.example, 0, 1023) && arrangements(turn.dots).includes(turn.example)))
       }
       const [a,b] = operands(item)
       if (typeof turn.guess !== 'string' || !/^\d{0,2}$/.test(turn.guess) ||
-        !validAdded(a, b, turn.dots) || !turn.undo.every(v => integer(v, 0) && validAdded(a, b, v))) return false
-      if (turn.phase === 'answer') return count(turn.dots) === b
+        !validMarkers(a, b, turn.dots) || !turn.undo.every(v => integer(v, 0) && validMarkers(a, b, v))) return false
+      if (turn.phase === 'answer') return count(turn.dots) === Math.abs(b)
       return (turn.phase === 'predict' && (!turn.checked || !!turn.guess)) ||
         (turn.phase === 'spoken' && turn.guess === '') ||
-        (turn.phase === 'tried' && Number(turn.guess) === a + b)
+        (turn.phase === 'tried' && !!turn.guess && Number(turn.guess) === a + b)
     }
     default: return false
   }

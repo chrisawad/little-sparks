@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { byWord, cards, levels } from '../src/deck.ts'
 import {
-  count, displayGate, equation, filled, has, validAdded, validSnapshot, type View,
+  count, displayGate, equation, filled, has, validMarkers, validSnapshot, type View,
 } from '../src/display.ts'
 import {
-  advance, alternative, answer, buildAt, changeDots, checkGuess, countOn, current, home, initial,
-  markLater, operands, cardNumber, play, predict, publicView, review, selectSound, snapshot, start, toggle, undo, validSave,
+  advance, alternative, answer, buildAt, changeDots, checkGuess, checkOrCompare, countOn, current, finishSum, home, initial,
+  markLater, operands, cardNumber, play, predict, publicView, review, selectSound, snapshot, start, toggle, typeNumber, undo, validSave,
   type AddTurn, type Game, type MakeTurn,
 } from '../src/game.ts'
 
@@ -37,6 +37,19 @@ test('All 1,024 arrangements can be made, checked by count, changed and undone',
       assert.equal(count(example!), n)
       assert.ok(validSave(play(checked, { ...turn, example, checked: true })))
     } else assert.equal(example, null)
+    const seen = new Set([mask])
+    let compare = checkOrCompare(turn,n)
+    do {
+      compare = checkOrCompare(compare,n)
+      assert.equal(compare.dots,mask)
+      if (compare.example === null) break
+      assert.equal(seen.has(compare.example),false)
+      assert.equal(count(compare.example),n)
+      seen.add(compare.example)
+      assert.ok(validSave(play(game,compare)))
+    } while (seen.size <= 7)
+    assert.equal(compare.example,null)
+    assert.equal(new Set(Array.from(seen,way => count(way & 31))).size,Math.min(n,10-n)+1)
     const retry = play(start(initial, 'make', 2, String((n+1)%11)), { ...turn, checked: true })
     assert.equal((retry.run!.turn as MakeTurn).dots, mask)
     assert.equal(undo(changeDots(turn, 0)).dots, mask)
@@ -47,6 +60,7 @@ test('All 1,024 arrangements can be made, checked by count, changed and undone',
 
 test('Every addition level locks its starting dots, builds ten first and withholds answers', () => {
   for (const [index, level] of levels.add.entries()) {
+    if (level.operation !== 'addition') continue
     for (const key of level.items) {
       const [a,b] = operands(key)
       const game = start(initial, 'add', index, key)
@@ -75,7 +89,7 @@ test('Every addition level locks its starting dots, builds ten first and withhol
       for (let step = 0; step <= b; ++step) {
         assert.equal(count(build.dots), step)
         assert.equal(build.dots & filled(a), 0)
-        assert.ok(validAdded(a,b,build.dots))
+        assert.ok(validMarkers(a,b,build.dots))
         const playing = play(game, build)
         assert.ok(validSnapshot(snapshot(playing)))
         assert.ok(validSave(playing))
@@ -87,7 +101,7 @@ test('Every addition level locks its starting dots, builds ten first and withhol
             assert.equal(tapped.dots ^ build.dots, 1 << i)
             assert.equal(tapped.dots & filled(a), 0)
             assert.ok(count(tapped.dots) <= b)
-            assert.ok(validAdded(a,b,tapped.dots))
+            assert.ok(validMarkers(a,b,tapped.dots))
             assert.deepEqual(undo(tapped), build)
             const solved = answer({ ...tapped, phase: 'spoken' },a,b)
             assert.ok(validSave(play(game, solved)))
@@ -110,6 +124,109 @@ test('Every addition level locks its starting dots, builds ten first and withhol
   assert.equal(equation(10,3,13), '10 + 3 = 13')
   assert.equal(equation(7,3,10), '7 + 3 = 10')
   assert.equal(equation(6,3), '6 + 3 = ?')
+})
+
+test('All sums and differences check immediately with either input order, including zero and two digits', () => {
+  const keys = new Set<string>()
+  for (const [index, level] of levels.add.entries()) {
+    if (level.operation === 'mixed') continue
+    for (const key of level.items) {
+      keys.add(key)
+      const [a,b] = operands(key)
+      assert.ok(a+b >= 0 && a+b <= 15)
+      const game = start(initial,'add',index,key)
+      const turn = game.run!.turn as AddTurn
+      for (const markersFirst of [true,false]) {
+        let next = turn
+        function mark() {
+          for (let i=0;i<Math.abs(b);i++) {
+            next = finishSum(countOn(next,a,b),a,b)
+            assert.equal(count(next.dots),i+1)
+            assert.ok(validMarkers(a,b,next.dots))
+            if (b < 0) assert.equal(next.dots,filled(a) ^ filled(a-i-1))
+          }
+        }
+        if (markersFirst) mark()
+        const before = next.dots
+        next = finishSum(typeNumber(next,a+b ? '0' : '9',a,b),a,b)
+        assert.equal(next.phase,'predict')
+        assert.equal(next.checked,true)
+        assert.equal(next.dots,before)
+        for (const digit of String(a+b)) {
+          next = finishSum(typeNumber(next,digit,a,b),a,b)
+          if (next.guess.length === 1 && a+b >= 10) assert.equal(next.checked,false)
+        }
+        if (!markersFirst) {
+          assert.equal(next.phase,'tried')
+          assert.deepEqual(publicView(play(game,next)),publicView(game))
+          mark()
+        }
+        assert.equal(next.phase,'answer')
+        const solved = play(game,next)
+        assert.ok(validSave(solved))
+        assert.ok(validSnapshot(snapshot(solved)))
+        assert.deepEqual(publicView(solved), {kind:'sum',start:a,plus:b,added:next.dots,building:true,total:a+b})
+        assert.equal(typeNumber(next,'erase',a,b),next)
+        assert.equal(countOn(next,a,b),next)
+      }
+    }
+  }
+  assert.equal(keys.size,56)
+})
+
+test('Take Away only crosses existing dots and can undo any choice, including in a second frame', () => {
+  for (const [index,level] of levels.add.entries()) {
+    if (level.operation !== 'subtraction') continue
+    for (const key of level.items) {
+      const game = start(initial,'add',index,key)
+      const [a,b] = operands(key)
+      const turn = game.run!.turn as AddTurn
+      for (let bit=0;bit<20;bit++) {
+        const first = buildAt(turn,a,b,bit)
+        if (bit >= a) { assert.equal(first,turn); continue }
+        assert.equal(first.dots,1 << bit)
+        assert.deepEqual(undo(first),turn)
+        assert.equal(buildAt(first,a,b,bit).dots,0)
+        const solved = answer({...first,phase:'spoken'},a,b)
+        assert.ok(has(solved.dots,bit))
+        assert.equal(count(solved.dots),-b)
+        assert.ok(validSnapshot(snapshot(play(game,solved))))
+      }
+      const invalid = {...snapshot(game),view:{kind:'sum',start:a,plus:b,added:1<<a,building:true}}
+      assert.equal(validSnapshot(invalid),false)
+      assert.equal(validSnapshot({...invalid,view:{...invalid.view,added:filled(-b),total:a+b+1}}),false)
+      assert.equal(validSave(play(game,{...turn,dots:1<<a})),false)
+      assert.equal(validSave(play(game,{...turn,phase:'tried',checked:true,guess:''})),false)
+    }
+  }
+  assert.equal(equation(11,-3,8),'11 − 3 = 10 − 2 = 8')
+  assert.equal(equation(3,-3,0),'3 − 3 = 0')
+  assert.equal(validMarkers(1,-2,0),false)
+  assert.equal(validMarkers(10,0,0),false)
+  assert.equal(validMarkers(11,-3,15),false)
+})
+
+test('Mixed play honors the chosen first card and alternates across full shuffles', () => {
+  for (const [index,level] of levels.add.entries()) {
+    if (level.operation !== 'mixed') continue
+    for (const first of level.items) {
+      let game = start(initial,'add',index,first)
+      assert.equal(current(game.run!),first)
+      let last = 0
+      for (let pass=0;pass<3;pass++) {
+        const seen = new Set<string>()
+        for (let i=0;i<level.items.length;i++) {
+          const key = current(game.run!)
+          const sign = Math.sign(operands(key)[1])
+          assert.notEqual(sign,last)
+          last = sign
+          seen.add(key)
+          game = advance(game)
+        }
+        assert.deepEqual(seen,new Set(level.items))
+      }
+    }
+  }
 })
 
 test('Each sound step uses only the intended letters, and TV views project only permitted fields', () => {

@@ -302,15 +302,37 @@ export const activities = {
   name: { title: 'Name It', label: 'Say what you see', prompt: 'A point, a sound or a word all count. Play until you tap Finish.' },
   read: { title: 'Read It', label: 'Sound out words', prompt: 'Pick sounds your reader knows.' },
   make: { title: 'Make the Number', label: 'Count and place dots', prompt: 'Tap any space to add a dot. Tap again to take it away. Any arrangement works.' },
-  add: { title: 'Add It Up', label: 'Put numbers together', prompt: 'Tap spaces to add diamonds, enter a number or say it aloud.' },
+  add: { title: 'Add It Up', label: 'Add and subtract', prompt: 'Tap spaces to add diamonds. Type your answer or say it aloud.' },
 } as const
-export type Level = { label: string, hint: string, items: string[], letters?: string, vowel?: ShortVowel }
+export type Level = { label: string, hint: string, items: string[], letters?: string, vowel?: ShortVowel, operation?: Operation }
 const words = (choose: (card: Card) => boolean) => cards.filter(choose).map(c => c.word)
 const readingWords = words(c => !!c.reading)
 const shortVowel = (vowel: ShortVowel): Level => ({
   label: 'Short ' + vowel, hint: '', vowel, letters: vowel, items: words(c => c.reading?.level === vowel),
 })
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => String(i + from))
+export const operations = ['addition', 'subtraction', 'mixed'] as const
+export type Operation = typeof operations[number]
+const addition: Level[] = [
+  { label: 'One more', hint: 'Start small and add 1', items: ['2+1','3+1','4+1','1+1','5+1','6+1'] },
+  { label: 'Within 10', hint: 'Count on by 2 or 3', items: ['6+3','4+2','5+3','3+2','7+2','2+3'] },
+  { label: 'Make 10', hint: 'Fill the last spaces', items: ['7+3','8+2','9+1','6+4','5+5'] },
+  { label: '10 plus more', hint: 'Start with a full frame', items: ['10+3','10+1','10+2','10+4','10+5'] },
+  { label: 'Cross 10', hint: 'Fill ten, then count the rest', items: ['8+3','9+2','9+3','7+4','8+4','9+4'] },
+]
+const subtraction: Level[] = [
+  { label: 'One less', hint: 'Take away 1', items: ['3-1','2-1','4-1','1-1','5-1','6-1'] },
+  { label: 'Within 10', hint: 'Take away 2 or 3', items: ['6-2','8-3','5-2','7-3','9-2','3-3'] },
+  { label: 'From 10', hint: 'Start with a full frame', items: ['10-3','10-2','10-1','10-4','10-5'] },
+  { label: 'Back to 10', hint: 'Leave one full frame', items: ['13-3','11-1','12-2','14-4','15-5'] },
+  { label: 'Cross 10', hint: 'Count back past ten', items: ['11-3','11-2','12-3','11-4','12-4','13-4'] },
+]
+const mixed = addition.map(({items}, i): Level => ({
+  label: ['One more or less', 'Within 10', 'Make or break 10', '10 to 15', 'Cross 10'][i],
+  hint: ['Add or take away 1', 'Try both signs', 'Start or finish at ten', 'Use two frames', 'Go both ways past ten'][i],
+  items: [...items, ...subtraction[i].items],
+}))
+
 export const levels: Record<Activity, Level[]> = {
   name: [
     { label: 'Animals', hint: 'Pets, farm and wild animals', items: [
@@ -352,11 +374,7 @@ export const levels: Record<Activity, Level[]> = {
     { label: '1 to 5', hint: 'Explore a row of five', items: range(1, 5) },
     { label: '0 to 10', hint: 'From empty to full', items: range(0, 10) },
   ],
-  add: [
-    { label: 'One more', hint: 'Start small and add 1', items: ['2+1','3+1','4+1','1+1','5+1','6+1'] },
-    { label: 'Within 10', hint: 'Count on by 2 or 3', items: ['6+3','4+2','5+3','3+2','7+2','2+3'] },
-    { label: 'Make 10', hint: 'Fill the last spaces', items: ['7+3','8+2','9+1','6+4','5+5'] },
-    { label: '10 plus more', hint: 'Start with a full frame', items: ['10+3','10+1','10+2','10+4','10+5'] },
-    { label: 'Cross 10', hint: 'Fill ten, then count the rest', items: ['8+3','9+2','9+3','7+4','8+4','9+4'] },
-  ],
+  // Keep the original addition indexes so existing saved cards still resume.
+  add: operations.flatMap(operation =>
+    ({addition, subtraction, mixed})[operation].map(level => ({...level, operation}))),
 }

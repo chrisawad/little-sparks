@@ -161,6 +161,27 @@
   background: #ee602f;
   background: linear-gradient(130deg, #ffab44, #f5602b 58%, #d23d19);
 }
+.crossed {
+  position: relative;
+  width: 75%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #dfedff;
+  box-shadow: inset 0 0 0 .08em #8fb3d9;
+}
+.crossed::before, .crossed::after {
+  content: "";
+  position: absolute;
+  inset: 44% 0;
+  border-radius: 1em;
+  background: #a83c26;
+  transform: rotate(45deg);
+}
+.crossed::after { transform: rotate(-45deg) }
+@media (forced-colors: active) {
+  .crossed { outline: 1px solid CanvasText }
+  .crossed::before, .crossed::after { background: CanvasText; forced-color-adjust: none }
+}
 .screen .ten-frame { --line: max(3px, .5vmin); font-size: 3.2vmin; width: min(113vh, 84vw) }
 .screen .target { font-size: min(25vmin, 25vw); line-height: 1 }
 .screen .result { font-size: 6.5vmin }

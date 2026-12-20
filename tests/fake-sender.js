@@ -4,9 +4,15 @@
   const channel = new BroadcastChannel('test-cast')
   const listeners = new Set()
   const changes = new Set()
+  const discovery = new Set()
   const saved = sessionStorage.getItem('test.session')
   const fake = window.fake = {
     picker: 'success', sent: [], gestures: [], lookups: [], endings: [],
+    available: 'NOT_CONNECTED',
+    devices(found, notify = true) {
+      fake.available = found ? 'NOT_CONNECTED' : 'NO_DEVICES_AVAILABLE'
+      if (notify) discovery.forEach(listener => listener({castState:fake.available}))
+    },
     options: null, id: saved, failNext: false, pending: null,
     wake() { document.dispatchEvent(new Event('visibilitychange')) },
     rediscover(id) {
@@ -35,7 +41,8 @@
   const context = {
     setOptions(options) { fake.options = options },
     getCurrentSession() { return fake.id ? session : null },
-    addEventListener(_,callback) { changes.add(callback) },
+    getCastState() { return fake.available },
+    addEventListener(name,callback) { (name === 'devices' ? discovery : changes).add(callback) },
     async requestSession() {
       fake.gestures.push(navigator.userActivation.isActive)
       if (fake.picker === 'wait') await new Promise(resolve => { fake.pending = resolve })
@@ -58,7 +65,8 @@
   }
   window.cast = { framework: {
     CastContext: { getInstance: () => context },
-    CastContextEventType: { SESSION_STATE_CHANGED: 'change' },
+    CastContextEventType: { SESSION_STATE_CHANGED: 'change', CAST_STATE_CHANGED: 'devices' },
+    CastState: { NOT_CONNECTED: 'NOT_CONNECTED', NO_DEVICES_AVAILABLE: 'NO_DEVICES_AVAILABLE' },
   }}
   window.__onGCastApiAvailable(true)
 })()

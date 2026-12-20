@@ -113,6 +113,37 @@ test('Child sound taps use the host’s groups only while a word is hidden', () 
   }
 })
 
+test('A child can check a frame and compare correct layouts without editing the solved work',()=>{
+  let game=start(initial,'make',2,'2')
+  assert.equal(childMove(game,{kind:'compare'}),null)
+  const input = (action:Input) => {
+    assert.ok(validInput(action))
+    game = childMove(game,action)!
+    assert.ok(game)
+  }
+  input({kind:'cell',index:9})
+  input({kind:'check'})
+  input({kind:'cell',index:3})
+  input({kind:'check'})
+  assert.equal(childMove(game,{kind:'check'}),null)
+  assert.equal(childMove(game,{kind:'cell',index:3}),null)
+  assert.equal(childMove(game,{kind:'undo'}),null)
+  input({kind:'compare'})
+  assert.deepEqual(snapshot(game).view,{kind:'make',target:2,dots:3,checked:true})
+  assert.equal(validInput({kind:'compare',dots:7}),false)
+  assert.equal(padFor(childMove(start(initial,'make',2,'0'),{kind:'check'})!),'watch')
+})
+
+test('Crossing out and entering zero on a child device never reveals the answer',()=>{
+  let game=start(initial,'add',6,'3-3')
+  for (const op of ['check','compare'] as const) assert.equal(childMove(game,{kind:op}),null)
+  assert.equal(childMove(game,{kind:'cell',index:3}),null)
+  for (const index of [2,0,1]) game=childMove(game,{kind:'cell',index})!
+  const correct=childMove(game,{kind:'guess',number:0})!
+  assert.equal(padFor(correct),'build')
+  assert.deepEqual(snapshot(correct).view,{kind:'sum',start:3,plus:-3,added:7,building:true})
+})
+
 test('Child moves cannot reveal a word, a picture, or the answer to an addition',()=>{
   for(const mode of ['name','read'] as const) {
     const game=start(initial,mode,2,mode==='name'?'dog':'cat')

@@ -16,6 +16,7 @@ export type View =
   | { kind: 'word', word: string, highlight?: [number, number] }
   | { kind: 'pair', image: ImageId, word: string }
   | { kind: 'make', target: number, dots: number, checked: boolean }
+  // A negative plus means take away. The mask then marks crossed-out dots.
   | { kind: 'sum', start: number, plus: number, added: number, building: boolean, total?: number }
 export type Snapshot = { type: 'view', version: 1, roundId: number, revision: number, view: View }
 
@@ -26,8 +27,15 @@ export function count(mask: number) {
 }
 export const filled = (size: number) => (1 << size) - 1
 export const has = (mask: number, index: number) => (mask & (1 << index)) !== 0
-export function validAdded(start: number, plus: number, added: number) {
-  if (!integer(added, 0, filled(start + plus > 10 ? 20 : 10))) return false
+// Answers are at most 15. Leave the tens digit alone until the units arrive.
+export const needsDigit = (guess: string, a: number, b: number) => guess === '1' && a + b >= 10
+
+export function validMarkers(start: number, plus: number, added: number) {
+  if (plus < 0) {
+    return integer(start, 1, 15) && integer(plus, -Math.min(5,start), -1) &&
+      integer(added, 0, filled(start)) && count(added) <= -plus
+  }
+  if (!integer(start, 1, 10) || !integer(plus, 1, 5) || !integer(added, 0, filled(start + plus > 10 ? 20 : 10))) return false
   if (added & filled(start) || count(added) > plus) return false
   // A counter on the second frame must represent a quantity beyond ten.
   return added < 1024 || ((filled(start) | added) & 1023) === 1023
@@ -61,9 +69,9 @@ function validView(v: unknown): v is View {
         integer(v.target, 0, 10) && integer(v.dots, 0, 1023) && typeof v.checked === 'boolean'
     case 'sum':
       return only(v, 'kind', 'start', 'plus', 'added', 'building', 'total') &&
-        integer(v.start, 1, 10) && integer(v.plus, 1, 5) && integer(v.added, 0) &&
-        validAdded(v.start, v.plus, v.added) && typeof v.building === 'boolean' &&
-        (v.building || !v.added) && (!('total' in v) || (v.total === v.start + v.plus && count(v.added) === v.plus))
+        integer(v.start, 1, 15) && integer(v.plus, -5, 5) && integer(v.added, 0) &&
+        validMarkers(v.start, v.plus, v.added) && typeof v.building === 'boolean' &&
+        (v.building || !v.added) && (!('total' in v) || (v.total === v.start + v.plus && count(v.added) === Math.abs(v.plus)))
     default: return false
   }
 }
@@ -96,8 +104,13 @@ export function displayGate(paint: (view: View | null) => void) {
   }
 }
 
+export function problem(start: number, plus: number) {
+  return start + (plus < 0 ? ' − ' : ' + ') + Math.abs(plus)
+}
+
 export function equation(start: number, plus: number, total?: number) {
-  if (total === undefined) return start + ' + ' + plus + ' = ?'
-  const bridge = start < 10 && total > 10 ? '10 + ' + (total - 10) + ' = ' : ''
-  return start + ' + ' + plus + ' = ' + bridge + total
+  const expression = problem(start, plus) + ' = '
+  if (total === undefined) return expression + '?'
+  const crossTen = (start < 10 && total > 10) || (start > 10 && total < 10)
+  return expression + (crossTen ? problem(10, total - 10) + ' = ' : '') + total
 }

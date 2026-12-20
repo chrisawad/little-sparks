@@ -8,7 +8,7 @@ const receiverPath = '**/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.j
 declare global {
   interface Window {
     fake: {
-      picker: string, lookups: string[], options: Record<string,unknown>, wake(): void,
+      devices(found: boolean, notify?: boolean): void, picker: string, lookups: string[], options: Record<string,unknown>, wake(): void,
       rediscover(id: string): void, lose(): void, sent: {namespace: string, data: Snapshot}[],
       gestures: boolean[], failNext: boolean, endings: boolean[], pending: () => void
     }
@@ -32,13 +32,23 @@ async function bridge(context: BrowserContext, page: Page) {
   expect(await tv.evaluate(() => window.receiver.namespace)).toBe(namespace)
   await page.goto(origin)
   await expect(button(page,'Cast')).toBeVisible()
-  await expect.poll(() => page.evaluate(() => !!window.fake?.options)).toBe(true)
-  expect(await page.evaluate(() => window.fake.gestures)).toEqual([])
+  expect(await page.evaluate(() => !!window.fake)).toBe(false)
+  await expect(page.locator('script[src*="cast_sender"]')).toHaveCount(0)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   return tv
 }
-async function pair(page: Page) {
+async function openCast(page: Page) {
   await press(page,'Cast')
+  await expect(button(page,'Choose TV')).toBeVisible()
+  expect(await page.evaluate(() => window.fake.gestures)).toEqual([])
+}
+
+async function pair(page: Page) {
+  const cold = await page.evaluate(() => !window.fake)
+  if (cold) {
+    await openCast(page)
+    await press(page,'Choose TV')
+  } else await press(page,'Cast')
   await expect(button(page,'Connected')).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
@@ -59,7 +69,7 @@ test('Hosted phone can finish a card with no setup and no registered Chromecast'
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await choose(page,'make','6')
   for (const i of [0,2,4,5,7,9]) await cell(page,i).click()
-  await press(page,'Check')
+  await page.locator('.goal').click()
   await expect(page.getByText('You made 6!')).toBeVisible()
   await press(page,'Cast')
   await expect(page.getByRole('dialog')).toContainText('play every game on this phone')
@@ -75,7 +85,7 @@ test('Cast is optional and a phone can start, cast and stop mid-card with every 
   await choose(page,'make','6')
   for (const i of [2,5,8]) await cell(page,i).click()
   await visibleCounters(page,3)
-  expect(await page.evaluate(() => window.fake.gestures)).toEqual([])
+  expect(await page.evaluate(() => !!window.fake)).toBe(false)
   await expect(tv.locator('.waiting')).toBeVisible()
   await pair(page)
   await visibleCounters(tv,3)
@@ -87,7 +97,7 @@ test('Cast is optional and a phone can start, cast and stop mid-card with every 
   await expect(tv.locator('.waiting')).toBeVisible()
   await visibleCounters(page,3)
   for (const i of [3,4,7]) await cell(page,i).click()
-  await press(page,'Check')
+  await page.locator('.goal').click()
   await expect(page.getByText('You made 6!')).toBeVisible()
   await expect(tv.locator('.waiting')).toBeVisible()
 })
@@ -116,7 +126,6 @@ test('Two WebRTC children share one parent-controlled Cast receiver', async ({ c
     await choose(page,'add','10 + 3')
     await press(first,'1')
     await press(first,'3')
-    await press(first,'Send my guess')
     await expect(page.locator('.room-status')).toContainText('Predicted 13')
     await expect(tv.locator('.question')).toHaveText('+ 3 = ?')
     for (const i of [10,11]) await cell(first,i).tap()
@@ -251,9 +260,11 @@ test('A restored phone resends the correct round on wake and reload, and can saf
   await Promise.all([page.waitForEvent('load'),press(page,'Reset Cast')])
   await expect(button(page,'Cast')).toBeVisible()
   await visibleCounters(page,3)
+  await openCast(page)
   await expect.poll(() => page.evaluate(() => window.fake.options?.autoJoinPolicy)).toBe('page')
   expect(await page.evaluate(() => window.fake.options.resumeSavedSession)).toBe(false)
-  await pair(page)
+  await press(page,'Choose TV')
+  await expect(button(page,'Connected')).toBeVisible()
   await visibleCounters(tv,3)
   await press(page,'Undo')
   await visibleCounters(tv,2)
@@ -283,10 +294,26 @@ test('Stale IDs do not steal a session and a late rediscovery restores the board
   expect(await page.evaluate(() => window.fake.endings)).toEqual([])
 })
 
+test('First use waits for a deliberate picker gesture and Back never launches a session', async ({page,context})=>{
+  const tv=await bridge(context,page)
+  await choose(page,'add','8 + 3')
+  await cell(page,9).click()
+  await openCast(page)
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await visibleCounters(page,8,1)
+  expect(await page.evaluate(()=>window.fake.gestures)).toEqual([])
+  await pair(page)
+  await visibleCounters(tv,8,1)
+  await expect(page.locator('script[src*="cast_sender"]')).toHaveCount(1)
+  expect(await page.evaluate(()=>window.fake.gestures)).toEqual([true])
+})
+
 test('A missing TV, picker cancellation and a stalled selection all allow retry', async ({page,context}) => {
   const tv = await bridge(context,page)
+  await openCast(page)
   await page.evaluate(() => {window.fake.picker = 'receiver_unavailable'})
-  await press(page,'Cast')
+  await press(page,'Choose TV')
   await expect(page.getByRole('dialog')).toContainText('No compatible TV')
   await expect(button(page,'Use TV browser')).toBeVisible()
   await page.evaluate(() => {window.fake.picker = 'cancel'})
@@ -303,12 +330,42 @@ test('A missing TV, picker cancellation and a stalled selection all allow retry'
   await expect(tv.locator('.welcome')).toBeVisible()
 })
 
+test('The Cast sheet observes real availability separately from SDK load and keeps the card through rediscovery', async ({page,context}) => {
+  const tv = await bridge(context,page)
+  await choose(page,'make','6')
+  await cell(page,2).click()
+  await openCast(page)
+  await page.evaluate(() => window.fake.devices(false))
+  await press(page,'Play on this screen')
+  await press(page,'Cast')
+  await expect(page.getByRole('dialog')).toContainText('No TV found for Little Sparks')
+  await expect(button(page,'Use TV browser')).toBeVisible()
+  expect(await page.evaluate(() => window.fake.gestures)).toEqual([])
+  await page.locator('dialog summary').click()
+  await expect(page.locator('dialog details')).toContainText(await page.evaluate(() => String(window.fake.options.receiverApplicationId)))
+  await noOverflow(page)
+  await page.evaluate(() => {window.fake.picker='receiver_unavailable'})
+  await press(page,'Choose TV')
+  await expect(button(page,'Try again')).toBeVisible()
+  await page.evaluate(() => window.fake.devices(true))
+  await expect(page.getByRole('dialog')).toContainText('A Cast device is available')
+  await expect(button(page,'Use TV browser')).toHaveCount(0)
+  await page.evaluate(() => window.fake.devices(false))
+  await expect(page.getByRole('dialog')).toContainText('No TV found')
+  await page.evaluate(() => {window.fake.devices(true,false); window.fake.wake(); window.fake.picker='success'})
+  await expect(page.getByRole('dialog')).toContainText('A Cast device is available')
+  await press(page,'Choose TV')
+  await visibleCounters(tv,1)
+  expect(await page.evaluate(() => window.fake.gestures)).toEqual([true,true])
+})
+
 test('A failed Cast picker can use a read-only browser with no child, then return to direct Cast', async ({context,page,browser}) => {
   const receiver = await bridge(context,page)
   await choose(page,'make','6')
   await cell(page,3).click()
+  await openCast(page)
   await page.evaluate(() => {window.fake.picker='receiver_unavailable'})
-  await press(page,'Cast')
+  await press(page,'Choose TV')
   await press(page,'Use TV browser')
   const code=await page.locator('.invite-code').innerText({timeout:15000})
   const tv=await browser.newPage({viewport:{width:1280,height:720}})
@@ -324,6 +381,13 @@ test('A failed Cast picker can use a read-only browser with no child, then retur
     await tv.reload()
     await visibleCounters(tv,2)
     await expect(tv.locator('button,input')).toHaveCount(0)
+    expect(tv.url()).toBe(origin+'/tv.html')
+    expect(await tv.evaluate(()=>history.state)).toEqual({sparks:'tv',path:['watch']})
+    await tv.goBack()
+    await expect(tv.getByLabel('Room code')).toBeVisible()
+    await expect(button(page,'Cast')).toBeVisible()
+    await tv.goForward()
+    await visibleCounters(tv,2)
     await press(page,'TV linked')
     await press(page,'End TV room')
     await expect(tv.getByLabel('Room code')).toBeVisible()
@@ -364,7 +428,6 @@ test('A phone without native Cast can add a browser TV to a private room and kee
     await choose(page,'add','8 + 3')
     await press(child,'1')
     await press(child,'1')
-    await press(child,'Send my guess')
     await expect(page.locator('.room-status')).toContainText('Predicted 11')
     await expect(tv.locator('.question')).toHaveText('+ 3 = ?')
     for(const i of [8,9,10]) await cell(child,i).tap()
@@ -375,6 +438,7 @@ test('A phone without native Cast can add a browser TV to a private room and kee
     await press(page,'End room')
     await press(page,'End for everyone')
     await expect(tv.getByLabel('Room code')).toBeVisible()
+    await expect(tv.locator('body')).toContainText('The grown-up ended this room.')
     await expect(child.getByText('All done!')).toBeVisible()
   } finally { await child.close(); await tv.close() }
 })
@@ -395,6 +459,29 @@ test('A browser without Presentation API and missing CAF both give a usable fall
   await expect(tv.locator('.waiting')).toContainText('Open Little Sparks')
 })
 
+test('Take Away mirrors removals to the built Cast receiver without sending a private guess', async ({page,context})=>{
+  const tv = await bridge(context,page)
+  await pair(page)
+  await page.locator('[data-game=add] .game-tile').click()
+  await page.getByRole('radio',{name:'Subtraction'}).click()
+  await page.locator('summary').click()
+  await press(page,'11 − 3')
+  await visibleCounters(tv,11)
+  await press(page,'8')
+  for (const i of [10,4]) await cell(page,i).click()
+  await expect(tv.locator('.crossed')).toHaveCount(2)
+  expect((await last(page)).view).toEqual({kind:'sum',start:11,plus:-3,added:1040,building:true})
+  await expect(tv.locator('.question')).toHaveText('11 − 3 = ?')
+  await cell(page,6).click()
+  await expect(tv.locator('.question')).toHaveText('11 − 3 = 10 − 2 = 8')
+  await visibleCounters(tv,8)
+  for (const height of [720,1080]) {
+    await tv.setViewportSize({width:height*16/9,height})
+    await noOverflow(tv)
+    await expect(tv.locator('.crossed')).toHaveCount(3)
+  }
+})
+
 test('Two-frame addition, prediction privacy, 720p and 1080p on the built receiver', async ({page,context}) => {
   const tv = await bridge(context,page)
   await pair(page)
@@ -404,15 +491,16 @@ test('Two-frame addition, prediction privacy, 720p and 1080p on the built receiv
     const blank = (await last(page)).view
     expect(blank).toEqual({kind:'sum',start:a,plus:b,added:0,building:false})
     for (const digit of String(a+b)) await press(page,digit)
-    await press(page,'Check')
+    await expect(button(page,'Check')).toHaveCount(0)
     expect((await last(page)).view).toEqual(blank)
     for (let j=1;j<=b;j++) {
       await press(page,'Count on')
       await visibleCounters(tv,a,j)
-      expect((await last(page)).view).not.toHaveProperty('total')
+      if (j < b) {
+        expect((await last(page)).view).not.toHaveProperty('total')
+        await expect(tv.locator('.question')).toHaveText(a+' + '+b+' = ?')
+      }
     }
-    await expect(tv.locator('.question')).toHaveText(a+' + '+b+' = ?')
-    await press(page,'Show answer')
     await expect(tv.locator('.question')).toContainText('= '+(a+b))
     for (const height of [720,1080]) {
       await tv.setViewportSize({width:height * 16/9,height})

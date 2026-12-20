@@ -1,6 +1,6 @@
 import { count } from '../display.ts'
 import {
-  buildAt, checkGuess, current, operands, play, selectSound, toggle, undo,
+  buildAt, checkGuess, checkOrCompare, current, operands, play, selectSound, toggle, undo,
   type Game, type Turn,
 } from '../game.ts'
 import type { Input, Pad } from './protocol.ts'
@@ -11,7 +11,10 @@ export function padFor(game:Game): Pad {
   if (!run || run.done) return 'watch'
   const t = run.turn
   if (t.mode === 'name' || t.mode === 'read') return t.revealed ? 'watch' : 'talk'
-  if (t.mode === 'make') return t.example !== null || (t.checked && count(t.dots) === Number(current(run))) ? 'watch' : 'make'
+  if (t.mode === 'make') {
+    const n = count(t.dots)
+    return t.checked && n === Number(current(run)) && (n === 0 || n === 10) ? 'watch' : 'make'
+  }
   if (t.phase === 'answer') return 'watch'
   return t.phase === 'predict' ? (t.checked ? 'retry' : 'predict') : 'build'
 }
@@ -32,8 +35,11 @@ export function childMove(game:Game, action:Input): Game | null {
     next = selectSound(t,current(run),action.kind === 'letter' ? action.index : undefined)
   }
   if (t.mode === 'make') {
-    if (action.kind === 'cell') next = toggle(t,action.index)
-    if (action.kind === 'undo') next = undo(t)
+    const target = Number(current(run))
+    const correct = t.checked && count(t.dots) === target
+    if (action.kind === (correct ? 'compare' : 'check')) next = checkOrCompare(t,target)
+    if (!correct && action.kind === 'cell') next = toggle(t,action.index)
+    if (!correct && action.kind === 'undo') next = undo(t)
   }
   if (t.mode === 'add') {
     const [a,b] = operands(current(run))

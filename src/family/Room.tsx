@@ -135,9 +135,10 @@ function WhoPlays({close}:{close:()=>void}) {
   </>
 }
 
-export function RoomPanel({close}:{close:()=>void}) {
+export function RoomPanel({close,ending,confirm,cancel}:{
+  close:()=>void, ending:boolean, confirm:()=>void, cancel:()=>void
+}) {
   const {phase,message,code} = useRoom()
-  const [ending,setEnding] = useState(false)
   if (phase === 'reconnecting' || phase === 'connecting' || phase === 'paused') return <>
     <p role="status">{message || (phase === 'connecting' ? 'Opening a private room…' : 'Reconnecting to your room…')}</p>
     {phase === 'paused' && <button className="primary" onClick={family.retry}>Try again</button>}
@@ -146,12 +147,12 @@ export function RoomPanel({close}:{close:()=>void}) {
   if (phase === 'connected') return ending ? <>
     <p>Disconnect the other devices? Your game will stay on this phone.</p>
     <button className="primary" onClick={()=>{family.leave();close()}}>End for everyone</button>
-    <button className="secondary" onClick={()=>setEnding(false)}>Keep playing</button>
+    <button className="secondary" onClick={cancel}>Keep playing</button>
   </> : <>
     <Invite code={code} />
     <WhoPlays close={close} />
     <button className="primary" onClick={close}>Back to game</button>
-    <button className="text-button" onClick={()=>setEnding(true)}>End room</button>
+    <button className="text-button" onClick={confirm}>End room</button>
   </>
   return <>
     {message && <p className="family-message" role="status">{message}</p>}

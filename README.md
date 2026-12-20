@@ -8,14 +8,16 @@
 
 Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s device. Tap a large picture to choose a game. Each set shows a picture, letter tile or miniature counting frame. Expand **Choose the first card** for a specific example. Reading choices keep the pictures hidden. The first load needs internet access. Once the game is cached you can use that same GitHub Pages address for offline play.
 
-- **Cast** shares just the puzzle with a Chromecast. In Chrome on Android, tap **Cast**, choose your TV and keep playing. Select **Connected** → **Stop casting** to return to phone-only play. The card stays in place. While [the receiver](CAST.md) is in private testing, the TV must be registered as a test device in the same Google Cast developer account.
+- **Cast** shares just the puzzle with a Chromecast. In Chrome on Android, tap **Cast**. On first use tap **Choose TV**, then pick your TV. If the list is empty, leave the Cast panel open while the TV restarts. Select **Connected** → **Stop casting** to return to phone-only play. The card stays in place. While [the receiver](CAST.md) is in private testing, the TV must be registered as a test device in the same Google Cast developer account.
 - **Cast** → **Use TV browser** appears when direct casting is unavailable or no TV was selected. On an iPhone or iPad, use this option to show the puzzle on a second screen. Open [littlesparks.chrisawad.com/tv](https://littlesparks.chrisawad.com/tv) in the TV’s browser, enter the six-character code from the phone and choose **Watch on TV**. The display needs a browser with WebRTC. A tablet can also scan the TV QR code. Your phone keeps the controls.
 - **Family** lets you [invite children](#add-a-childs-phone-or-tablet) to join from other devices. This works independently of casting.
 
-### Install, sound and updates
+### Install, settings and updates
 
 - Tap **Install** next to **How to play** in the game menu and confirm the browser’s install prompt. On Android you can also choose **Add to Home screen** → **Install** in Chrome. On iPhone or iPad, open the game in Safari and choose **Share** → **Add to Home Screen**. Enable **Open as Web App** if offered, then tap **Add**.
-- The phone chime is on by default. Tap the speaker to mute it. The game remembers the choice on this device when browser storage is available. There’s no microphone or automatic speech grading.
+- Open the **Settings** gear at the top. **Volume** starts at 100%. Tap the speaker to mute or restore the last audible level. The slider controls the game’s chime. There’s no microphone or automatic speech grading.
+- **Board in landscape** starts on the right. Choose **Left** to switch hands. Each device remembers its own preferences when browser storage is available. Narrow layouts keep the board above the controls.
+- Use the system **Back** button or gesture to close panels, return to the set picker or go back to the game menu. It steps through screens. **Undo** changes a counter. **Games** goes straight to the menu.
 - The game checks for releases when it opens, when you return, when the connection comes back and every two minutes while visible. When a new release finishes downloading, choose **Update now** to reload this tab with the current card, counters and answer, or **Later** to keep playing. The update button stays on the game menu. If the tab can’t save your round, finish the round first.
 - After the first successful online load, the installed game can play all four activities offline. Connecting to a family room or TV needs a connection.
 
@@ -24,7 +26,7 @@ Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s 
 1. On the grown-up’s phone, select **Family** → **Create private room**. This also works during a card.
 2. On each child’s device, scan the **QR code on the grown-up’s phone** and tap **Join room**. Children can also open [the child page](https://chrisawad.github.io/little-sparks/play.html) and enter the six-character code.
 3. Pick the symbol shown on the child’s screen, such as **Star**. The selected child can place counters, predict a number or signal that they’re ready. Everyone else follows the puzzle. Tap **Star’s turn** to pick another child, or **My phone** to take over. The counters stay in place.
-4. In **Read It**, the selected child can tap letters to explore their sounds. Only the grown-up checks the number, reveals answers, changes cards and controls the TV. **Room** → **End room** → **End for everyone** disconnects the children and leaves the game on the parent’s phone.
+4. In **Read It**, the selected child can tap letters to explore sounds. In **Make the Number**, they can check and compare arrangements. The child’s keypad sends predictions privately to the grown-up. Only the grown-up can reveal a word, picture or arithmetic answer to everyone, change cards or control the TV. **Room** → **End room** → **End for everyone** disconnects the children and leaves the game on the parent’s phone.
 
 The room supports the grown-up and up to seven child devices. No accounts or player names are needed. [How rooms work and recover](FAMILY.md)
 
@@ -64,10 +66,11 @@ The standard production game caches its local cards, fonts and screens after the
 
 - **Name It** — Choose the dog. Ask the question and wait. **Give a choice** and **Model it** stay on the phone. Tap the picture on the grown-up’s phone to show its word and an action to try together. Tap the same card again to move on.
 - **Read It** — Pick any of the five short vowels, a familiar spelling pattern or **All words** for a mix of 40 words. Try **fish**. Tap **s** or **h** to highlight **sh** together. Tap the blank part of the card to step through **f**, **i** and **sh**. One more tap clears the highlight so you can blend the whole word. Only **Show picture** reveals the illustration.
-- **Make the Number** — Choose 6 and place three dots on each row. **Check** accepts the arrangement. **Show another way** and **See your way** let you compare without losing your work. Choose 0 and check an empty frame.
-- **Add It Up** — Pick **Cross 10**. Try **8 + 3**. Tap the two gaps in the first frame and put a diamond in the second frame. Enter a number at any time and tap **Check**, or use **Answered aloud**. The diamonds stay in place on a retry. Only **Show answer** reveals the total to the TV.
+- **Make the Number** — Choose 6 and place three dots on each row. Tap outside the boxes to check. A retry leaves the dots in place. After success, tap the board or surrounding play area again to compare ways of making six. Keep tapping to return to the original layout. Zero and ten have just one layout each.
+- **Add It Up** — Choose **Addition**, **Subtraction** or **Mixed**. For **8 + 3**, tap the two gaps in the first frame and put one diamond in the second frame. For **11 − 3**, tap any three dots to cross them out. Tap a crossed dot to bring it back. Mixed sets alternate signs.
+- Type an answer before or after placing counters. Each complete number is checked immediately. For answers of ten or more, the keypad waits for the second digit after 1. On the grown-up’s phone the answer appears when both the number and the counters are right. For spoken answers, use **Answered aloud** and **Show answer**. In a private room a child can send a guess without revealing it on the TV.
 
-**Every game keeps going until you tap Finish.** Each picture, word, number or sum in the chosen group comes up once before the game shuffles again. The first card after a shuffle differs from the one you just saw. To move forward, tap the named picture in **Name It** or **Next card** in the other games. **Skip** moves on without a reveal.
+**Every game keeps going until you tap Finish.** Each picture, word, number or math problem in the chosen group comes up once before the game shuffles again. The first card after a shuffle differs from the one you just saw. To move forward, tap the named picture in **Name It** or **Next card** in the other games. **Skip** moves on without a reveal.
 
 In **Name It**, choose **Animals**, **At home**, **Food**, **Things that go**, **Outside** or **All pictures** for a mix of all 60.
 
@@ -79,7 +82,7 @@ In **Name It**, choose **Animals**, **At home**, **Food**, **Things that go**, *
 | --- | --- |
 | `npm run dev` | Start Vite on port 5186 |
 | `npm run check` | Type-check the app and tests |
-| `npm test` | Test all ten-frame layouts, addition levels, card privacy, private room permissions, turn order and validation |
+| `npm test` | Test all ten-frame layouts, arithmetic levels, card privacy, private room permissions, turn order and validation |
 | `npm run build` | Build the controller, child page, TV, classic Cast receiver and offline cache in `dist/` |
 | `npm run build:pages` | Build the website, child screen, read-only TV page, dedicated Cast receiver and offline cache |
 | `npx playwright install chromium` | Install the test browser if needed |
@@ -95,8 +98,8 @@ Imagine a red ball. In **Name It**, the two-year-old sees the picture and hears 
 | --- | --- | --- |
 | **Name It** | One clear picture on a quiet background. No printed answer until reveal. | The adult sees the word, a question, two choices if helpful and a real-world follow-up. Tap to name it together, see it again later or move on. |
 | **Read It** | One lowercase word with generous spacing. After success, keep the word visible and show the matching picture. | The reader can tap a letter on the shared phone or the active child’s screen. The adult can model the sounds, choose **Show picture** or skip. |
-| **Make the Number** | A target numeral above a ten-frame, always five columns by two rows. | The child taps any cell to add or remove one dot. Both screens update immediately. **Check** compares the number of dots to the target. |
-| **Add It Up** | A ten-frame with a starting group of dots, then **+ 3 = ?**. The full equation appears with the answer. | The keypad and frames work together from the first tap. Starting dots stay fixed. Tap to add or remove a diamond, type a number or answer aloud. |
+| **Make the Number** | A target numeral above a ten-frame, always five columns by two rows. | Tap cells to add or remove dots, tap outside the boxes to check, then tap anywhere in the play area to compare layouts. |
+| **Add It Up** | Starting dots and an amount to add or take away. A second frame holds quantities above ten. | Use diamonds for addition and cross out dots for subtraction. The keypad and frames work together from the first tap. |
 
 ## How a round could feel
 
@@ -104,7 +107,7 @@ Imagine a red ball. In **Name It**, the two-year-old sees the picture and hears 
 
 **Read It** — Show **fish** if the child knows **sh**. If she hesitates, highlight **f · i · sh** from left to right. Let her blend the sounds. When she gets it, tap **Show picture** and the fish appears beside the word. If she needs a model, read together and give her a turn. Try a short sentence such as “A fish can swim.” when all its patterns are familiar. Begin with easier words like **sun**, **map** and **cat**.
 
-**Make the Number** — Show **6**. Either arrangement below earns the same response. Preserve the child's arrangement. Offer **Show another way** after they check.
+**Make the Number** — Show **6**. Either arrangement below earns the same response. After checking, tap the frame to compare and keep tapping to return to the child’s arrangement.
 
 ```text
    five and one          three and three
@@ -125,6 +128,8 @@ If the target is seven and six are filled, try “You have six. What would make 
 ```
 
 Count on from six together. “Seven, eight, nine.” Later, a **full** ten-frame plus three should show **13** using a second frame for the extra three. For eight plus three, invite the child to fill the two spaces first and put the last counter in the second frame. Show **8 + 3 = 10 + 1 = 11**.
+
+**Take Away** — Start with eleven. Tap the dot in the second frame and say “ten.” Cross out two more and count back together. The answer shows **11 − 3 = 10 − 2 = 8**. For an example that ends with zero, try **3 − 3**.
 
 ## Shared play
 

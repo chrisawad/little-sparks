@@ -28,13 +28,13 @@ function word(text: string, highlight?: [number, number]) {
   }
   return node
 }
-function frame(blue: number, added: number, offset = 0) {
+function frame(blue: number, added: number, offset = 0, removed = 0) {
   const node = element('div', 'ten-frame')
   node.setAttribute('role', 'img')
   const cells = []
   for (let i = offset; i < offset + 10; i++) {
-    const kind = has(blue, i) ? 'dot' : has(added, i) ? 'diamond' : 'empty'
-    cells.push(kind)
+    const kind = has(removed, i) ? 'crossed' : has(blue, i) ? 'dot' : has(added, i) ? 'diamond' : 'empty'
+    cells.push(kind === 'crossed' ? 'crossed-out dot' : kind)
     const tile = element('span', 'cell')
     if (kind !== 'empty') tile.append(element('span', kind))
     node.append(tile)
@@ -66,12 +66,13 @@ export function renderScreen(root: HTMLElement, view: View | null) {
     case 'sum': {
       const { start, plus, added, building, total } = view
       const frames = element('div', 'frames')
-      frames.append(frame(filled(start), added))
-      if (building && start + plus > 10) {
+      const row = (offset: number) => frame(filled(start), plus > 0 ? added : 0, offset, plus < 0 ? added : 0)
+      frames.append(row(0))
+      if (start > 10 || (building && start + plus > 10)) {
         frames.classList.add('two')
-        frames.append(frame(0, added, 10))
+        frames.append(row(10))
       }
-      if (!building) {
+      if (!building && plus > 0) {
         stage.classList.add('predict')
         stage.append(frames, element('div', 'question', '+ ' + plus + ' = ?'))
       } else {

@@ -94,6 +94,24 @@
   .child-body:has(.controls) { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) }
   .child-head { margin-bottom:1.35rem }
 }
+@media (orientation: landscape) and (min-width:550px) {
+  .child-game:has(.controls) { width: min(100%,61rem) }
+  .child-body:has(.controls) { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr) }
+  .child-body[data-board=right] { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr) }
+}
+@media (orientation: landscape) and (min-width:550px) and (max-width:53rem) {
+  .child-body:has(.controls) { grid-template-columns: repeat(2,minmax(0,1fr)); gap:.76rem }
+  .child-body .controls { padding:.55rem }
+  .child-body .controls h2 { font-size:1.2rem }
+  .child-head { margin-block-end:.65rem }
+  .child-game { margin-block: .25rem }
+  .child-head h1 { font-size:1.55rem }
+  .child-body .live-card { min-height:10rem }
+}
+@container game (max-width:31rem) {
+  .child-body:has(.controls) { grid-template-columns: minmax(0,1fr) }
+  [data-board=right] > .board { grid-row: 1 }
+}
 @media (max-width:24rem) {
   .invite:has(.invite-qr) { grid-template-columns:minmax(0,1fr) }
   .invite-qr { width:min(100%,9.5rem); margin-inline:auto }

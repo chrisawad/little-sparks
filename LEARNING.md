@@ -50,6 +50,9 @@ The [What Works Clearinghouse early math guide](https://ies.ed.gov/ncee/WWC/Prac
 | Zero through ten | Offer the empty frame for zero. Show a full row as five. Ask “How many more to fill the frame?” | The child can explain a group using filled or empty spaces. |
 | Adding within ten | Begin with one more. Then try adding two or three. Count on from the first group. | The child can predict before adding or explain what changed. |
 | Ten and beyond | Fill ten, then use a second frame. Try 10 + 3 first and later 8 + 3. | The child can describe a ten and the leftovers. |
+| Taking away | Start with one less. Cross out one dot and ask what is left. Try 3 − 3 to reach zero. | The child can point to the remaining dots or say that none are left. |
+| Back through ten | Try 11 − 3. Cross out the extra dot first, then two more. | The child can explain that taking away one and then two is taking away three. |
+| Mixed practice | Ask which sign they see before touching the frame. | The child can decide whether to add diamonds or cross out dots. |
 
 The [NSW Department of Education ten-frame investigation](https://education.nsw.gov.au/teaching-and-learning/curriculum/mathematics/mathematics-curriculum-resources-k-12/thinking-mathematically-resources/mathematics-es1-investigating-ten-frames) uses multiple ways to represent six. Accept every correct count in **Make the Number**. Ask what stayed the same after rearranging. Keep a standard five-then-five layout for initial addition examples so the groups are easy to see.
 
@@ -59,7 +62,7 @@ The [NSW Department of Education ten-frame investigation](https://education.nsw.
 
 - Does the toddler look back at the adult, name or gesture, or find a similar object in the room? If the controls attract more interest than the picture, keep the phone with the adult.
 - Can the reader sound out a new word with the same spelling pattern before the picture appears? If she relies on pictures or memorized order, change the sequence and revisit an easier pattern.
-- Can the child make six in a different way, or explain why the last number counted is the total? If a child taps until a celebration triggers, keep a deliberate **Check** and hide any running count until requested.
+- Can the child make six in a different way, or explain why the last number counted is the total? Ask them to count, then tap outside the boxes to check. Tap again to compare arrangements.
 - Can the child explain why eight plus three is eleven with two frames? If the symbols get in the way, return to a story with real objects.
 
 These are observations for the parent. The app does not need a score, diagnostic label or data collection to support them.

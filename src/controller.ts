@@ -1,15 +1,21 @@
 import { createCastSender } from '@chrisawad/cast/sender'
-import { namespace, object, previewPrefix, type Snapshot } from './display.ts'
+import { namespace, needsDigit, object, previewPrefix, type Snapshot } from './display.ts'
 import { checkGuess, current, initial, operands, snapshot, validSave, type Game } from './game.ts'
 import { homeLink, homeMode, type LinkState } from './home-link.ts'
 
 const key = 'little-sparks.tab.v1'
 const soundPreference = 'little-sparks.sound.v1'
+const volumePreference = 'little-sparks.volume.v1'
+function soundLevel(fallback = 100) {
+  let value = fallback
+  try { value = Number(localStorage.getItem(volumePreference) ?? fallback) } catch { /* Use the tab value. */ }
+  return Number.isInteger(value) && value > 0 && value <= 100 ? value : 100
+}
 function soundEnabled(savedSound = true) {
   try { return localStorage.getItem(soundPreference) !== 'off' }
   catch { return savedSound }
 }
-type Save = { game: Game, sound: boolean, channel: string, session?: string, fresh: boolean }
+type Save = { game: Game, sound: boolean, volume?: number, channel: string, session?: string, fresh: boolean }
 function restore(): Save {
   try {
     const data: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null')
@@ -26,9 +32,9 @@ function restore(): Save {
         (data.session === undefined || (typeof data.session === 'string' && data.session.length <= 256)) &&
         typeof data.fresh === 'boolean') {
       const round = data.game.run
-      if (building && round?.turn.mode === 'add' && round.turn.guess) {
+      if (round?.turn.mode === 'add' && round.turn.phase === 'predict' && round.turn.guess && !round.turn.checked) {
         const [a, b] = operands(current(round))
-        round.turn = checkGuess(round.turn, a, b)
+        if (!needsDigit(round.turn.guess, a, b)) round.turn = checkGuess(round.turn, a, b)
       }
       data.sound = soundEnabled(data.sound)
       return data as Save
@@ -38,7 +44,7 @@ function restore(): Save {
   return { game: initial, channel, fresh: false, sound: soundEnabled() }
 }
 const saved = restore()
-const appId = homeMode ? undefined : import.meta.env.VITE_CAST_APP_ID?.trim()
+export const appId = homeMode ? undefined : import.meta.env.VITE_CAST_APP_ID?.trim()
 const sender = appId && window.isSecureContext ? createCastSender<Snapshot>({ appId, namespace }) : undefined
 let preview: BroadcastChannel | undefined
 export const previewMode = import.meta.env.MODE !== 'pages' && !homeMode && !appId &&
@@ -48,11 +54,42 @@ if (previewMode) {
 }
 export const previewURL = preview ? './tv.html#' + saved.channel : undefined
 
-type Status = 'local' | 'loading' | 'unsupported' | 'ready' | 'picking' | 'connected'
-type State = { game: Game, sound: boolean, status: Status, notice: string, unsaved: boolean, link: LinkState }
+// The shared sender owns the Cast context. Only observe the public Web
+// Sender API here. Loading the framework does not mean it can see a TV.
+type Discovery = 'unknown' | 'none' | 'available'
+type CastFramework = {
+  CastContext: { getInstance(): {
+    getCastState?(): string
+    addEventListener(event: string, listener: () => void): void
+  } }
+  CastState: { NO_DEVICES_AVAILABLE: string, NOT_CONNECTED: string }
+  CastContextEventType: { CAST_STATE_CHANGED: string }
+}
+let refreshDiscovery = () => {}
+function observeDiscovery() {
+  const framework = (window as Window & { cast?: { framework?: CastFramework } }).cast?.framework
+  const event = framework?.CastContextEventType?.CAST_STATE_CHANGED
+  if (!framework?.CastState || !event) return
+  const context = framework.CastContext.getInstance()
+  refreshDiscovery = () => {
+    let value: string | undefined
+    try { value = context.getCastState?.() } catch { /* The native picker can still work. */ }
+    const discovery = value === framework.CastState.NO_DEVICES_AVAILABLE ? 'none'
+      : value === framework.CastState.NOT_CONNECTED ? 'available' : 'unknown'
+    if (state.discovery !== discovery) {
+      const found = state.discovery === 'none' && discovery === 'available'
+      emit({ discovery, ...(found && state.status === 'ready' && { notice: '' }) })
+    }
+  }
+  context.addEventListener(event, refreshDiscovery)
+  refreshDiscovery()
+}
+
+type Status = 'local' | 'idle' | 'loading' | 'unsupported' | 'ready' | 'picking' | 'connected'
+type State = { game: Game, sound: boolean, volume: number, discovery: Discovery, status: Status, notice: string, unsaved: boolean, link: LinkState }
 let state: State = {
-  game: saved.game, sound: saved.sound, unsaved: false, link: 'off',
-  status: sender ? 'loading' : appId ? 'unsupported' : 'local', notice: '',
+  game: saved.game, sound: saved.sound, volume: soundLevel(saved.volume), unsaved: false, link: 'off',
+  discovery: 'unknown', status: sender ? 'idle' : appId ? 'unsupported' : 'local', notice: '',
 }
 const subscriptions = new Set<() => void>()
 export const getState = () => state
@@ -67,7 +104,7 @@ function emit(patch: Partial<State>) {
 
 let session = saved.session
 function save(fresh = false) {
-  const record: Save = { game: state.game, sound: state.sound, channel: saved.channel,
+  const record: Save = { game: state.game, sound: state.sound, volume: state.volume, channel: saved.channel,
     session: fresh ? undefined : session, fresh }
   try {
     sessionStorage.setItem(key, JSON.stringify(record))
@@ -84,10 +121,16 @@ export function saveForUpdate() {
 }
 
 let audio: AudioContext | undefined
-function chime() {
+let output: GainNode | undefined
+export function chime() {
   if (!state.sound) return
   try {
     const ctx = audio ??= new AudioContext()
+    if (!output) {
+      output = ctx.createGain()
+      output.gain.value = state.volume / 100
+      output.connect(ctx.destination)
+    }
     if (ctx.state === 'suspended') void ctx.resume().catch(() => {})
     for (const [index, frequency] of [523.25, 659.25, 783.99].entries()) {
       const start = ctx.currentTime + index * .105
@@ -97,21 +140,33 @@ function chime() {
       gain.gain.setValueAtTime(0, start)
       gain.gain.linearRampToValueAtTime(.042, start + .015)
       gain.gain.exponentialRampToValueAtTime(.0001, start + .45)
-      note.connect(gain).connect(ctx.destination)
+      note.connect(gain).connect(output)
       note.start(start)
       note.stop(start + .5)
     }
   } catch { /* A blocked audio device never blocks play. */ }
 }
-export function toggleSound() {
-  emit({ sound: !state.sound })
-  try { localStorage.setItem(soundPreference, state.sound ? 'on' : 'off') } catch { /* Tab save still works. */ }
+// Zero mutes without forgetting the last audible level. Only scale the
+// game's own chimes. The device volume and every other app stay unchanged.
+export function setVolume(value: number) {
+  if (!Number.isInteger(value) || value < 0 || value > 100) return
+  emit({ sound: value > 0, volume: value || state.volume })
+  try {
+    localStorage.setItem(soundPreference, state.sound ? 'on' : 'off')
+    localStorage.setItem(volumePreference, String(state.volume))
+  } catch { /* Tab save still works. */ }
   save()
-  if (state.sound) chime()
-  else if (audio) {
+  if (audio && !state.sound) {
     void audio.close().catch(() => {})
+    output = undefined
     audio = undefined
+  } else if (audio && output) {
+    output.gain.setTargetAtTime(value / 100, audio.currentTime, .01)
   }
+}
+export function toggleSound() {
+  setVolume(state.sound ? 0 : state.volume)
+  if (state.sound) chime()
 }
 let latest = snapshot(state.game)
 export const localTV = homeMode ? homeLink(link => {
@@ -149,14 +204,16 @@ sender?.subscribe(() => {
   save()
 })
 
-export async function loadCast(fresh = false) {
-  if (!sender) return
+export async function loadCast() {
+  if (!sender || (state.status !== 'idle' && state.status !== 'unsupported')) return
+  const fresh = saved.fresh
   emit({ status: 'loading', notice: '' })
   const available = await sender.load(fresh).catch(() => false)
   if (!available) {
     emit({ status: 'unsupported' })
     return
   }
+  try { observeDiscovery() } catch { /* The shared sender also supports older frameworks. */ }
   if (!sender.isConnected()) emit({ status: 'ready' })
   if (!fresh && session) await sender.resume(session)
 }
@@ -199,12 +256,15 @@ export function connectDisplays() {
     // A preview that outlived a controller reload already sent its greeting.
     preview.postMessage(latest)
   }
-  void loadCast(saved.fresh)
+  // A saved session must reconnect on reload. For a new session, wait
+  // until the player opens Cast before requesting Google's framework.
+  if (session) void loadCast()
   localTV?.connect()
   const wake = () => {
     if (document.hidden || resetting) return
     preview?.postMessage(latest)
     if (state.link === 'linked') localTV?.send(latest)
+    refreshDiscovery()
     if (session && state.status !== 'picking') void sender?.resume(session)
   }
   document.addEventListener('visibilitychange', wake)
