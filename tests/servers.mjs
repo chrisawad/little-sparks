@@ -27,9 +27,10 @@ signaling.on('connection',(socket,request)=>{
 })
 
 // Build isolated production copies. The fake registration never enters dist.
-for (const [name, port, appId] of [['local', 4216, ''], ['cast', 4217, 'DEADBEEF']]) {
+for (const [name, port, appId] of [['local', 4216, ''], ['pages', 4220, ''], ['cast', 4217, 'DEADBEEF']]) {
   const outDir = '.browser-build/' + name
   await build({
+    mode: name === 'local' ? 'production' : 'pages',
     define: {
       'import.meta.env.VITE_CAST_APP_ID': JSON.stringify(appId),
       'import.meta.env.VITE_ROOM_TEST_PORT': JSON.stringify(appId ? '4219' : ''),

@@ -10,7 +10,6 @@ let game = getState().game
 const parent: Parent = {
   view: () => snapshot(getState().game),
   pad: () => padFor(getState().game),
-  connected: () => family.get().phase === 'connected',
   read: () => read(storage),
   save(_,data) {
     if (!data || !data.ended) store(storage,data)

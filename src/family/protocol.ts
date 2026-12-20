@@ -31,7 +31,7 @@ export interface Family extends GroupTypes {
 }
 export type Response = GroupResponse<Family>
 export type Rules = GroupRules<Family>
-export type Join = Extract<GroupJoin<Family>,{type:'create'|'join'|'resume'|'watch'}>
+export type Join = Extract<GroupJoin<Family>,{type:'create'|'join'|'resume'}>
 export type Ticket = Extract<Join,{type:'resume'}>
 export type Save = GroupSave<Family>
 export type Connection = {
@@ -53,9 +53,8 @@ export function validRoster(v: unknown): v is Roster & Record<string,unknown> {
 }
 
 export function validChild(v: unknown, seat: number | 'tv'): v is ChildView {
-  if (!validRoster(v) || !validSnapshot(v.puzzle) || v.puzzle.roundId !== v.round) return false
-  if (seat === 'tv') return v.pad === 'watch' && v.seat === undefined && !v.members.length && !v.turn && !v.reply
-  if (!integer(seat,1,v.members.length) || v.seat !== seat) return false
+  if (!validRoster(v) || !validSnapshot(v.puzzle) || v.puzzle.roundId !== v.round ||
+    seat === 'tv' || !integer(seat,1,v.members.length) || v.seat !== seat) return false
   if (v.pad === 'watch') return true
   if (v.ended || v.turn !== v.members[seat-1]) return false
   const view = v.puzzle.view

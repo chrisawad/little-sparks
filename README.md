@@ -1,22 +1,15 @@
 # Little Sparks
 
-A family game for a TV and one grown-up’s phone. The TV shows the puzzle. Use the same phone to give quiet hints and build an answer, or invite children to take turns on their own devices.
-
-**[Play Little Sparks](https://littlesparks.chrisawad.com/)** on a phone or tablet. Pick a game for one screen or choose **Family** → **Create private room** to play on several devices. The phone runs the game. No computer is required. A dedicated Chromecast receiver is bundled and tested with simulated SDKs. Google registration and physical Chromecast testing are pending.
+**[Play Little Sparks](https://littlesparks.chrisawad.com/)** on a phone or tablet. Tap any game to start. All four activities work on one device. No computer, TV, account or room setup is required.
 
 [Teaching notes and sources](LEARNING.md) · [Cast and device tests](CAST.md) · [Family rooms](FAMILY.md) · [Pictures and fonts](ARTWORK.md)
 
 ## Play at home
 
-Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s device. The first load needs internet access. The phone caches the game for offline single-screen play. [Invite other devices](#add-a-childs-phone-or-tablet) while online.
+Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s device. Choose a game and a set, or expand **Choose the first card** to try a specific example. The first load needs internet access. Once the game is cached you can use that same GitHub Pages address for offline play.
 
-### Put the puzzle on a bigger screen
-
-1. From the parent phone, select **Play on TV**. If you don’t already have a family room, choose **Create room for TV**.
-2. On a tablet, scan the watch code shown there. On a TV with a compatible web browser, open [the TV page](https://chrisawad.github.io/little-sparks/tv.html) and enter the six-character code. You can also open the normal game URL and choose **Play on TV** → **Use this screen as the TV**.
-3. Return to the game on the parent phone. The linked screen shows the current puzzle without the parent controls. No child device is required. Use **Family** on the phone to invite a child with touch controls.
-
-The watch screen uses a browser that supports WebRTC. A Chromecast without a browser will need the separate [Google receiver setup](CAST.md#physical-device-setup-still-pending).
+- **Cast** shares just the puzzle with a Chromecast. Tap it on the phone, choose a TV and keep playing. Select **Connected** → **Stop casting** to return to phone-only play. The card stays in place. The [dedicated receiver](CAST.md) has passed simulated tests. Google registration and physical testing are pending.
+- **Family** lets you [invite children](#add-a-childs-phone-or-tablet) to join from other devices. This works independently of casting.
 
 ## Optional development previews
 
@@ -30,7 +23,7 @@ Use Node.js 24 and npm with Git subdirectory support (verified with npm 11.21.3)
    node --run home -- 192.168.1.12
    ```
 
-2. Open [the TV view on the computer](http://127.0.0.1:4188/). To use a Chromecast with this preview, [cast just that Chrome tab to the TV](https://support.google.com/chromecast/answer/3228332?hl=en). The computer must stay on.
+2. Open [the developer preview](http://127.0.0.1:4188/) on the computer to check layout and touch input.
 3. Connect the grown-up’s phone to the same Wi-Fi and scan the QR code on the TV view. Keep this controller link on the grown-up’s device. It changes each time the process starts. The phone shows **TV linked** once connected. Pick a game and a set, or expand **Choose the first card** to try a specific example.
 4. Tap **TV linked** and then **Disconnect TV** to hand control to another phone. Close the preview process with Ctrl+C when finished.
 
@@ -62,18 +55,17 @@ Each set has three cards. **Again later** marks one for an optional review after
 
 ## Develop and verify
 
-[GitHub Actions](.github/workflows/pages.yml) tests the game on pushes to main, publishes the static `dist/` files to [GitHub Pages](https://chrisawad.github.io/little-sparks/) and compares the deployed files with the tested build. The repository’s optional `CAST_APP_ID` variable must belong to Little Sparks. The forwarding address is managed separately.
-
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Start Vite on port 5186 |
 | `npm run check` | Type-check the app and tests |
 | `npm test` | Test all ten-frame layouts, addition levels, card privacy, private room permissions, turn order and validation |
 | `npm run build` | Build the controller, child page, TV, classic Cast receiver and offline cache in `dist/` |
+| `npm run build:pages` | Build the hosted phone and child experiences, dedicated Cast receiver and offline cache, omitting the developer TV preview |
 | `npx playwright install chromium` | Install the test browser if needed |
 | `npm run test:browser` | Test isolated production builds in Chromium, including private rooms, WebRTC, the Wi-Fi preview and simulated Cast |
 
-To use an existing compatible headless Chromium, set `CHROMIUM_PATH` to its executable. Tests build into `.browser-build/` and use loopback ports 4216–4219. They never change the Cast ID in `dist/` or contact a real TV.
+To use an existing compatible headless Chromium, set `CHROMIUM_PATH` to its executable. Tests build into `.browser-build/` and use loopback ports 4216–4220. They never change the Cast ID in `dist/` or contact a real TV.
 
 ## One card, two ways to play
 

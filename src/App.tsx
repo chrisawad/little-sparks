@@ -1,18 +1,17 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   ArrowRight, BookOpen, Cast, Check, ChevronDown, ChevronRight, CircleHelp, ExternalLink, Hand,
-  LayoutGrid, Monitor, RefreshCw, RotateCcw, Smartphone, Sparkles, Tv, Volume2, VolumeX, X,
+  LayoutGrid, RefreshCw, RotateCcw, Smartphone, Sparkles, Tv, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { activities, levels, type Activity } from './deck.ts'
 import { advance, current, home, review, start, type Game, type Run } from './game.ts'
 import {
-  chooseTV, getState, loadCast, localTV, previewURL, resetCast, stopCast, subscribe, toggleSound, update,
+  chooseTV, getState, loadCast, localTV, previewMode, previewURL, resetCast, stopCast, subscribe, toggleSound, update,
 } from './controller.ts'
 import { TurnPanel } from './TurnPanel.tsx'
-import { DisplayRoom, RoomButton, RoomPanel, TurnPicker } from './family/Room.tsx'
-import { loopback } from './family/connection.ts'
+import { RoomButton, RoomPanel, TurnPicker } from './family/Room.tsx'
 
-type Modal = Activity | 'help' | 'tv' | 'family'
+type Modal = Activity | 'help' | 'tv' | 'pair' | 'family'
 const games: Activity[] = ['name', 'read', 'make', 'add']
 
 function Brand() {
@@ -101,10 +100,10 @@ function Help({ close }: { close: () => void }) {
     <div className="explain">
       <Smartphone aria-hidden="true" /><div><h2>Choose a game</h2>
         <p>Play three cards at your own pace. Skip, repeat or switch games whenever you like.</p></div>
-      <Monitor aria-hidden="true" /><div><h2>Share the puzzle</h2>
+      <Cast aria-hidden="true" /><div><h2>Play on your phone</h2>
         <p>{localTV ? 'Keep the TV tab open on the computer. Look for “TV linked” on your phone.' :
-          loopback ? 'Play on this screen or open TV preview in a second tab.' :
-          'Choose Play on TV to link another browser on a TV or tablet.'} Only the puzzle goes to the other screen.</p></div>
+          previewMode ? 'Open TV preview to check the puzzle on a second screen.' :
+          'Every game works on this phone. To share just the puzzle, tap Cast and choose your TV. Your prompts stay here.'}</p></div>
       <Smartphone aria-hidden="true" /><div><h2>Play on more devices</h2>
         <p>Open Family and create a private room. Invite children with the code, then tap a symbol to give one child a turn.</p></div>
       <BookOpen aria-hidden="true" /><div><h2>Take turns</h2>
@@ -128,39 +127,39 @@ function TVOptions({ close }: { close: () => void }) {
       <button className="primary" onClick={localTV.connect}>Connect to preview</button>}
     <button className="text-button" onClick={close}>Back to game</button>
   </Sheet>
-  return <Sheet title="Play on TV" close={close}>
-    <p>Your controls and grown-up prompts stay on this screen.</p>
-    {status !== 'local' && <div className="cast-options">
-      <h2>Chromecast</h2>
+  if (previewMode) return <Sheet title="TV preview" close={close}>
+    {previewURL ? <>
+      <p>Check the puzzle in a second tab. Keep this tab open to play.</p>
+      <a className="primary" href={previewURL} target="_blank"
+        rel="noopener noreferrer" onClick={close}><ExternalLink aria-hidden="true" /> Open TV preview</a>
+    </> : <p>This browser can’t link the two tabs. You can still play here.</p>}
+    <button className="text-button" onClick={close}>Play on this screen</button>
+  </Sheet>
+  function back() {
+    if (getState().status === 'picking') stopCast()
+    close()
+  }
+  return <Sheet title="Cast to your TV" close={back}>
+    <div className="cast-options">
       <div role="status">
-        {status === 'connected' && <p>Connected. Your TV follows the game.</p>}
-        {status === 'loading' && <p>Getting ready…</p>}
-        {status === 'unsupported' && <p>Cast isn’t available here. Try a secure page in Chrome on Android or desktop.</p>}
-        {status === 'picking' && <p>Choose your TV in the browser window.</p>}
+        {status === 'local' && <p>Casting isn’t set up yet. You can play every game on this phone.</p>}
+        {status === 'connected' && <p>Your TV shows the puzzle. The controls and grown-up prompts stay on your phone.</p>}
+        {status === 'loading' && <p>Getting Cast ready…</p>}
+        {status === 'unsupported' && <p>Cast isn’t available here. To cast, try Chrome on Android with your TV on the same Wi-Fi.</p>}
+        {status === 'picking' && <p>Choose your TV on this phone.</p>}
         {notice && <p>{notice}</p>}
       </div>
       {status === 'ready' && <button className="primary" onClick={chooseTV}>
         <Cast aria-hidden="true" /> {notice ? 'Try again' : 'Choose TV'}
       </button>}
       {status === 'unsupported' && <button className="secondary" onClick={() => void loadCast()}>Try again</button>}
-      {(status === 'connected' || status === 'picking') &&
-        <button className="secondary" onClick={stopCast}>{status === 'picking' ? 'Cancel' : 'Stop casting'}</button>}
+      {status === 'connected' &&
+        <button className="secondary" onClick={() => { stopCast(); close() }}>Stop casting</button>}
       {(notice || status === 'picking' || status === 'connected') &&
         <button className="text-button" onClick={resetCast}><RefreshCw aria-hidden="true" /> Reset Cast</button>}
-    </div>}
-    {!loopback && <DisplayRoom />}
-    {loopback && <>
-    <h2>TV preview</h2>
-    {previewURL ? <>
-      <p>Open a second tab in this browser and move it to a bigger screen. Keep this tab open to play.</p>
-      <a className={status === 'local' ? 'primary' : 'secondary'} href={previewURL} target="_blank"
-        rel="noopener noreferrer" onClick={close}><ExternalLink aria-hidden="true" /> Open TV preview</a>
-    </> : <p>This browser can’t link the two tabs. You can still play here.</p>}
-    {status === 'local' && <p className="note">This local version has no Chromecast receiver registered yet.</p>}
-    <details><summary>Link a separate screen</summary><DisplayRoom /></details>
-    </>}
-    {!loopback && status === 'local' && <p className="note">Direct Chromecast support is pending. Use a device with a web browser.</p>}
-    <button className="text-button" onClick={close}>{status === 'connected' || !loopback ? 'Back to game' : 'Play on this screen'}</button>
+    </div>
+    <button className="text-button" onClick={back}>{status === 'connected' ? 'Back to game' :
+      status === 'picking' ? 'Cancel' : 'Play on this screen'}</button>
   </Sheet>
 }
 
@@ -217,6 +216,14 @@ export function App() {
   const { run } = game
   const mode = run?.turn.mode
   const heading = useRef(game.roundId)
+  function cast() {
+    setModal(status === 'connected' ? 'tv' : 'pair')
+    // Keep the native device picker in the same user gesture as the Cast tap.
+    if (status === 'ready') chooseTV()
+  }
+  useLayoutEffect(() => {
+    if (modal === 'pair' && status === 'connected') setModal(null)
+  }, [modal, status])
   useLayoutEffect(() => {
     document.title = mode ? (run?.done ? 'Set complete' : activities[mode].title) + ' · Little Sparks' : 'Little Sparks'
     if (heading.current !== game.roundId) {
@@ -236,10 +243,10 @@ export function App() {
         {sound ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
       </button>
       <RoomButton open={()=>setModal('family')} />
-      <button className="bubble tv-link" onClick={() => setModal('tv')} aria-haspopup="dialog">
-        {status === 'local' ? <Tv aria-hidden="true" /> : <Cast aria-hidden="true" />}
+      <button className="bubble tv-link" onClick={cast} aria-haspopup="dialog">
+        {localTV || previewMode ? <Tv aria-hidden="true" /> : <Cast aria-hidden="true" />}
         {localTV ? link === 'linked' ? 'TV linked' : link === 'busy' ? 'TV in use' : 'Wi-Fi preview' :
-          status === 'connected' ? 'Connected' : status === 'local' && loopback ? 'TV preview' : 'Play on TV'}
+          status === 'connected' ? 'Connected' : previewMode ? 'TV preview' : 'Cast'}
       </button>
     </header>
     <TurnPicker open={()=>setModal('family')} />
@@ -249,7 +256,7 @@ export function App() {
         <Finished game={game} run={run} /> : <Round game={game} run={run} open={setModal} />}
     </main>
     {modal === 'family' ? <Sheet title="Family room" close={close}><RoomPanel close={close}/></Sheet> :
-      modal === 'tv' ? <TVOptions close={close} /> : modal === 'help' ? <Help close={close} /> :
+      modal === 'tv' || modal === 'pair' ? <TVOptions close={close} /> : modal === 'help' ? <Help close={close} /> :
       modal && <ChooseLevel mode={modal} game={game} close={close} />}
   </div>
 }

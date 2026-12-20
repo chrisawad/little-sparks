@@ -12,10 +12,9 @@ type Room = {
   seat: number
   screen: ChildView | null
   present: boolean[]
-  viewers: number
   message: string
 }
-const blank: Room = {phase:'off',code:'',seat:0,screen:null,present:[],viewers:0,message:''}
+const blank: Room = {phase:'off',code:'',seat:0,screen:null,present:[],message:''}
 export const read = (key:string) => {
   try { return JSON.parse(sessionStorage.getItem(key) ?? 'null') as unknown } catch { return null }
 }
@@ -26,12 +25,12 @@ export const store = (key:string, data:unknown) => {
   } catch { /* Live play is still available for this tab. */ }
 }
 
-export function familySession(role:'parent'|'child'|'tv',rules:Rules) {
+export function familySession(role:'parent'|'child',rules:Rules) {
   const parent = role === 'parent'
   const key = 'little-sparks.family.v1.' + role
   const listeners = new Set<()=>void>()
   let state = blank
-  let ticket: Ticket | Extract<Join,{type:'watch'}> | undefined
+  let ticket: Ticket | undefined
   let client: Connection | undefined
   let generation = 0
   let attempts = 0
@@ -61,12 +60,6 @@ export function familySession(role:'parent'|'child'|'tv',rules:Rules) {
   }
   function onMessage(data:Response) {
     if (data.type === 'welcome') {
-      if (role === 'tv') {
-        if (data.role !== 'tv') return clear('error','This room is unavailable.')
-        ticket = {type:'watch',code:data.code}
-        set({code:data.code})
-        return
-      }
       if (typeof data.role !== 'number' || (data.role === 0) !== parent || data.public)
         return clear('error','Please join a private family room.')
       ticket = {type:'resume',code:data.code,token:data.token}
@@ -80,7 +73,7 @@ export function familySession(role:'parent'|'child'|'tv',rules:Rules) {
       attempts = 0
       set({phase:'connected',screen:data,seat:data.seat ?? state.seat,message:''})
     } else if (data.type === 'presence') {
-      set({present:data.players,viewers:data.viewers})
+      set({present:data.players})
       const screen = state.screen
       if (parent && screen?.turn && !data.players[screen.members.indexOf(screen.turn)+1]) choose(null)
     } else if (data.type === 'error') {
@@ -129,7 +122,7 @@ export function familySession(role:'parent'|'child'|'tv',rules:Rules) {
       send({kind:'end'})
       const closing = client
       client = undefined
-      if (closing && (state.screen?.members.length || state.viewers)) window.setTimeout(()=>closing.close(),220)
+      if (closing && state.screen?.members.length) window.setTimeout(()=>closing.close(),220)
       else closing?.close()
     } else if (state.phase === 'connected') client?.send({type:'leave'})
     clear()
@@ -150,9 +143,6 @@ export function familySession(role:'parent'|'child'|'tv',rules:Rules) {
     recover, leave, choose, send,
     retry() { attempts = 0; if (ticket) void open(ticket) },
     create() { if (parent) void open({type:'create',...player}) },
-    join(code:string) {
-      if (parent || !codePattern.test(code)) return
-      void open(role === 'tv' ? {type:'watch',code} : {type:'join',code,...player})
-    },
+    join(code:string) { if (!parent && codePattern.test(code)) void open({type:'join',code,...player}) },
   }
 }

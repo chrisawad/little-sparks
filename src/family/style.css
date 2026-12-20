@@ -29,8 +29,6 @@
 .room-status > button { padding:.18rem .55rem; border-radius:1.3rem; background:#e9efff }
 .room-status > span { padding:.2rem; color:#435874; font-size:.94rem }
 .room-status > span:empty { display:none }
-.watch-path { overflow-wrap:anywhere; color:var(--ink); margin-block:.8rem }
-.watch-link .invite { margin-block:.9rem .35rem }
 .room-status:has(>button) { padding:.28rem .6rem .28rem .28rem }
 .child-symbol { width:2rem; height:2rem; border-radius:50%; flex:none; background:var(--badge) }
 .child-symbol svg { width:64%; height:64%; color:white; fill:#ffffff65; stroke-width:2.3 }

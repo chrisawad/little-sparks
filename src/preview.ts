@@ -37,7 +37,5 @@ if (homeMode) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh() })
   refresh()
 } else {
-  void import('./family/tv.ts').then(({watchRoom})=>watchRoom(display)).catch(()=>{
-    document.querySelector('#screen p')!.textContent = 'Please check the connection and reopen this page.'
-  })
+  document.querySelector('#screen p')!.textContent = 'Open TV preview from the Little Sparks game in this browser.'
 }

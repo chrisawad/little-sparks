@@ -34,10 +34,10 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Check cards, counters and turns
         run: npm test
-      - name: Build the game, child screen, TV and receiver
+      - name: Build the phone game, child screen and Chromecast receiver
         env:
           VITE_CAST_APP_ID: ${{ vars.CAST_APP_ID }}
-        run: npm run build
+        run: npm run build:pages
       - name: Install test browser
         run: npx playwright install --with-deps chromium --only-shell
       - name: Check play, private rooms and simulated Cast
@@ -46,7 +46,8 @@ jobs:
         id: verify
         working-directory: dist
         run: |
-          for file in index.html tv.html play.html receiver.html receiver.js manifest.webmanifest sw.js; do
+          test ! -e tv.html
+          for file in index.html play.html receiver.html receiver.js manifest.webmanifest sw.js; do
             test -s "$file"
           done
           {

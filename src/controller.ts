@@ -20,7 +20,11 @@ const saved = restore()
 const appId = homeMode ? undefined : import.meta.env.VITE_CAST_APP_ID?.trim()
 const sender = appId && window.isSecureContext ? createCastSender<Snapshot>({ appId, namespace }) : undefined
 let preview: BroadcastChannel | undefined
-try { preview = new BroadcastChannel(previewPrefix + saved.channel) } catch { /* Phone-only play */ }
+export const previewMode = import.meta.env.MODE !== 'pages' && !homeMode && !appId &&
+  ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+if (previewMode) {
+  try { preview = new BroadcastChannel(previewPrefix + saved.channel) } catch { /* Phone-only play */ }
+}
 export const previewURL = preview ? './tv.html#' + saved.channel : undefined
 
 type Status = 'local' | 'loading' | 'unsupported' | 'ready' | 'picking' | 'connected'

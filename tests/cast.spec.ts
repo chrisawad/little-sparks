@@ -31,14 +31,16 @@ async function bridge(context: BrowserContext, page: Page) {
   await expect(tv.locator('.waiting')).toBeVisible()
   expect(await tv.evaluate(() => window.receiver.namespace)).toBe(namespace)
   await page.goto(origin)
-  await press(page,'Play on TV')
-  await expect(button(page,'Choose TV')).toBeVisible()
+  await expect(button(page,'Cast')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => !!window.fake?.options)).toBe(true)
+  expect(await page.evaluate(() => window.fake.gestures)).toEqual([])
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   return tv
 }
 async function pair(page: Page) {
-  await press(page,'Choose TV')
-  await expect(button(page,'Stop casting')).toBeVisible()
-  await press(page,'Back to game')
+  await press(page,'Cast')
+  await expect(button(page,'Connected')).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 async function messages(page: Page) {
   return page.evaluate(() => window.fake.sent.filter(entry => entry.data.type === 'view').map(entry => entry.data))
@@ -48,6 +50,47 @@ async function last(page: Page) {
   expect(validSnapshot(data)).toBe(true)
   return data
 }
+
+test('Hosted phone can finish a card with no setup and no registered Chromecast', async ({page}) => {
+  const app = 'http://127.0.0.1:4220/'
+  const remote: string[] = []
+  page.on('request', request => { if (!request.url().startsWith(app)) remote.push(request.url()) })
+  await page.goto(app)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await choose(page,'make','6')
+  for (const i of [0,2,4,5,7,9]) await cell(page,i).click()
+  await press(page,'Check')
+  await expect(page.getByText('You made 6!')).toBeVisible()
+  await press(page,'Cast')
+  await expect(page.getByRole('dialog')).toContainText('play every game on this phone')
+  await expect(page.getByRole('dialog').getByRole('link')).toHaveCount(0)
+  await expect(page.locator('a[href*="tv.html"]')).toHaveCount(0)
+  await press(page,'Play on this screen')
+  await visibleCounters(page,6)
+  expect(remote).toEqual([])
+})
+
+test('Cast is optional and a phone can start, cast and stop mid-card with every counter intact', async ({context,page}) => {
+  const tv = await bridge(context,page)
+  await choose(page,'make','6')
+  for (const i of [2,5,8]) await cell(page,i).click()
+  await visibleCounters(page,3)
+  expect(await page.evaluate(() => window.fake.gestures)).toEqual([])
+  await expect(tv.locator('.waiting')).toBeVisible()
+  await pair(page)
+  await visibleCounters(tv,3)
+  expect(await page.evaluate(() => window.fake.gestures)).toEqual([true])
+  await press(page,'Connected')
+  await expect(page.getByRole('dialog')).not.toContainText('preview')
+  await expect(page.getByRole('dialog').getByRole('link')).toHaveCount(0)
+  await press(page,'Stop casting')
+  await expect(tv.locator('.waiting')).toBeVisible()
+  await visibleCounters(page,3)
+  for (const i of [3,4,7]) await cell(page,i).click()
+  await press(page,'Check')
+  await expect(page.getByText('You made 6!')).toBeVisible()
+  await expect(tv.locator('.waiting')).toBeVisible()
+})
 
 test('Two WebRTC children share one parent-controlled Cast receiver', async ({ context, page, browser }) => {
   const tv = await bridge(context,page)
@@ -60,10 +103,7 @@ test('Two WebRTC children share one parent-controlled Cast receiver', async ({ c
   expect(signal[0]).toContain('127.0.0.1:4219/peerjs')
   const first = await browser.newPage({hasTouch:true})
   const second = await browser.newPage({hasTouch:true})
-  const watched = await browser.newPage({viewport:{width:1280,height:720}})
   try {
-    await watched.goto(origin+'/tv.html'+new URL(invite!).hash)
-    await expect(watched.locator('.welcome')).toBeVisible({timeout:12000})
     for (const [i,child] of [first,second].entries()) {
       child.on('websocket', ws=>signal.push(ws.url()))
       await child.goto(invite!)
@@ -87,23 +127,18 @@ test('Two WebRTC children share one parent-controlled Cast receiver', async ({ c
     await expect(cell(first,12)).toBeDisabled()
     await cell(second,12).tap()
     await visibleCounters(tv,10,3)
-    await visibleCounters(watched,10,3)
-    await expect(watched.locator('.question')).toHaveText('10 + 3 = ?')
     expect((await last(page)).view).toEqual({kind:'sum',start:10,plus:3,added:7168,building:true})
     await press(page,'Show answer')
     await expect(tv.locator('.question')).toHaveText('10 + 3 = 13')
-    await expect(watched.locator('.question')).toHaveText('10 + 3 = 13')
     await page.getByRole('button',{name:/Family room/}).click()
     await press(page,'End room')
     await press(page,'End for everyone')
     for (const child of [first,second]) await expect(child.locator('h1')).toHaveText('All done!')
-    await expect(watched.getByLabel('Room code')).toBeVisible()
     await expect(button(page,'Connected')).toBeVisible()
     expect(JSON.stringify(await messages(page))).not.toMatch(/guest-|host-|Moon|Star|badge/)
   } finally {
     await first.close()
     await second.close()
-    await watched.close()
   }
 })
 
@@ -215,11 +250,10 @@ test('A restored phone resends the correct round on wake and reload, and can saf
   await page.reload()
   await press(page,'Connected')
   await Promise.all([page.waitForEvent('load'),press(page,'Reset Cast')])
-  await expect(button(page,'Play on TV')).toBeVisible()
+  await expect(button(page,'Cast')).toBeVisible()
   await visibleCounters(page,3)
   await expect.poll(() => page.evaluate(() => window.fake.options?.autoJoinPolicy)).toBe('page')
   expect(await page.evaluate(() => window.fake.options.resumeSavedSession)).toBe(false)
-  await press(page,'Play on TV')
   await pair(page)
   await visibleCounters(tv,3)
   await press(page,'Undo')
@@ -227,7 +261,7 @@ test('A restored phone resends the correct round on wake and reload, and can saf
   await page.evaluate(() => {window.fake.failNext=true})
   await cell(page,1).click()
   await expect(tv.locator('.waiting')).toBeVisible()
-  await expect(button(page,'Play on TV')).toBeVisible()
+  await expect(button(page,'Cast')).toBeVisible()
   await visibleCounters(page,3)
 })
 
@@ -244,7 +278,7 @@ test('Stale IDs do not steal a session and a late rediscovery restores the board
   await expect(button(page,'Connected')).toBeVisible()
   await page.evaluate(() => sessionStorage.setItem('test.session','someone-else'))
   await page.reload()
-  await expect(button(page,'Play on TV')).toBeVisible()
+  await expect(button(page,'Cast')).toBeVisible()
   await visibleCounters(page,1)
   expect(await messages(page)).toEqual([])
   expect(await page.evaluate(() => window.fake.endings)).toEqual([])
@@ -253,7 +287,7 @@ test('Stale IDs do not steal a session and a late rediscovery restores the board
 test('A missing TV, picker cancellation and a stalled selection all allow retry', async ({page,context}) => {
   const tv = await bridge(context,page)
   await page.evaluate(() => {window.fake.picker = 'receiver_unavailable'})
-  await press(page,'Choose TV')
+  await press(page,'Cast')
   await expect(page.getByRole('dialog')).toContainText('No compatible TV')
   await page.evaluate(() => {window.fake.picker = 'cancel'})
   await press(page,'Try again')
@@ -262,7 +296,7 @@ test('A missing TV, picker cancellation and a stalled selection all allow retry'
   await press(page,'Try again')
   await press(page,'Cancel')
   await page.evaluate(() => { window.fake.pending(); window.fake.picker = 'success' })
-  await expect(button(page,'Choose TV')).toBeVisible()
+  await expect(button(page,'Cast')).toBeVisible()
   expect(await messages(page)).toEqual([])
   await pair(page)
   await expect(tv.locator('.welcome')).toBeVisible()
@@ -272,7 +306,7 @@ test('A browser without Presentation API and missing CAF both give a usable fall
   await context.addInitScript(() => {Reflect.deleteProperty(window,'PresentationRequest')})
   await context.route('https://www.gstatic.com/**', route => route.abort())
   await page.goto(origin)
-  await press(page,'Play on TV')
+  await press(page,'Cast')
   await expect(page.getByRole('dialog')).toContainText('isn’t available')
   await press(page,'Play on this screen')
   await choose(page,'make','6')

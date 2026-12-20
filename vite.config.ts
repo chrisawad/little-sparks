@@ -38,10 +38,13 @@ const receiver: Plugin = {
   },
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [react(), receiver, rooms],
-  build: { rollupOptions: { input: ['index.html', 'tv.html', 'play.html'] } },
+  // The browser preview is for local development only. A Chromecast loads
+  // public/receiver.html directly, with no join page or remote-control code.
+  build: { rollupOptions: { input: mode === 'pages'
+    ? ['index.html', 'play.html'] : ['index.html', 'tv.html', 'play.html'] } },
   server: { port: 5186 },
   preview: { port: 4186 },
-})
+}))

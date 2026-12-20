@@ -24,10 +24,10 @@ The picture allowlist contains `p01` through `p20`. The receiver replaces the ol
 
 ## Connections
 
-- **One browser.** A random per-tab identifier joins the controller and `tv.html` on a Little Sparks BroadcastChannel. The tab saves its current game, optional sound flag, channel ID and Cast session under `little-sparks.tab.v1`. The scope-specific offline cache uses a separate `little-sparks:` prefix.
-- **Phone and TV browser.** Select **Play on TV** and create a room. Open [the TV page](https://chrisawad.github.io/little-sparks/tv.html) on a WebRTC-capable display and enter the code. A second phone or tablet can scan the watch QR. The [family room](FAMILY.md) connects it as a read-only viewer. This path works without a PC and without a Google receiver ID.
+- **Phone only.** Opening the game and choosing a card never opens the TV picker. The phone saves the current game, optional sound flag, channel ID and Cast session under `little-sparks.tab.v1`. The offline cache uses a separate `little-sparks:` prefix. The website’s `build:pages` excludes the local preview page.
+- **Developer preview.** On loopback with no receiver ID, a random per-tab identifier joins the controller and `tv.html` on a Little Sparks BroadcastChannel.
 - **Two devices on Wi-Fi.** The optional [home preview](scripts/home.mjs) serves the built controller under a random per-process path on the selected private IP. The QR screen is at `127.0.0.1:4188` on the computer. A local WebSocket carries validated public snapshots only. The first controller holds the connection until it disconnects. If a phone vanishes from Wi-Fi without closing its connection, the TV clears the card after a missed connection check, within about 24 seconds. Use a trusted network. Neither preview needs a Google receiver ID.
-- **Direct Cast.** On a secure page with `VITE_CAST_APP_ID`, the controller preloads a single shared sender and calls `connect()` from **Choose TV**. It restores the round before resuming a saved session, probes again on wake and sends the latest snapshot whenever paired. **Reset Cast** saves before detaching and reloading. A failed save leaves the active game intact.
+- **Direct Cast.** On a secure page with `VITE_CAST_APP_ID`, the controller preloads a single shared sender and calls `connect()` directly from the **Cast** tap. It restores the round before resuming a saved session, probes again on wake and sends the latest snapshot whenever paired. **Reset Cast** saves before detaching and reloading. A failed save leaves the active game intact.
 - **Receiver.** `receiver.html` loads the [Web Receiver framework](https://developers.google.com/cast/docs/web_receiver/basic) before the deferred `receiver.js` bundle. Both ends use `urn:x-cast:com.chrisawad.littlesparks.display`. The shared library handles pairing and transport. Disconnect clears the display immediately, including the previous sequence number.
 
 ## Physical device setup still pending
@@ -35,7 +35,7 @@ The picture allowlist contains `p01` through `p20`. The receiver replaces the ol
 1. Use [the Little Sparks game](https://chrisawad.github.io/little-sparks/) and its dedicated [receiver page](https://chrisawad.github.io/little-sparks/receiver.html). Keep its path and registration independent of Doodle Dash.
 2. When authorized, register Little Sparks as a [Custom Web Receiver and register the test Chromecast](https://developers.google.com/cast/docs/registration). Use only its own application ID.
 3. For Pages, set the repository Actions variable `CAST_APP_ID` and run the Pages workflow. For a local build, copy `.env.example` to `.env.local` and set `VITE_CAST_APP_ID`. Verify the receiver document, script, fonts and pictures are reachable by the device.
-4. On a real phone with a supported browser, select **Play on TV** → **Choose TV**. Test all activities, sleep and wake, phone refresh, a second sender, explicit disconnect and reconnect before release. Confirm the answer stays hidden until the adult reveals it and the receiver returns to its waiting screen when disconnected.
+4. On a phone in Chrome on Android, start a game, tap **Cast** and choose the registered TV. Test all activities, sleep and wake, phone refresh, a second sender, explicit disconnect and reconnect. Confirm the answer stays hidden until the adult reveals it. Select **Connected** → **Stop casting** and confirm the phone keeps the current card and counters.
 
 ## Acceptance checks
 
