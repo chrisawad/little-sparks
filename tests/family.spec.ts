@@ -11,7 +11,6 @@ async function start(page:Page) {
 async function join(browser:Browser,invite:string,who:string) {
   const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'})
   const tab = await context.newPage()
-  tab.once('close',()=>{ void context.close() })
   await tab.goto(invite)
   await press(tab,'Join room')
   await expect(tab.locator('.player-tag')).toHaveText(who,{timeout:10_000})
@@ -68,7 +67,7 @@ test('Private room passes a live ten-frame between two children and the parent',
     }
     await visibleCounters(page,1)
     await visibleCounters(tv,1)
-  } finally { await star.close(); await moon.close() }
+  } finally { await star.context().close(); await moon.context().close() }
 })
 
 test('Private clues, reading hints and answer reveals stay under parent control', async ({page,browser})=>{
@@ -163,7 +162,7 @@ test('Only the active child can predict or build, with no guess sent to a specta
     await expect(button(page,'Build it')).toBeVisible()
     await expect(tv.locator('.question')).toHaveText('+ 3 = ?')
     await expect(button(two,'Show answer')).toHaveCount(0)
-  } finally {await one.close();await two.close()}
+  } finally {await one.context().close();await two.context().close()}
 })
 
 test('Child and host refresh recover the same room, and leaving only reassigns the correct seat',async({page,browser})=>{
@@ -199,7 +198,7 @@ test('Child and host refresh recover the same room, and leaving only reassigns t
     await press(moon,'Yes, leave')
     await expect(page.locator('.room-status')).toContainText('last child left')
     await visibleCounters(page,3)
-  } finally {await star.close();await moon.close()}
+  } finally {await star.context().close();await moon.context().close()}
 })
 
 test('Join errors stay recoverable and the parent and child controls fit small screens', async ({page,browser})=>{
@@ -228,5 +227,5 @@ test('Join errors stay recoverable and the parent and child controls fit small s
         await noOverflow(p)
       }
     }
-  } finally { await child.close() }
+  } finally { await child.context().close() }
 })
