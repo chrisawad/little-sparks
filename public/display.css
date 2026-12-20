@@ -105,7 +105,14 @@
   color: #203657;
 }
 .screen .print.long { font-size: 14vmin; font-size: min(28cqmin, 14cqw) }
-.screen .sound {
+.tv .word .print { font-size: max(36px, min(31vmin, 18vw)) }
+.screen .sound-parts {
+  color: #425f85;
+  font: 700 max(24px, min(13vmin, 9vw))/1.35 var(--reading);
+  white-space: nowrap;
+}
+.screen .sound-parts span { padding: 0 .1em .06em }
+.screen .sound, .screen .sound-parts .current {
   color: #482788;
   background: #eee2ff;
   border-radius: .16em;

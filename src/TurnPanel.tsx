@@ -8,14 +8,15 @@ import { update } from './controller.ts'
 import { count, pairedRows } from './display.ts'
 import {
   advance, answer, buildAt, checkOrCompare, changeDots, finishSum, countOn, markLater, operands, cardNumber,
-  play, typeNumber, publicView, selectSound, soundRange, toggle, undo, type AddTurn, type Game, type MakeTurn,
+  play, typeNumber, publicView, selectSound, toggle, undo, type AddTurn, type Game, type MakeTurn,
   type NameTurn, type ReadTurn, type Run, type Turn,
 } from './game.ts'
 import { BoardAction, BoardIcon, CalculationBoard, LiveCard, MakeBoard, NumberKeys, ReadingBoard } from './Board.tsx'
 import { PlayArea, useRetryFeedback } from './Settings.tsx'
+import { FamilyGuesses } from './family/Room.tsx'
 import type { NumberPad } from './history.ts'
 
-type Props = { game: Game, run: Run, item: string, kids: boolean, pad: NumberPad }
+type Props = { game: Game, run: Run, item: string, kids: boolean, pad?: NumberPad }
 type Submit = (turn: Turn, celebrate?: boolean) => void
 
 function Note({ title, children, icon = <Lightbulb aria-hidden="true" /> }: {
@@ -65,20 +66,6 @@ function NamePicture({ game, turn, last, word, send }: {
   </button>
 }
 
-function SoundParts({sounds, active, onSound}: {
-  sounds: string[], active: number, onSound?: (letter: number) => void
-}) {
-  return sounds.map((part, i) => {
-    const selected = i === active
-    const style = selected ? 'current' : ''
-    return <Fragment key={i}>
-      {i > 0 && <span aria-hidden="true"> · </span>}
-      {onSound ? <button className={style} aria-pressed={selected} aria-label={part + ', sound ' + (i+1)}
-        onClick={() => onSound(soundRange(sounds,i)[0])}>{part}</button> : <b className={style}>{part}</b>}
-    </Fragment>
-  })
-}
-
 function ReadWord({ game, turn, last, word, send, kids }: {
   game: Game, turn: ReadTurn, last: boolean, word: string, send: Submit, kids: boolean
 }) {
@@ -88,11 +75,7 @@ function ReadWord({ game, turn, last, word, send, kids }: {
     else send({ ...turn, revealed: true }, true)
   }
   const select = (index?: number) => send(selectSound(turn,word,index))
-  const soundLine = kids && turn.sound >= 0 && !turn.revealed &&
-    <div className="sounds" role="group" aria-label={'Sounds in ' + word}>
-      <SoundParts sounds={byWord.get(word)!.reading!.sounds} active={turn.sound} onSound={select} />
-    </div>
-  return <ReadingBoard view={publicView(game)} onSound={select} soundLine={soundLine}>
+  return <ReadingBoard view={publicView(game)} onSound={select} showParts={kids}>
     <BoardAction kind={turn.revealed ? 'next' : 'picture'} label={action} onClick={tap} />
   </ReadingBoard>
 }
@@ -104,9 +87,12 @@ function ReadIt({ turn, card }: { turn: ReadTurn, card: Card }) {
   if (turn.revealed) return <Note title="Talk about it" icon={<MessagesSquare aria-hidden="true" />}>
     <h2>{question}</h2><p>Try using “{card.word}” in a sentence together.</p>
   </Note>
-  return <Note title={sounding ? 'Read together' : turn.together ? 'Blend the sounds' : 'Your reader’s turn'}
+  return <Note title={sounding ? 'Read together' : turn.together ? 'Blend the sounds' : 'Read the word'}
     icon={<BookOpen aria-hidden="true" />}>
-    {sounding ? <h2 className="sounds"><SoundParts sounds={sounds} active={turn.sound} /></h2> :
+    {sounding ? <h2 className="sounds">{sounds.map((part,i) => <Fragment key={i}>
+      {i > 0 && <span aria-hidden="true"> · </span>}
+      <b className={turn.sound === i ? 'current' : ''}>{part}</b>
+    </Fragment>)}</h2> :
       <h2>{turn.together ? 'Now say the whole word.' : 'Can you read this word?'}</h2>}
     <p>{sounding ? (last ? 'Say the last sound. Tap beside the word to blend it.' :
       'Say the highlighted sound. Tap beside the word for the next one.') :
@@ -131,7 +117,7 @@ function numberHint(turn: AddTurn, change: number) {
 }
 
 function Board({ turn, item, send, next, pad, kids }: {
-  turn: MakeTurn | AddTurn, item: string, send: Submit, next: ReactNode, pad: NumberPad, kids: boolean
+  turn: MakeTurn | AddTurn, item: string, send: Submit, next: ReactNode, pad?: NumberPad, kids: boolean
 }) {
   if (turn.mode === 'make') {
     const target = Number(item)
@@ -171,7 +157,7 @@ function MakeNumber({ turn, target, send }: { turn: MakeTurn, target: number, se
   const dots = turn.example ?? turn.dots
   const top = count(dots & 31)
   return <>
-    <Note title={correct ? 'You made ' + target + '!' : turn.hint || turn.checked ? 'Count together' : 'Your turn'}
+    <Note title={correct ? 'You made ' + target + '!' : turn.hint || turn.checked ? 'Count together' : 'Make the number'}
       icon={correct ? <Sparkles aria-hidden="true" /> : <Hand aria-hidden="true" />}>
       {correct ? <>
         <h2>{target === 0 ? 'An empty frame is zero.' : target === 10 ? 'Two full rows make ten.' :
@@ -193,7 +179,7 @@ function MakeNumber({ turn, target, send }: { turn: MakeTurn, target: number, se
 }
 
 function AddItUp({ turn, item, send, pad, onDigit }: {
-  turn: AddTurn, item: string, send: Submit, pad: NumberPad, onDigit: (digit:string) => void
+  turn: AddTurn, item: string, send: Submit, pad?: NumberPad, onDigit: (digit:string) => void
 }) {
   const [a,b] = operands(item)
   const subtract = b < 0
@@ -234,14 +220,14 @@ function AddItUp({ turn, item, send, pad, onDigit }: {
         {subtract ? <><Minus aria-hidden="true" /> Count back</> : <><Plus aria-hidden="true" /> Count on</>}
       </button>
     } />
-    <NumberKeys value={turn.guess} open={pad.open} onDigit={onDigit}>
-      {showAnswer ?
+    <NumberKeys value={turn.guess} open={pad?.open} onDigit={onDigit}>
+      <FamilyGuesses fallback={showAnswer ?
         <p className="number-hint">Tap the checkmark to show the answer.</p>
         : turn.guess ?
-        <p className="number-hint" role="status">{pad.open ? 'Type the next digit.' : 'Tap your number to keep typing.'}</p>
+        <p className="number-hint" role="status">{pad?.open === false ? 'Tap your number to keep typing.' : 'Type the next digit.'}</p>
         : <button className="primary" onClick={() => send({ ...turn, phase: 'spoken' })}>
           <MessageCircle aria-hidden="true" /> Answered aloud
-        </button>}
+        </button>} />
     </NumberKeys>
   </>
 }
@@ -281,6 +267,7 @@ export function TurnPanel({ game, run, item, kids, pad }: Props) {
     {turn.mode === 'read' && <ReadIt turn={turn} card={byWord.get(item)!} />}
     {turn.mode === 'make' && <MakeNumber turn={turn} target={Number(item)} send={send} />}
     {turn.mode === 'add' && <AddItUp turn={turn} item={item} send={send} pad={pad} onDigit={onDigit} />}
+    {turn.mode === 'add' && turn.phase === 'answer' && <FamilyGuesses />}
     <div className="card-links">
       <button className="text-button" onClick={() => update(markLater(game))} aria-pressed={later}>
         {later ? <Check aria-hidden="true" /> : <Repeat2 aria-hidden="true" />} {later ? 'Saved for later' : 'Again later'}

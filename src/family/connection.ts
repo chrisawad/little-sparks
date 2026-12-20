@@ -5,7 +5,9 @@ export const loopback = ['127.0.0.1','localhost','[::1]'].includes(location.host
 const testPort = loopback && Number(import.meta.env.VITE_ROOM_TEST_PORT)
 export const local = home || (loopback && !testPort)
 export const joinURL = (code = '') => {
-  const url = new URL(home ? '/play/' : './play.html',location.href)
+  // Older installed games cached play.html without checking for updates.
+  // A new entry path reaches the current child screen even on those devices.
+  const url = new URL(home ? '/play/' : import.meta.env.PROD ? './join.html' : './play.html',location.href)
   if (code) url.hash = 'room=' + code
   return url.href
 }

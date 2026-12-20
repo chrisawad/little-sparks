@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { Fragment, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
 import { ArrowRight, Check, Delete, Image as Picture, Pointer, Shuffle } from 'lucide-react'
-import { count, equation, filled, has, pairedRows, problem, validMarkers, type View } from './display.ts'
+import { count, equation, filled, has, pairedRows, problem, readingParts, validMarkers, type View } from './display.ts'
 import { renderScreen } from './screen.ts'
 import type { NumberPad } from './history.ts'
 
@@ -20,12 +20,24 @@ export function BoardAction({ kind, label, onClick }: { kind: Action, label: str
   </button>
 }
 
-export function ReadingBoard({ view, onSound, soundLine, children }: {
-  view: View, onSound: SoundTap, soundLine?: ReactNode, children?: ReactNode
+export function ReadingBoard({ view, onSound, showParts, children }: {
+  view: View, onSound: SoundTap, showParts?: boolean, children?: ReactNode
 }) {
   const reading = view.kind === 'word'
   return <div className={reading ? 'read-board reading-card' : 'read-board'}>
-    {reading ? <WordCard view={view} onSound={onSound}>{soundLine}</WordCard> : <LiveCard view={view} />}
+    {reading ? <WordCard view={view} onSound={onSound}>
+      {showParts && <div className="sounds" role="group" aria-label={'Sounds in ' + view.word}>
+        {readingParts(view.word).map((part, i, parts) => {
+          const start = parts.slice(0,i).join('').length
+          const active = !!view.highlight && start >= view.highlight[0] && start < view.highlight[1]
+          return <Fragment key={start}>
+            {i > 0 && <span aria-hidden="true"> · </span>}
+            <button className={active ? 'current' : ''} aria-pressed={active} aria-label={part + ', sound ' + (i + 1)}
+              onClick={() => onSound(start)}>{part}</button>
+          </Fragment>
+        })}
+      </div>}
+    </WordCard> : <LiveCard view={view} />}
     {children}
   </div>
 }

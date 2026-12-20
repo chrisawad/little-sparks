@@ -336,8 +336,44 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
   .reading-card .sound { text-decoration: underline }
 }
 .live-card .pair { gap: 3cqmin }
-.live-card .pair .print { font-size: min(19cqmin, 12cqw) }
-.live-card .pair .print.long { font-size: 8cqw }
+/* A grid can report zero container units when a tablet changes orientation
+   or another player takes a turn. Never shrink a word away. */
+.live-card .word .print { font-size: max(36px, min(39cqmin, 19cqw)) }
+.live-card .pair .print { font-size: max(26px, min(19cqmin, 12cqw)) }
+.live-card .pair .print.long { font-size: max(18px, 8cqw) }
+/* Solo readers and the child with the turn use the same sound row. */
+.reading-card .screen.word:has(.sounds) {
+  padding: 3vmin;
+  --sound-size: clamp(24px, min(10cqw, 17cqh), 64px);
+  display: grid;
+  grid-template-rows: auto max(44px, 1.55 * var(--sound-size));
+  align-content: center;
+  justify-items: center;
+  gap: clamp(5px, 3cqmin, 22px);
+}
+.reading-card .sounds {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .12em;
+  font: 700 var(--sound-size)/1.2 var(--reading);
+  color: var(--shade);
+}
+.reading-card .sounds button {
+  font: inherit;
+  padding: .03em .18em .1em;
+  border-radius: .24em;
+  pointer-events: auto;
+}
+.reading-card .sounds button.current {
+  border: 0;
+  background: #eee2ff;
+  color: #482788;
+  box-shadow: inset 0 -.09em #8851ce;
+}
+@media (forced-colors: active) {
+  .reading-card .sounds button.current { text-decoration: underline }
+}
 .controls {
   padding: clamp(1rem, 2vw, 1.6rem);
   display: flex;
@@ -532,7 +568,7 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
   .board { min-height: 0 }
   .live-card { height: clamp(10rem, 24dvh, 16rem); min-height: 0 }
   .live-card .screen { padding: 3% }
-  .live-card .pair .print { font-size: min(25cqmin, 12cqw) }
+  .live-card .pair .print { font-size: max(26px, min(25cqmin, 12cqw)) }
   .controls { padding: .88rem; gap: .72rem }
   .prompt { gap: .38rem; padding: .92rem 1rem; border-radius: 1.05rem }
   .prompt .eyebrow { font-size: .92rem }

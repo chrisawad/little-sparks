@@ -10,6 +10,7 @@
       receiver.onMessage = callback
     },
     sendCustomMessage(namespace, to, data) {
+      if (receiver.previous) delete data.littleSparksAudio
       receiver.replies.push({ to, data })
       channel.postMessage({namespace,to,data})
     },
@@ -21,6 +22,7 @@
   channel.onmessage = ({data: message}) => {
     if (message.disconnect) receiver.disconnect({senderId:message.disconnect})
     if (message.namespace === receiver.namespace && message.senderId) {
+      if (receiver.previous && message.data.type === 'sound') return
       receiver.data.push(message.data)
       receiver.onMessage(message)
     }

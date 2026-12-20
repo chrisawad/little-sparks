@@ -8,9 +8,9 @@ const dialogs = ['name','read','make','add','subtraction','mixed','help','instal
 export type Modal = typeof dialogs[number]
 type Screen = Modal | 'play' | 'finish' | 'keypad'
 const pages = screenHistory<Screen>('phone', [...dialogs, 'play', 'finish', 'keypad'])
-export function useGamePad(game: Game, kids: boolean) {
+export function useGamePad(game: Game, pinned: boolean) {
   const turn = game.run?.turn
-  return useNumberPad(pages, !kids && turn?.mode === 'add' && turn.phase !== 'answer' ? game.roundId : undefined)
+  return useNumberPad(pages, !pinned && turn?.mode === 'add' && turn.phase !== 'answer' ? game.roundId : undefined)
 }
 function base(path: Screen[]) {
   return Math.max(path.lastIndexOf('play'), path.lastIndexOf('finish')) + 1

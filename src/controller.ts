@@ -1,5 +1,5 @@
 import { createCastSender } from '@chrisawad/cast/sender'
-import { gameAudio, type SoundMessage } from './audio.ts'
+import { gameAudio, tvMusicTimeout, type SoundMessage } from './audio.ts'
 import { castBoard, type CastMessage, type Delivery, type DisplaySession } from './castBoard.ts'
 import { namespace, needsDigit, object, pairedRows, previewPrefix } from './display.ts'
 import { checkGuess, current, initial, operands, snapshot, validSave, type Game } from './game.ts'
@@ -9,6 +9,7 @@ const key = 'little-sparks.tab.v1'
 const soundPreference = 'little-sparks.sound.v1'
 const volumePreference = 'little-sparks.volume.v1'
 const musicPreference = 'little-sparks.music.v1'
+const effectsPreference = 'little-sparks.effects.v1'
 function soundLevel(fallback = 100) {
   let value = fallback
   try { value = Number(localStorage.getItem(volumePreference) ?? fallback) } catch { /* Use the tab value. */ }
@@ -18,7 +19,7 @@ function enabled(preference: string, fallback = true) {
   try { return localStorage.getItem(preference) !== 'off' }
   catch { return fallback }
 }
-type Save = { game: Game, sound: boolean, music?: boolean, volume?: number, channel: string, session?: string, fresh: boolean }
+type Save = { game: Game, sound: boolean, music?: boolean, effects?: boolean, volume?: number, channel: string, session?: string, fresh: boolean }
 function restore(): Save {
   try {
     const data: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null')
@@ -96,10 +97,11 @@ function observeDiscovery() {
 }
 
 type Status = 'local' | 'idle' | 'loading' | 'unsupported' | 'ready' | 'picking' | 'connected'
-type State = { game: Game, sound: boolean, music: boolean, tvSound: boolean, volume: number, discovery: Discovery,
+type State = { game: Game, sound: boolean, music: boolean, effects: boolean, tvSound: boolean, recovering:boolean, volume: number, discovery: Discovery,
   status: Status, delivery: Delivery, notice: string, unsaved: boolean, link: LinkState }
 let state: State = {
   music: enabled(musicPreference, saved.music !== false), tvSound: false,
+  effects: enabled(effectsPreference, saved.effects !== false), recovering:false,
   game: saved.game, sound: saved.sound, volume: soundLevel(saved.volume), unsaved: false, link: 'off',
   discovery: 'unknown', status: sender ? 'idle' : appId ? 'unsupported' : 'local', delivery:'sending', notice: '',
 }
@@ -114,9 +116,9 @@ function emit(patch: Partial<State>) {
   subscriptions.forEach(listener => listener())
 }
 
-let session = saved.session
+let session = sender ? saved.session : undefined
 function save(fresh = false) {
-  const record: Save = { game: state.game, sound: state.sound, music: state.music, volume: state.volume, channel: saved.channel,
+  const record: Save = { game: state.game, sound: state.sound, music: state.music, effects:state.effects, volume: state.volume, channel: saved.channel,
     session: fresh ? undefined : session, fresh }
   try {
     sessionStorage.setItem(key, JSON.stringify(record))
@@ -133,20 +135,31 @@ export function saveForUpdate() {
 }
 
 const phone = gameAudio()
-const playing = (game: Game) => !!game.run && !game.run.done
+let renew: number | undefined
 
 // The shared Cast receiver has its own clock. Send the mix on a handoff or
 // preference change. A one-shot chime is never part of a replayable board.
 function syncSound(celebrate = false) {
+  clearTimeout(renew)
   const cue: SoundMessage = { type:'sound', volume:state.sound ? state.volume : 0,
-    music:state.sound && state.music && playing(state.game), chime:state.sound && celebrate }
-  if (state.tvSound && sender?.isConnected()) {
+    music:state.sound && state.music, chime:state.sound && state.effects && celebrate }
+  // Pairing transfers the speaker immediately. A delayed acknowledgement,
+  // an old receiver or a dropped board must never turn the phone back on.
+  if (sender?.isConnected()) {
     phone.stop()
-    void sender.sendNow(cue)
-  } else if (document.hidden) phone.stop()
+    void sender.sendNow({...cue,renew:true})
+    if (cue.music && !document.hidden) renew = window.setTimeout(() => syncSound(),tvMusicTimeout / 3)
+  } else if (document.hidden || session) phone.stop()
   else phone.apply(cue)
 }
-export function chime() { if (state.sound) syncSound(true) }
+export function chime() { if (state.sound && state.effects) syncSound(true) }
+
+export function setEffects(effects:boolean) {
+  emit({effects})
+  try { localStorage.setItem(effectsPreference, effects ? 'on' : 'off') } catch { /* Keep the tab setting. */ }
+  save()
+  syncSound(effects)
+}
 
 export function setMusic(music:boolean) {
   emit({music})
@@ -171,13 +184,13 @@ export function toggleSound() {
   if (state.sound) chime()
 }
 let latest = snapshot(state.game)
-let syncOnPair = false
 const board = sender && castBoard(sender,(delivery,supportsSound) => {
   const tvSound = delivery === 'waiting' ? state.tvSound : !!supportsSound
-  const handoff = state.tvSound !== tvSound || syncOnPair
-  if (state.delivery !== delivery || handoff) emit({delivery,tvSound})
-  syncOnPair = false
-  if (handoff) syncSound()
+  const confirmed = !state.tvSound && tvSound
+  if (state.delivery !== delivery || state.tvSound !== tvSound) emit({delivery,tvSound})
+  // Repeat the current mix once after the first confirmed board. Never
+  // replay a one-shot chime during delivery recovery.
+  if (confirmed) syncSound()
 })
 export const localTV = homeMode ? homeLink(link => {
   emit({ link })
@@ -187,7 +200,6 @@ export const localTV = homeMode ? homeLink(link => {
 export function update(game: Game, celebrate = false) {
   if (game === state.game) return
   const next = snapshot(game)
-  const musicChanged = playing(state.game) !== playing(game)
   const changed = latest.roundId !== next.roundId || JSON.stringify(latest.view) !== JSON.stringify(next.view)
   latest = next
   emit({ game })
@@ -197,32 +209,81 @@ export function update(game: Game, celebrate = false) {
     if (state.link === 'linked') localTV?.send(latest)
     if (sender?.isConnected()) board?.show(latest)
     if (celebrate) chime()
-    else if (musicChanged) syncSound()
   }
 }
 
 let pending: AbortController | undefined
 let resetting = false
+let retryTimer: number | undefined
+let reconnectBy = 0
+let retryDelay = 0
+
+function cancelRetries() {
+  clearTimeout(retryTimer)
+  retryTimer = undefined
+  reconnectBy = retryDelay = 0
+}
+
+// Chrome can briefly lose the route on a backgrounded phone, even though
+// the receiver is still playing. Hold on to this tab's last session ID.
+function waitForTV() {
+  if (!session || !sender || sender.isConnected() || resetting || state.status === 'picking') return
+  phone.stop()
+  if (!state.recovering) emit({recovering:true})
+  if (document.hidden || retryTimer !== undefined) return
+  reconnectBy ||= Date.now() + tvMusicTimeout + 3000
+  retryDelay = Math.min(retryDelay ? retryDelay * 2 : 1000, 5000)
+  retryTimer = window.setTimeout(() => {
+    retryTimer = undefined
+    if (document.hidden || !session || sender.isConnected() || state.status === 'picking') return
+    if (Date.now() >= reconnectBy) {
+      // The renewed song on an unreachable TV has now expired.
+      stopCast()
+      return
+    }
+    if (state.status === 'unsupported') void loadCast()
+    else resumeTV()
+  }, Math.min(retryDelay, Math.max(0,reconnectBy - Date.now())))
+}
+
+function resumeTV() {
+  if (!sender || !session || resetting || document.hidden || state.status === 'picking') return
+  const expected = session
+  clearTimeout(retryTimer)
+  retryTimer = undefined
+  phone.stop()
+  void sender.resume(expected).finally(() => {
+    if (session === expected && !sender.isConnected()) waitForTV()
+  })
+}
+
 sender?.subscribe(() => {
   if (resetting || !sender) return
-  const wasActive = !!session
-  session = sender.sessionId()
   if (sender.isConnected()) {
-    syncOnPair = true
+    session = sender.sessionId()
+    cancelRetries()
     board?.attach(currentDisplay())
-    emit({ status: 'connected', delivery:'sending', notice: '' })
+    emit({ status: 'connected', delivery:'sending', tvSound:false, recovering:false, notice: '' })
+    syncSound()
     board?.show(latest)
   } else {
+    clearTimeout(renew)
     board?.attach()
-    syncOnPair = false
-    emit({ status: 'ready', tvSound:false, notice: wasActive ? 'TV disconnected. Your game is still here.' : '' })
-    syncSound()
+    emit({ status: 'ready', tvSound:false, recovering:!!session, notice: '' })
+    if (session) waitForTV()
+    else syncSound()
   }
   save()
 })
 
 export function resendBoard() {
-  if (!sender?.isConnected() || !session) return
+  if (!sender || !session) return
+  if (state.recovering) {
+    if (state.status === 'unsupported') void loadCast()
+    else if (state.status === 'ready') resumeTV()
+    return
+  }
+  if (!sender.isConnected()) return
   emit({delivery:'sending'})
   void sender.resume(session)
 }
@@ -234,11 +295,12 @@ export async function loadCast() {
   const available = await sender.load(fresh).catch(() => false)
   if (!available) {
     emit({ status: 'unsupported' })
+    if (session) waitForTV()
     return
   }
   try { observeDiscovery() } catch { /* The shared sender also supports older frameworks. */ }
   if (!sender.isConnected()) emit({ status: 'ready' })
-  if (!fresh && session) await sender.resume(session)
+  if (!fresh && session) resumeTV()
 }
 
 // Invoke directly in the button gesture, after load() has settled.
@@ -250,13 +312,18 @@ export function chooseTV() {
   void sender.connect({ signal: pick.signal }).catch(error => {
     if (!pick.signal.aborted) emit({ status: 'ready',
       notice: error instanceof Error ? error.message : 'Choose your TV again.' })
-  }).finally(() => { if (pending === pick) pending = undefined })
+  }).finally(() => {
+    if (pending === pick) pending = undefined
+    if (session && !sender.isConnected()) waitForTV()
+  })
 }
 export function stopCast() {
+  cancelRetries()
+  session = undefined
   pending?.abort()
   pending = undefined
   sender?.stop()
-  emit({ notice: '' })
+  emit({ notice: '', recovering:false })
 }
 export function resetCast() {
   if (!sender) return
@@ -265,6 +332,8 @@ export function resetCast() {
     return
   }
   resetting = true
+  cancelRetries()
+  clearTimeout(renew)
   pending?.abort()
   board?.attach()
   sender.detach()
@@ -276,7 +345,7 @@ export function connectDisplays() {
   // An installed game can reopen on a saved card before a user gesture.
   // Resume its music on the next interaction if the browser blocked it.
   document.addEventListener('click', () => {
-    if (!state.tvSound && state.sound && state.music && playing(state.game) &&
+    if (!session && !sender?.isConnected() && state.sound && state.music &&
         phone.status().state !== 'running') syncSound()
   }, true)
   if (preview) {
@@ -289,18 +358,31 @@ export function connectDisplays() {
   // A saved session must reconnect on reload. For a new session, wait
   // until the player opens Cast before requesting Google's framework.
   if (session) void loadCast()
+  else if (!document.hidden) syncSound()
   localTV?.connect()
   const wake = () => {
-    if (document.hidden || resetting) return phone.stop()
+    if (document.hidden || resetting) {
+      clearTimeout(renew)
+      cancelRetries()
+      return phone.stop()
+    }
     if (!session) syncSound()
     preview?.postMessage(latest)
     if (state.link === 'linked') localTV?.send(latest)
     refreshDiscovery()
-    if (session && state.status !== 'picking') void sender?.resume(session)
+    if (session && state.status !== 'loading') {
+      if (state.status === 'unsupported') void loadCast()
+      else resumeTV()
+    }
   }
   document.addEventListener('visibilitychange', wake)
+  document.addEventListener('resume', wake)
+  window.addEventListener('online', wake)
+  window.addEventListener('focus', () => { if (state.recovering) wake() })
   window.addEventListener('pageshow', event => { if (event.persisted) wake() })
   window.addEventListener('pagehide', () => {
+    cancelRetries()
+    clearTimeout(renew)
     phone.stop()
     preview?.postMessage('close')
   })

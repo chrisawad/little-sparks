@@ -1,17 +1,20 @@
 import { createCastReceiver } from '@chrisawad/cast/receiver'
-import { gameAudio } from './audio.ts'
+import { gameAudio, tvMusicTimeout } from './audio.ts'
 import { integer, namespace } from './display.ts'
 import { television } from './screen.ts'
 
 const display = television()
 const audio = gameAudio()
+let expiry: number | undefined
 const started = createCastReceiver({
   namespace,
   onMessage(message) {
     if (message.type === 'sound') {
       const {volume,music,chime} = message
       if (integer(volume,0,100) && typeof music === 'boolean' && typeof chime === 'boolean') {
+        clearTimeout(expiry)
         audio.apply({type:'sound', volume, music, chime})
+        if (message.renew === true && volume && music) expiry = window.setTimeout(audio.stop,tvMusicTimeout)
       }
       return
     }
@@ -30,6 +33,7 @@ const started = createCastReceiver({
     } : null }
   },
   onDisconnect() {
+    clearTimeout(expiry)
     audio.stop()
     display.clear()
   },

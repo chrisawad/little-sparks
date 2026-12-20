@@ -20,6 +20,13 @@ export type View =
   | { kind: 'sum', start: number, plus: number, added: number, building: boolean, total?: number }
 export type Snapshot = { type: 'view', version: 1, roundId: number, revision: number, view: View }
 
+// A joined screen only knows the current word. These are the digraphs and
+// doubled consonants in our starting sets. Every card is checked against its
+// teaching notes so adding a new sound can't silently split a group here.
+export function readingParts(word: string) {
+  return word.match(/sh|ck|ll|gg|./g) ?? []
+}
+
 export function count(mask: number) {
   let n = 0
   for (let bits = mask >>> 0; bits; bits &= bits - 1) n++

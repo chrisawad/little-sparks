@@ -1,4 +1,4 @@
-import { count, displayGate, equation, filled, has, type ImageId, type View } from './display.ts'
+import { count, displayGate, equation, filled, has, readingParts, type ImageId, type View } from './display.ts'
 
 function element(tag: string, className: string, text?: string) {
   const node = document.createElement(tag)
@@ -28,6 +28,17 @@ function word(text: string, highlight?: [number, number]) {
   }
   return node
 }
+function soundLine(text: string, highlight?: [number, number]) {
+  const line = element('span', 'sound-parts')
+  let start = 0
+  for (const part of readingParts(text)) {
+    if (start) line.append(' · ')
+    const selected = highlight && start >= highlight[0] && start < highlight[1]
+    line.append(element('span', selected ? 'current' : '', part))
+    start += part.length
+  }
+  return line
+}
 function frame(blue: number, added: number, offset = 0, removed = 0) {
   const node = element('div', 'ten-frame')
   node.setAttribute('role', 'img')
@@ -52,7 +63,9 @@ export function renderScreen(root: HTMLElement, view: View | null) {
   const stage = element(inline ? 'span' : 'div', 'screen ' + (view?.kind ?? 'waiting'))
   switch (view?.kind) {
     case 'picture': stage.append(picture(view.image)); break
-    case 'word': stage.append(word(view.word, view.highlight)); break
+    case 'word':
+      stage.append(word(view.word, view.highlight), soundLine(view.word, view.highlight))
+      break
     case 'pair': stage.append(word(view.word), picture(view.image, view.word)); break
     case 'make': {
       stage.append(element('div', 'target', String(view.target)), frame(view.dots, 0))

@@ -158,12 +158,45 @@ function watchUpdates() {
     }
   }
   sw.addEventListener('controllerchange', inspect)
+  checkOnReturn(check)
+}
+
+function checkOnReturn(check: () => Promise<void>) {
   window.addEventListener('online', check)
   window.addEventListener('focus', check)
   window.addEventListener('pageshow', event => { if (event.persisted) void check() })
   document.addEventListener('visibilitychange', check)
   window.setInterval(check, 2 * 60 * 1000)
   void check()
+}
+
+// An invitation can be the only page on a child's device. Check a tiny
+// version file without installing the parent's offline deck or reading room data.
+export function startChildUpdates() {
+  const current = document.documentElement.dataset.playerBuild
+  if (!current || homeMode) return
+  let offered = current
+  let checking = false
+  checkOnReturn(async () => {
+    if (checking || document.hidden || !navigator.onLine) return
+    checking = true
+    try {
+      const response = await fetch('./player-version.txt', {cache:'no-store', referrerPolicy:'no-referrer'})
+      if (!response.ok) return
+      const version = (await response.text()).trim()
+      if (!/^[a-f0-9]{16}$/.test(version) || version === current || version === offered) return
+      offered = version
+      change({update:'ready'})
+    } catch { /* The room can still play through a temporary network interruption. */ }
+    finally { checking = false }
+  })
+  return () => {
+    const url = new URL('./join.html', location.href)
+    url.searchParams.set('v', offered)
+    const code = document.querySelector<HTMLInputElement>('#family-code')?.value
+    if (code) url.hash = new URLSearchParams({room:code}).toString()
+    location.replace(url)
+  }
 }
 
 export function startPwa() {

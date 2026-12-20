@@ -28,9 +28,11 @@ test('A Wi-Fi family can play without sending the TV controller link to children
     await expect(parent.locator('.invite-qr svg')).toBeVisible()
     await child.goto(link!)
     await press(child,'Join room')
-    await press(parent,'Star')
+    await expect(parent.locator('.room-people')).toContainText('Star')
+    await press(parent,'Back to game')
     await choose(parent,'read','fish')
-    await expect(child.locator('.word')).toHaveText('fish')
+    await expect(child.locator('.word .print')).toHaveText('fish')
+    await expect(child.locator('.sounds')).toHaveText('f · i · sh')
     expect(visited.every(url=>url.startsWith(host+'/play/'))).toBe(true)
     expect(visited.join('')).not.toContain('p03')
     for (const url of scripts) {
@@ -83,7 +85,7 @@ test('Wi-Fi preview drops stale messages and frees the TV if the phone loses its
     expect(ready.toString()).toBe('paired')
     const snapshot = {type:'view',version:1,roundId:4,revision:2,view:{kind:'word',word:'cat'}}
     phone.send(JSON.stringify(snapshot))
-    await expect(tv.locator('.word')).toHaveText('cat')
+    await expect(tv.locator('.word .print')).toHaveText('cat')
     phone.send(JSON.stringify({...snapshot,revision:1,view:{kind:'picture',image:'p01'}}))
     phone.send(JSON.stringify({...snapshot,revision:3,view:{...snapshot.view,answer:'private'}}))
     const pong = once(phone,'pong')
@@ -91,7 +93,7 @@ test('Wi-Fi preview drops stale messages and frees the TV if the phone loses its
     await pong
     // The server's last good snapshot must also survive a display reload.
     await tv.reload()
-    await expect(tv.locator('.word')).toHaveText('cat')
+    await expect(tv.locator('.word .print')).toHaveText('cat')
     await expect(tv.locator('.join')).toBeVisible({timeout:30_000})
     await expect(tv.locator('.word')).toHaveCount(0)
     const next = new WebSocket(endpoint,{origin:host})
@@ -99,7 +101,7 @@ test('Wi-Fi preview drops stale messages and frees the TV if the phone loses its
       const [connected] = await once(next,'message')
       expect(connected.toString()).toBe('paired')
       next.send(JSON.stringify({...snapshot,roundId:1,revision:0,view:{kind:'word',word:'sun'}}))
-      await expect(tv.locator('.word')).toHaveText('sun')
+      await expect(tv.locator('.word .print')).toHaveText('sun')
     } finally { next.close() }
     await expect(tv.locator('.join')).toBeVisible()
   } finally { phone.terminate() }
@@ -157,7 +159,7 @@ test('Optional Wi-Fi preview connects isolated browsers without sharing private 
     await expect(tv.locator('.join')).toBeVisible()
     await press(other,'TV in use')
     await press(other,'Connect to preview')
-    await expect(tv.locator('.word')).toHaveText('sun')
+    await expect(tv.locator('.word .print')).toHaveText('sun')
     await other.close()
     await expect(tv.locator('.join')).toBeVisible()
   } finally {

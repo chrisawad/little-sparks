@@ -1,8 +1,8 @@
 # Family rooms
 
-[Play at home](README.md#add-a-childs-phone-or-tablet) · [Join a private room](https://chrisawad.github.io/little-sparks/play.html) · [TV setup](CAST.md)
+[Play at home](README.md#add-a-childs-phone-or-tablet) · [Join a private room](https://chrisawad.github.io/little-sparks/join.html) · [TV setup](CAST.md)
 
-One grown-up can invite up to seven additional devices. The parent plays normally until they select a child. Each child gets a symbol instead of a profile. The parent can switch turns mid-card, take over, change games, or finish the room. The room works independently of casting. No public matchmaking or account is involved.
+One grown-up can invite up to seven additional devices. Each child gets a symbol and can play immediately. Everyone shares one board. Each child has a private number pad and the grown-up sees the guesses by symbol. Rooms work with or without a TV. No public matchmaking or account is involved.
 
 ## Which code to scan
 
@@ -13,37 +13,39 @@ One grown-up can invite up to seven additional devices. The parent plays normall
 | Optional local developer preview | Grown-up only | Test controller for the local preview |
 | Screenshot gallery | Nobody | Examples from finished test sessions |
 
-Use the parent phone to choose which symbol has the turn. The other children follow along. If the phone lacks a built-in share menu, **Share invite** lets you copy the child link. Keep both links in the family. Anyone with the room code can request a seat. Local HTTP is intended for a trusted home network.
+Tap **Back to game** on the parent phone to keep playing. Everyone can join in. If the phone lacks a built-in share menu, **Share invite** lets you copy the child link. Keep both links in the family. Anyone with the room code can request a seat. Local HTTP is intended for a trusted home network.
 
-## A child’s turn
+## Playing together
 
-| Activity | Selected child | Grown-up |
+| Activity | Each child | Grown-up |
 | --- | --- | --- |
 | Name It | See the picture, point, make a sound or ask for help | Offer a choice or model the word. Tap the picture to reveal its name, then tap again to move on |
 | Read It | Tap a letter to select a sound, tap beside the word to advance, or ask for help | Read along, select a sound or reveal the picture |
 | Make the Number | Add and remove counters, undo, check, then try matching rows when offered | Help count, show equal rows or choose the next card |
-| Add It Up | Tap **?** to enter a number before or after placing diamonds or crossing out dots. Completed guesses go to the grown-up automatically | Receive the guess privately, count on or back together and reveal the answer |
+| Add It Up | Use the number pad before or after placing diamonds or crossing out dots. Tap a crossed dot to put it back | See each child’s guess, count on or back together and reveal the answer |
 
-The child plays directly on the board. Help and Undo appear beside their symbol when available. A second panel appears only when the child opens the number pad. For a spoken guess in Add It Up, the grown-up taps **Answered aloud**. The gear changes which side the board occupies beside the keys. Back closes settings or the number pad first. Back from the game asks before leaving. Choose **Stay** to keep the same turn.
+Tap directly on the board. Help and Undo appear beside the child’s symbol when available. For a spoken guess in Add It Up, the grown-up taps **Answered aloud**. The gear changes which side the board occupies beside the keys. Back closes settings first. Back from the game asks before leaving. Choose **Stay** to keep playing.
 
-**Kids mode** is a preference on the main phone. One child can use the full board, including reveals and next cards, even with a TV watching. When another player joins, the host’s prompts and turn controls return. The child’s device still needs the host to reveal a picture or answer and to choose the next card. The mode shortcut beside Settings is available when the main phone has no joined players.
+**Kids mode** is a preference on the main phone. Switch modes beside Settings, even while hosting. The main phone can still reveal and advance in Kids mode. Switch to grown-up mode for prompts and guesses. Children on other devices still need the host to reveal and advance.
 
-If a child’s connection drops, the parent takes over. A returning child can reclaim their symbol by reopening the same tab. Tap the symbol to hand back control. If the parent refreshes, the game and room resume from tab storage when available. The parent selects the next child. If a device was put to sleep, give it a moment to reconnect before tapping **Try again**. Ending the room clears child screens and browser displays. The parent’s card and any direct Chromecast connection continue. The last child explicitly leaving also ends the room.
+If a child’s connection drops, everyone else can keep playing. Reopen the same tab to reclaim a symbol. If the parent refreshes, the game and room resume from tab storage when available. After waking a device, allow a moment to reconnect before tapping **Try again**. Ending the room clears child screens and browser displays. The parent’s card and any direct Chromecast connection continue. The last child explicitly leaving also ends the room.
+
+Choose **Update now** on each device when offered. If an old child tab still asks who goes first, close it and scan a new invite from the updated host. The new invite opens [the latest child page](https://chrisawad.github.io/little-sparks/join.html).
 
 ## Implementation
 
 Little Sparks pins [@chrisawad/multiplayer v1.2.0](https://github.com/chrisawad/Tic-Tac-Toe/tree/2bbcbc818d911da6bfd7590dccb96f2b6455c509/src/multiplayer) at the same revision used by Doodle Dash. Only the installed package is imported. The family namespace is `little-sparks-family`. Room metadata lives in tab storage under `little-sparks.family.v1.`. The Cast session and the private game live separately in the controller.
 
-- [The parent adapter](src/family/parent.ts) applies requests to the current game. [Rules](src/family/rules.ts) validate the sending seat, turn, card and sequence. [Allowed moves](src/family/moves.ts) depend on the current activity and stage. Old actions cannot carry over to another card or a later turn. A child cannot select another player or reveal an answer.
-- The active reader sends a letter position or a request for the next sound. The parent’s deck maps that position to a whole sound group. For example, both **c** and **k** select **ck** in **duck**. The TV and other children follow the highlight through the whole-word blend. None of these taps reveals a picture or changes cards.
-- For an incorrect count or completed guess, only the device that submitted it gives a brief retry cue. A child’s phone waits for the host to check its move. Reconnecting or watching someone else’s turn does not trigger a shake or vibration.
-- [The child page](play.html) has a separate entry bundle. It receives the display-safe card, symbols and its own permitted controls. Predictions go to the parent. Read-only children and the TV never receive the entered number. No guest handoff is allowed. The room state contains the seat list and no private game. Explicit end sends an empty display and closes connections instead of transferring the host seat.
+- [The parent adapter](src/family/parent.ts) applies requests to the current game. [Rules](src/family/rules.ts) validate the sending seat, room, card and sequence. [Allowed moves](src/family/moves.ts) depend on the current activity and stage. Old actions cannot carry over to another card. Counter requests include the intended position and state so two children making the same change together keep that change. Only the host can reveal an answer.
+- Each reader sends a letter position or a request for the next sound. The parent’s deck maps that position to a whole sound group. For example, both **c** and **k** select **ck** in **duck**. The TV and other children follow the highlight through the whole-word blend. None of these taps reveals a picture or changes cards.
+- For an incorrect count or completed guess, only the device that submitted it gives a brief retry cue. A child’s phone waits for the host to check its move. Reconnecting or seeing someone else’s change does not trigger a shake or vibration.
+- [The child page](play.html) has its own bundle. The published invite opens `join.html` and checks `player-version.txt` independently of the installed parent game. The host receives all guesses. Children receive their own, and the TV receives none. Ending a room clears the display and closes connections.
 - On the [Wi-Fi preview](scripts/home.mjs) and loopback Vite previews, [the local connection](src/family/local.ts) uses the package’s `hostFor`, `startRoom` and response validators. [The computer](scripts/rooms.mjs) forwards ordered messages between sockets, so WebRTC support over HTTP and internet signaling are unnecessary. The Wi-Fi child URL is independent of the randomly generated TV controller URL.
 - On a hosted secure origin, [the connection module](src/family/connection.ts) loads the package’s `createGroupMultiplayer` and PeerJS when someone creates, joins or resumes a room. It uses PeerJS defaults for signaling and connectivity. No custom relay or external accounts have been configured. Networks that restrict WebRTC may block a connection.
-- The [browser display](src/family/tv.ts) uses a viewer seat. It shows the public puzzle without turn symbols, entered predictions or the grown-up’s controls. With no child devices connected, use **TV linked** → **End TV room** to stop. The display removes the invitation from the address bar and keeps the active room code in tab storage for refresh. Back returns to the code form and clears that saved code without disconnecting the children.
+- The [browser display](src/family/tv.ts) uses a viewer seat. It shows the public puzzle without player symbols, entered predictions or the grown-up’s controls. With no child devices connected, use **TV linked** → **End TV room** to stop. The display removes the invitation from the address bar and keeps the active room code in tab storage for refresh. Back returns to the code form and clears that saved code without disconnecting the children.
 
 ## Verification
 
-Run `npm test` and `npm run test:browser`. The browser suite includes a real WebRTC data channel with loopback signaling, two child screens, and simulated Google Cast SDKs. The Wi-Fi tests use the actual local room and TV servers. Tests also check for hidden answer leaks, inactive input, lost connections, role changes, finished rooms, invalid codes, narrow layouts and keyboard access.
+Run `npm test` and `npm run test:browser`. The browser suite includes a real WebRTC data channel with loopback signaling, two child screens, and simulated Google Cast SDKs. The Wi-Fi tests use the actual local room and TV servers. Tests also check for hidden answer leaks, simultaneous input, lost connections, private guesses, finished rooms, invalid codes, narrow layouts and keyboard access.
 
-For the physical playtest, try a ten-frame on a phone and a tablet. Place three dots, switch to the other symbol, and put three more in the bottom row. Check six on the parent phone. Pick **Cross 10**, predict aloud and switch devices again after filling the first frame. Confirm that neither the answer nor the parent’s prompt appears early.
+For the physical playtest, use two child devices. Place three dots on one and add three more in the bottom row on the other. Check six on the parent phone. Pick **11 − 3**, cross out three dots across the devices and enter two different guesses. Check both guesses on the grown-up’s phone. The TV should show the shared dots and a question mark until the host reveals the answer.

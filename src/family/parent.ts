@@ -15,10 +15,6 @@ const parent: Parent = {
   save(_,data) {
     if (!data || !data.ended) store(storage,data)
   },
-  present(who) {
-    const {screen,present} = family.get()
-    return !!screen && !!present[screen.members.indexOf(who)+1]
-  },
   input(action) {
     const next = childMove(getState().game,action)
     if (!next) return false

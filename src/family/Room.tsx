@@ -1,15 +1,13 @@
-import { useState, useSyncExternalStore } from 'react'
-import { Check, ChevronDown, Copy, ExternalLink, Hand, Share2, Smartphone, Tv, Users } from 'lucide-react'
+import { useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Check, Copy, ExternalLink, Hand, Share2, Tv, Users } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
-import { getState } from '../controller.ts'
 import { home, joinURL, loopback } from './connection.ts'
 import { family } from './parent.ts'
 import { SymbolBadge, JoinForm } from './shared.tsx'
-import type { Badge } from './protocol.ts'
 
 const useRoom = () => useSyncExternalStore(family.subscribe,family.get)
 export const useTVLinked = () => useSyncExternalStore(family.subscribe, () => family.get().viewers > 0)
-// A passive TV isn't a player. Keep the host's turn controls when a child joins.
+// A passive TV isn't a player. Keep private hints on the host when children join.
 export const useHasPlayers = () => useSyncExternalStore(family.subscribe, () => {
   const { screen, present } = family.get()
   return !!screen?.members.some((_, index) => present[index + 1])
@@ -120,24 +118,20 @@ function Invite({code}:{code:string}) {
   </div>
 }
 
-function WhoPlays({close}:{close:()=>void}) {
+export function FamilyGuesses({fallback,roster=false}:{fallback?:ReactNode,roster?:boolean}) {
   const {present,screen} = useRoom()
-  if (!screen?.members.length) return <p className="wait-player" role="status">Waiting for someone to join…</p>
-  const choose = (who:Badge | null) => { family.choose(who); close() }
-  return <>
-    <h2>Whose turn is it?</h2>
-    <div className="choose-player">
-      <button className="secondary" aria-pressed={!screen.turn} onClick={()=>choose(null)}>
-        <Smartphone aria-hidden="true" /> My phone
-      </button>
-      {screen.members.map((who,index)=>
-        <button className="secondary" key={who} aria-pressed={screen.turn === who}
-          disabled={!present[index+1]} onClick={()=>choose(who)}>
-          <SymbolBadge name={who} /> {who}{!present[index+1] && ' · Away'}
-        </button>)}
-    </div>
-    <p className="note">Only the selected child can tap. You keep the hints, answers and TV controls.</p>
-  </>
+  const badges = screen?.members.filter(who => roster || screen.reports?.[who]?.guess !== undefined)
+  if (!screen || !badges?.length) return fallback
+  return <div className={roster ? 'room-people' : 'room-guesses'} role="status" aria-label={roster ? 'Players' : 'Guesses'}>
+    {badges.map(who => {
+      const guess = screen.reports?.[who]?.guess
+      return <span className="report" key={who}>
+        <SymbolBadge name={who} /><span>{who}</span>
+        {guess !== undefined && <strong>{guess}</strong>}
+        {roster && !present[screen.members.indexOf(who)+1] && ' · Away'}
+      </span>
+    })}
+  </div>
 }
 
 export function RoomPanel({close,ending,confirm,cancel}:{
@@ -155,13 +149,15 @@ export function RoomPanel({close,ending,confirm,cancel}:{
     <button className="secondary" onClick={cancel}>Keep playing</button>
   </> : <>
     <Invite code={code} />
-    <WhoPlays close={close} />
+    <h2>Playing together</h2>
+    <FamilyGuesses roster fallback={<p className="wait-player" role="status">Waiting for someone to join…</p>} />
+    <p className="note">Everyone can tap the board. You see each guess and decide when to show the answer.</p>
     <button className="primary" onClick={close}>Back to game</button>
     <button className="text-button" onClick={confirm}>End room</button>
   </>
   return <>
     {message && <p className="family-message" role="status">{message}</p>}
-    <p>Keep this phone for the grown-up. Invite up to seven other devices and choose one child at a time.</p>
+    <p>Invite up to seven devices to play together. Keep this phone for the grown-up.</p>
     <button className="primary" onClick={family.create}><Users aria-hidden="true" /> Create private room</button>
     {loopback && !home ?
       <p className="note">This preview links tabs on this computer.
@@ -172,8 +168,8 @@ export function RoomPanel({close,ending,confirm,cancel}:{
   </>
 }
 
-export function TurnPicker({open}:{open:()=>void}) {
-  const {phase,screen,message,viewers} = useRoom()
+export function RoomStatus({open}:{open:()=>void}) {
+  const {phase,screen,message} = useRoom()
   if (phase === 'off') return null
   if (phase === 'ended' || phase === 'error') return <div className="room-status">
     <span role="status">{message}</span>
@@ -182,19 +178,9 @@ export function TurnPicker({open}:{open:()=>void}) {
   if (!screen) return <button className="room-status" onClick={open}>
     {phase === 'paused' ? 'Room paused · Try again' : phase === 'connecting' ? 'Opening room…' : 'Reconnecting…'}
   </button>
-  const {turn,reply} = screen
-  if (!screen.members.length && viewers) return null
-  const t = getState().game.run?.turn
-  const note = reply === 'help' ? 'Would like help' :
-    reply === 'guess' && t?.mode === 'add' ? 'Predicted ' + t.guess : ''
-  const label = turn ? turn + '’s turn' : !screen.members.length ? 'Invite a child' : 'My turn'
-  return <div className="room-status">
-    <button onClick={open} aria-haspopup="dialog" aria-label={label + '. Choose whose turn it is'}>
-      {turn ? <SymbolBadge name={turn} /> : <Hand aria-hidden="true" />}
-      {label}
-      <ChevronDown aria-hidden="true" />
-    </button>
-    <span role="status">{note || (!screen.members.length ? screen.puzzle.view.kind === 'welcome' ? 'Room open' : '' :
-      turn ? 'Tap to change' : 'Choose a player')}</span>
+  const help = screen.members.filter(who => screen.reports?.[who]?.help)
+  if (!help.length) return null
+  return <div className="room-status" role="status">
+    <Hand aria-hidden="true" /> {help.join(' and ')} would like help
   </div>
 }

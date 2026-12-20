@@ -6,15 +6,16 @@ import {
 import { activities, byWord, levels, operations, type Activity, type Operation } from './deck.ts'
 import { current, operands, cardNumber, review, start, type Game, type Run } from './game.ts'
 import {
-  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resendBoard, resetCast, saveForUpdate, setMusic, setVolume, stopCast, subscribe, toggleSound,
+  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resendBoard, resetCast, saveForUpdate, setEffects, setMusic, setVolume, stopCast, subscribe, toggleSound,
 } from './controller.ts'
-import { applyUpdate, deferUpdate, installApp, usePwa } from './pwa.ts'
+import { applyUpdate, installApp, usePwa } from './pwa.ts'
+import { UpdateNotice } from './UpdateNotice.tsx'
 import { problem } from './display.ts'
 import { TurnPanel } from './TurnPanel.tsx'
 import { tapAroundFrame } from './Board.tsx'
 import { SettingsButton, SettingsSheet, Sheet, Wordmark } from './Settings.tsx'
 import { begin, dismiss, returnToGame, selectOperation, showPanel, toGames, useGamePad, usePanel, type Modal } from './navigation.ts'
-import { DisplayRoom, linkBrowser, RoomButton, RoomPanel, TurnPicker, useHasPlayers, useTVLinked } from './family/Room.tsx'
+import { DisplayRoom, linkBrowser, RoomButton, RoomPanel, RoomStatus, useHasPlayers, useTVLinked } from './family/Room.tsx'
 
 const games: Activity[] = ['name', 'read', 'make', 'add']
 const kidsKey = 'little-sparks.kids-mode.v1'
@@ -60,12 +61,12 @@ function Landing({ open, kids }: { open: (modal: Modal) => void, kids: boolean }
 }
 
 function VolumeControl() {
-  const { sound, volume, tvSound } = useSyncExternalStore(subscribe, getState)
+  const { sound, volume, status, tvSound, recovering } = useSyncExternalStore(subscribe, getState)
   const value = sound ? volume : 0
   return <>
     <div className="volume-title">
       <label htmlFor="game-volume">Volume</label>
-      <span>{tvSound && 'TV · '}{value}%</span>
+      <span>{tvSound ? 'TV · ' : status === 'connected' || recovering ? 'TV pending · ' : 'Phone · '}{value}%</span>
     </div>
     <div className="volume-row">
       <button type="button" onClick={toggleSound} aria-label={sound ? 'Mute sound' : 'Unmute sound'}>
@@ -106,23 +107,6 @@ function InstallHelp({ close }: { close: () => void }) {
     </>}
     <button className="text-button" onClick={close}>Back to games</button>
   </Sheet>
-}
-
-function UpdateNotice({ modalOpen }: { modalOpen: boolean }) {
-  const { update } = usePwa()
-  const visible = !modalOpen && update !== 'none' && update !== 'later'
-  const busy = update === 'applying'
-  // Keep the live region mounted. A modal makes the page behind it inert.
-  return <div className={visible ? 'update-notice' : undefined}>
-    <span role="status">{visible && (busy ? 'Updating Little Sparks…' :
-      update === 'failed' ? 'Update paused. Try again.' : 'A game update is ready.')}</span>
-    {visible && !busy && <>
-      <button className="update-now" onClick={() => applyUpdate(saveForUpdate)}>
-        <RefreshCw aria-hidden="true" /> Update now
-      </button>
-      <button className="text-button" onClick={deferUpdate}>Later</button>
-    </>}
-  </div>
 }
 
 // Picture choices live on the phone. Reading sets use letters so children
@@ -235,9 +219,9 @@ function Help({ close }: { close: () => void }) {
         <p>{localTV ? 'Keep the TV tab open on the computer. Look for “TV linked” on your phone.' :
           previewMode ? 'Open TV preview to check the puzzle on a second screen.' :
           'Every game works on this phone. To share just the puzzle, tap Cast and choose your TV. Your prompts stay here.'}</p></div>
-      <Smartphone aria-hidden="true" /><div><h2>Play on more devices</h2>
-        <p>Open Family and create a private room. Invite children with the code, then tap a symbol to give one child a turn.</p></div>
-      <BookOpen aria-hidden="true" /><div><h2>Take turns</h2>
+        <Smartphone aria-hidden="true" /><div><h2>Play on more devices</h2>
+          <p>Open Family and create a private room. Everyone who joins can tap the same board. Only the grown-up sees everyone’s guesses.</p></div>
+        <BookOpen aria-hidden="true" /><div><h2>Read together</h2>
         <p>Give little ones time to point or make a sound. Tap the picture to show its name. Let readers try the word first. Tap a letter to highlight a sound or tap beside the word for the next one. Use the picture icon to reveal the picture.</p></div>
       <Hand aria-hidden="true" /><div><h2>Count together</h2>
         <p>Tap the checkmark or tap outside the boxes to check the dots. The crossing arrows show two matching rows when possible. For plus, add diamonds. For minus, cross out dots. Tap ? to enter a number or say it aloud. Tap the blue arrow for the next card.</p></div>
@@ -281,7 +265,7 @@ function TVOptions({ watch, close }: { watch: boolean, close: () => void }) {
         {status === 'local' && <p>Casting isn’t set up yet. You can play every game on this phone.</p>}
         {status === 'connected' && <p>{delivery === 'shown' ? (tvSound ?
           'Your TV has the current board. Use Settings on this phone for music and volume.' :
-          'Your TV has the current board. Sound is on this phone. Stop casting and reconnect to load TV audio.') :
+          'Your TV has the current board. Stop casting and choose your TV again to load the sound. Your phone stays quiet.') :
           delivery === 'sending' ? 'Sending the board to your TV…' :
           delivery === 'legacy' ? 'Your TV is running an earlier version. If the board is missing, stop casting and choose your TV again.' :
           'Your TV hasn’t confirmed the board. Send it again or stop casting and reconnect. Your card will stay here.'}</p>}
@@ -324,7 +308,7 @@ function Finished({ game, run }: { game: Game, run: Run }) {
   return <div className="complete panel">
     <img src="./spark.svg" width="110" height="110" alt="" />
     <h1 id="heading" tabIndex={-1}>We did it together!</h1>
-    <p>Ready for another turn?</p>
+    <p>Ready for another card?</p>
     {run.revisit.length > 0 && <button className="primary" onClick={() => begin(review(game))}>
       <RotateCcw aria-hidden="true" /> Revisit {run.revisit.length} {run.revisit.length === 1 ? 'card' : 'cards'}
     </button>}
@@ -345,8 +329,10 @@ function roundTitle(run: Run) {
   return operation === 'subtraction' ? 'Take Away' : operation === 'mixed' ? 'Mixed' : activities[mode].title
 }
 
-function Round({ game, run, open, kids }: { game: Game, run: Run, open: (modal: Modal) => void, kids: boolean }) {
-  const pad = useGamePad(game,kids)
+function Round({ game, run, open, kids, hosting }: {
+  game: Game, run: Run, open: (modal: Modal) => void, kids: boolean, hosting: boolean
+}) {
+  const pad = useGamePad(game,kids || hosting)
   const mode = run.turn.mode
   const number = cardNumber(run)
   const unit = mode === 'name' ? 'Picture' : mode === 'read' ? 'Word' : 'Card'
@@ -370,12 +356,12 @@ function Round({ game, run, open, kids }: { game: Game, run: Run, open: (modal: 
         </>}
       </div>
     </div>}
-    <TurnPanel key={game.roundId} game={game} run={run} item={current(run)} pad={pad} kids={kids} />
+    <TurnPanel key={game.roundId} game={game} run={run} item={current(run)} pad={hosting ? undefined : pad} kids={kids} />
   </div>
 }
 
 export function App() {
-  const { game, status, unsaved, link, delivery, music } = useSyncExternalStore(subscribe, getState)
+  const { game, status, unsaved, link, delivery, music, effects, sound, tvSound, recovering } = useSyncExternalStore(subscribe, getState)
   const { showInstall, installing } = usePwa()
   const watching = useTVLinked() && status !== 'connected'
   const modal = usePanel()
@@ -383,7 +369,8 @@ export function App() {
   const mode = run?.turn.mode
   const [kidsMode, setKidsMode] = useState(readKidsMode)
   const hosting = useHasPlayers()
-  const kids = kidsMode && !hosting && !!run && !run.done
+  const kids = kidsMode && !!run && !run.done
+  const familyMath = hosting && !kids && mode === 'add' && !run?.done
   const switchLabel = kidsMode ? 'Switch to grown-up mode' : 'Switch to Kids mode'
   const tvLabel = localTV ? link === 'linked' ? 'TV linked' : link === 'busy' ? 'TV in use' : 'Wi-Fi preview' :
     status === 'connected' ? (delivery === 'shown' ? 'Connected' : delivery === 'sending' ? 'Linking TV' :
@@ -414,6 +401,7 @@ export function App() {
     }
   }, [game.roundId, run, modal])
   return <div className={'app' + (run ? ' playing' : '') + (kids ? ' kids' : '')} data-game={mode}
+    data-family-math={familyMath || undefined}
     onClick={mode === 'make' && !modal ? tapAroundFrame : undefined}>
     <a className="skip" href="#heading" onClick={event => {
       event.preventDefault()
@@ -444,7 +432,7 @@ export function App() {
         onClick={()=>showPanel('help')} aria-haspopup="dialog"><CircleHelp aria-hidden="true" /></button>}
       </>}
       <div className="view-tools">
-        {!hosting && !run?.done && <button className="bubble mode-switch" data-kids={kidsMode}
+        {!run?.done && <button className="bubble mode-switch" data-kids={kidsMode}
           title={switchLabel} aria-label={switchLabel} onClick={() => changeKidsMode(!kidsMode)}>
           {kidsMode ? <UserRound aria-hidden="true" /> : <Baby aria-hidden="true" />}
           <span>{kidsMode ? 'Grown-up' : 'Kids'}</span>
@@ -452,7 +440,7 @@ export function App() {
         <SettingsButton open={() => showPanel('settings')} />
       </div>
     </header>
-    <UpdateNotice modalOpen={modal !== null} />
+    <UpdateNotice modalOpen={modal !== null} install={() => applyUpdate(saveForUpdate)} />
     {!modal && status === 'connected' && delivery === 'waiting' &&
       <div className="warning cast-delay" role="status">
         <span>The TV hasn’t confirmed the board.</span>
@@ -460,11 +448,21 @@ export function App() {
           <RefreshCw aria-hidden="true" /> Send board again
         </button>
       </div>}
-    {!kids && <TurnPicker open={()=>showPanel('family')} />}
+    {!modal && recovering && <div className="warning cast-delay" role="status">
+      <span>Reconnecting to your TV…</span>
+      {(status === 'ready' || status === 'unsupported') &&
+        <button className="text-button" onClick={resendBoard}>Retry now</button>}
+    </div>}
+    {!modal && sound && (music || effects) && status === 'connected' && !tvSound && (delivery === 'shown' || delivery === 'legacy') &&
+      <div className="warning cast-delay" role="status">
+        <span>Reconnect your TV for sound.</span>
+        <button className="text-button" onClick={cast}>TV options</button>
+      </div>}
+    {!kids && <RoomStatus open={()=>showPanel('family')} />}
     {unsaved && <p className="warning" role="status">This tab can’t save. Keep it open to finish your game.</p>}
     <main>
-      {!run ? <Landing open={showPanel} kids={kidsMode && !hosting} /> : run.done ?
-        <Finished game={game} run={run} /> : <Round game={game} run={run} open={showPanel} kids={kids} />}
+      {!run ? <Landing open={showPanel} kids={kidsMode} /> : run.done ?
+        <Finished game={game} run={run} /> : <Round game={game} run={run} open={showPanel} kids={kids} hosting={hosting} />}
     </main>
     {modal === 'settings' ? <SettingsSheet close={dismiss}>
       <div className="settings-toggles">
@@ -474,13 +472,19 @@ export function App() {
           <input id="kids-mode" type="checkbox" role="switch" aria-describedby="kids-detail" checked={kidsMode}
             onChange={event => changeKidsMode(event.currentTarget.checked)} />
         </label>
-        <p id="kids-detail">{hosting ? 'While another player is here, this device keeps the grown-up controls.' :
+        <p id="kids-detail">{hosting ? 'Everyone stays connected. Switch back to see guesses, hints and room controls.' :
           'Give the board more space. Tap the grown-up beside Settings to switch back.'}</p>
         <label className="kids-setting" htmlFor="game-music">
           <Music aria-hidden="true" />
           <span>Music</span>
           <input id="game-music" type="checkbox" role="switch" checked={music}
             onChange={event => setMusic(event.currentTarget.checked)} />
+        </label>
+        <label className="kids-setting" htmlFor="game-effects">
+          <Volume2 aria-hidden="true" />
+          <span>Sound effects</span>
+          <input id="game-effects" type="checkbox" role="switch" checked={effects}
+            onChange={event => setEffects(event.currentTarget.checked)} />
         </label>
       </div>
       <VolumeControl />

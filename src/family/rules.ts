@@ -1,46 +1,46 @@
 import type { Snapshot } from '../display.ts'
 import { integer, object } from '../display.ts'
 import {
-  badge, badges, empty, namespace, validChild, validInput, validRoster,
-  type Badge, type Input, type Pad, type Roster, type Rules, type Save,
+  badges, empty, namespace, player, validChild, validInput, validRoster,
+  type Input, type Pad, type Roster, type Rules, type Save,
 } from './protocol.ts'
 
 export interface Parent {
   view(): Snapshot
   pad(): Pad
   input(action: Input): boolean
-  present(who: Badge): boolean
   connected(): boolean
   read(key: string): unknown
   save(key: string, data: Save | null): void
 }
 
-function select(state: Roster, who: Badge | null) {
-  state.turn = who
-  state.epoch++
-  state.seq = 0
-  state.reply = ''
-}
 const welcome: Snapshot = {type:'view',version:1,roundId:0,revision:0,view:{kind:'welcome'}}
 
 // The transport stores only seats. The actual game and the practice deck stay
 // in the parent's own controller even when there are several connected players.
 export function roomRules(parent?: Parent): Rules {
   const puzzle = () => parent?.view() ?? welcome
-  const roster = (): Roster => ({...empty(), round:puzzle().roundId})
+  const roster = (): Roster => ({...empty(), round:puzzle().roundId, reports:{}})
   return {
     namespace, codeLength:6, maxPlayers:badges.length + 1, maxViewers:4,
     load: key => parent?.read(key),
     save: (key, data) => parent?.save(key, data),
-    validatePlayer: p => p?.edition === 1 ? '' : 'Open the latest Little Sparks game.',
+    validatePlayer: p => p?.edition === player.edition ? '' : 'Scan the new QR code on the grown-up’s screen to update this game.',
     validateSettings: () => '',
     queueKey: () => namespace,
     empty: roster,
     restore(data) {
-      // A child can never accept a host handoff. Returning parents start
-      // with the controls until they choose a connected device again.
+      // Restore badges on the original host only. Bump the epoch so stale
+      // messages from an earlier connection cannot change the board.
       if (!parent || !validRoster(data) || data.ended || data.setup.type !== 'create' || data.setup.public) return null
-      return {...roster(), members:data.members.slice(), epoch:data.epoch+1}
+      const state = {...roster(), members:data.members.slice(), epoch:data.epoch+1}
+      if (state.round === data.round && object(data.reports)) {
+        for (const badge of state.members) {
+          const item = data.reports[badge]
+          if (object(item) && integer(item.guess,0,99)) state.reports[badge] = {seq:0, guess:item.guess}
+        }
+      }
+      return state
     },
     // Empty saved lobbies have no players yet. Once the host is connected,
     // updates also need to reach a TV with no child devices in the room.
@@ -53,7 +53,7 @@ export function roomRules(parent?: Parent): Rules {
     remove(s,index) {
       if (index <= 0) return
       const [removed] = s.members.splice(index-1,1)
-      if (removed === s.turn) select(s,null)
+      if (removed) delete s.reports[removed]
     },
     // The parent ends the whole room with an end action, never with leave.
     promote() {}, finished: () => false, restart: () => null,
@@ -61,38 +61,46 @@ export function roomRules(parent?: Parent): Rules {
       if (!parent || !object(action) || s.ended) return false
       const round = puzzle().roundId
       if (seat === 0) {
-        if (action.kind === 'choose') {
-          if (action.who !== null && (!badge(action.who) || !s.members.includes(action.who) || !parent.present(action.who))) return false
-          select(s,action.who)
-        } else if (action.kind === 'refresh') {
-          if (s.round !== round) select(s,s.turn)
-          else s.reply = ''
-        } else if (action.kind === 'end') {
-          select(s,null)
-          s.ended = true
-        } else return false
+        if (action.kind !== 'refresh' && action.kind !== 'end') return false
+        s.ended = action.kind === 'end'
+        if (s.ended || s.round !== round) {
+          s.epoch++
+          s.reports = {}
+        }
         s.round = round
         return true
       }
-      if (action.kind !== 'input' || !s.turn || s.members[seat-1] !== s.turn ||
+      const who = s.members[seat-1]
+      if (action.kind !== 'input' || !who ||
           action.epoch !== s.epoch || action.round !== round || s.round !== round ||
-          !integer(action.seq,s.seq+1) || !validInput(action.input)) return false
+          !integer(action.seq,(s.reports[who]?.seq ?? 0)+1) || !validInput(action.input)) return false
       if (!parent.input(action.input)) return false
-      s.seq = action.seq
-      const key = action.input.kind
-      s.reply = key === 'ready' || key === 'help' || key === 'guess' ? key : ''
+      const input = action.input
+      const report = {...s.reports[who], seq:action.seq, help:input.kind === 'help'}
+      if (input.kind === 'guess') report.guess = input.number
+      if (input.kind === 'clearGuess') delete report.guess
+      s.reports[who] = report
       return true
     },
     project(s,viewer) {
-      const selected = typeof viewer === 'number' && viewer > 0 && s.members[viewer-1] === s.turn
       const snap = s.ended ? welcome : puzzle()
-      if (viewer === 'tv') return {
-        ...empty(), puzzle:snap, round:snap.roundId, ended:s.ended, pad:'watch',
-      }
+      const base = {...empty(), puzzle:snap, round:snap.roundId, ended:s.ended,
+        pad:'watch' as const, seq:0, reply:'' as const}
+      // Keep previously opened read-only browser displays compatible.
+      if (viewer === 'tv') return {...base, turn:null}
+      const joined = {...base, members:s.members.slice(), epoch:s.epoch}
+      if (viewer === 0) return {...joined, reports:{...s.reports}}
+      const who = s.members[viewer-1]
+      if (!who || s.ended) return joined
+      const report = s.reports[who]
+      const view = snap.view
+      const guess = view.kind === 'sum' && view.total === undefined ? report?.guess : undefined
+      const pad = view.kind === 'sum' && guess !== undefined ?
+        guess === view.start + view.plus ? 'build' : 'retry' : parent!.pad()
       return {
-        ...s, members:s.members.slice(), round:snap.roundId, puzzle:snap,
-        reply:selected || viewer === 0 ? s.reply : '',
-        pad:selected && !s.ended ? parent!.pad() : 'watch',
+        ...joined, pad, seq:report?.seq ?? 0,
+        reply:report?.help ? 'help' : guess === undefined ? '' : 'guess',
+        ...(guess !== undefined && {guess}),
       }
     },
     validView: validChild,

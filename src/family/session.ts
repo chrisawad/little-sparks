@@ -1,7 +1,7 @@
 import { object } from '../display.ts'
 import { transport } from './connection.ts'
 import {
-  codePattern, player, type Badge, type ChildView, type Command, type Connection,
+  codePattern, player, type ChildView, type Command, type Connection,
   type Join, type Response, type Rules, type Ticket,
 } from './protocol.ts'
 
@@ -56,9 +56,6 @@ export function familySession(role:'parent'|'child'|'tv',rules:Rules) {
     if (parent) store(key+'.room',null)
     set({...blank,phase,message,code:phase === 'error' ? state.code : ''})
   }
-  function choose(who:Badge|null) {
-    if (parent) send({kind:'choose',who})
-  }
   function onMessage(data:Response) {
     if (data.type === 'welcome') {
       if (role === 'tv') {
@@ -81,8 +78,6 @@ export function familySession(role:'parent'|'child'|'tv',rules:Rules) {
       set({phase:'connected',screen:data,seat:data.seat ?? state.seat,message:''})
     } else if (data.type === 'presence') {
       set({present:data.players,viewers:data.viewers})
-      const screen = state.screen
-      if (parent && screen?.turn && !data.players[screen.members.indexOf(screen.turn)+1]) choose(null)
     } else if (data.type === 'error') {
       if (data.message === 'The other player left the game.') return clear('ended','The last child left the room. Your game is still here.')
       if (data.message === 'The host closed this room.') return clear('ended','The grown-up ended this room.')
@@ -147,7 +142,7 @@ export function familySession(role:'parent'|'child'|'tv',rules:Rules) {
   return {
     get:()=>state,
     subscribe(listener:()=>void) { listeners.add(listener); return ()=>{ listeners.delete(listener) } },
-    recover, leave, choose, send,
+    recover, leave, send,
     retry() { attempts = 0; if (ticket) void open(ticket) },
     create() { if (parent) void open({type:'create',...player}) },
     join(code:string) {

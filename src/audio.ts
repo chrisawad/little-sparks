@@ -1,6 +1,9 @@
 import { sampleCount, sampleRate, writeTheme } from './music.ts'
 
-export type SoundMessage = { type:'sound', volume:number, music:boolean, chime:boolean }
+// The TV must not keep a looping song alive when a phone is suspended or
+// disappears. Older senders have no renewals, so this is explicitly negotiated.
+export const tvMusicTimeout = 15_000
+export type SoundMessage = { type:'sound', volume:number, music:boolean, chime:boolean, renew?:true }
 
 // Each output uses its own audio clock. A single loop needs no network
 // audio stream and has no timers that a background tab can throttle.

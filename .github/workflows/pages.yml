@@ -50,7 +50,7 @@ jobs:
         id: verify
         working-directory: dist
         run: |
-          for file in index.html play.html tv.html receiver.html receiver.js manifest.webmanifest sw.js; do
+          for file in index.html play.html join.html player-version.txt tv.html receiver.html receiver.js manifest.webmanifest sw.js; do
             test -s "$file"
           done
           {

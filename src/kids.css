@@ -77,38 +77,6 @@
 }
 .kids .board .live-card .screen { padding: 3vmin }
 .kids .board .live-card .screen:not(.pair) .object { max-height: none; max-width: none }
-/* Reserve the second line so tapping a sound never moves the main letters. */
-.kids .reading-card .screen.word {
-  --sound-size: clamp(24px, min(10cqw, 17cqh), 64px);
-  display: grid;
-  grid-template-rows: auto max(44px, 1.55 * var(--sound-size));
-  align-content: center;
-  justify-items: center;
-  gap: clamp(5px, 3cqmin, 22px);
-}
-.kids .reading-card .sounds {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: .12em;
-  font: 700 var(--sound-size)/1.2 var(--reading);
-  color: var(--shade);
-}
-.kids .reading-card .sounds button {
-  font: inherit;
-  padding: .03em .18em .1em;
-  border-radius: .24em;
-  pointer-events: auto;
-}
-.kids .sounds button.current {
-  border: 0;
-  background: #eee2ff;
-  color: #482788;
-  box-shadow: inset 0 -.09em #8851ce;
-}
-@media (forced-colors: active) {
-  .kids .sounds button.current { text-decoration: underline }
-}
 .kids .board .tap-cue { font-size: clamp(1rem, 3vmin, 1.5rem) }
 .kids .board .board-icon { inline-size: clamp(52px, 10vmin, 88px) }
 .kids .board .math {
@@ -147,8 +115,8 @@
 @media (orientation: portrait) {
   .kids .board .screen.pair { flex-direction: column-reverse; gap: 3vmin }
   .kids .board .pair .object { width: 92%; height: 60% }
-  .kids .board .pair .print { font-size: min(20cqw, 18cqh) }
-  .kids .board .pair .print.long { font-size: min(13cqw, 16cqh) }
+  .kids .board .pair .print { font-size: max(30px, min(20cqw, 18cqh)) }
+  .kids .board .pair .print.long { font-size: max(20px, min(13cqw, 16cqh)) }
   .kids .math.double .ten-frame { max-width: clamp(230px, 110dvh - 492px, min(45dvh, 52rem)) }
   .kids .play-area .board .math { padding-block-end: clamp(74px, 13vmin, 114px) }
 }

@@ -2,13 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { advance, initial, play, snapshot, start } from '../src/game.ts'
 import { childMove, padFor } from '../src/family/moves.ts'
-import { badges, player, validChild, validInput, type Command, type Input, type Turn } from '../src/family/protocol.ts'
+import { badges, player, validChild, validInput, type Command, type Input, type PlayerInput } from '../src/family/protocol.ts'
 import { roomRules } from '../src/family/rules.ts'
 
-function createRoom() {
-  let game = start(initial,'make',2,'6')
+
+function createRoom(first = start(initial,'make',2,'6')) {
+  let game = first
   const rules = roomRules({
-    view:()=>snapshot(game),pad:()=>padFor(game),read:()=>null,save:()=>{},present:()=>true,connected:()=>true,
+    view:()=>snapshot(game),pad:()=>padFor(game),read:()=>null,save:()=>{},connected:()=>true,
     input(action) {
       const next = childMove(game,action)
       if (!next) return false
@@ -17,75 +18,100 @@ function createRoom() {
     },
   })
   const state = rules.start({type:'create',...player},player)
-  const choose = (who: typeof badges[number]|null) => rules.act(state,0,{kind:'choose',who})
-  const event = (input: Input): Turn => ({kind:'input',input,round:game.roundId,seq:state.seq+1,epoch:state.epoch})
-  return {rules,state,choose,event,
+  const event = (input:Input,seat=1):PlayerInput => ({
+    kind:'input',input,round:game.roundId,seq:(state.reports[state.members[seat-1]]?.seq ?? 0)+1,epoch:state.epoch,
+  })
+  return {rules,state,event,
     run:(cmd:Command,seat=1)=>rules.act(state,seat,cmd),
     current:()=>snapshot(game).view,
     next() { game = advance(game);rules.act(state,0,{kind:'refresh'}) },
   }
 }
 
-test('Private room rejects out-of-turn, replayed, stale and parent-only moves',()=>{
-  const {state,rules,choose,run,event,current,next} = createRoom()
+test('Children can play together immediately, with independent replay protection and a host-only reveal',()=>{
+  const {state,rules,run,event,current,next} = createRoom()
   rules.enqueue(state,player)
-  const tap = () => event({kind:'cell',index:4})
-  assert.equal(run(tap()),false)
-  assert.equal(choose('Star'),true)
-  assert.equal(run(tap(),2),false)
+  const tap = (index=4, seat=1) => event({kind:'cell',index,marked:true},seat)
+  assert.equal(run(tap(),3),false)
   for(const invalid of [
     {kind:'choose',who:'Moon'}, {kind:'end'}, {kind:'refresh'}, {kind:'reveal'},
-    {...tap(),input:{kind:'ready',answer:'x'}}, {...tap(),input:{kind:'cell',index:10}},
+    {...tap(),input:{kind:'ready'}}, {...tap(),input:{kind:'cell',index:10,marked:true}},
     {...tap(),input:{kind:'guess',number:8}}, {...tap(),seq:NaN}, null,
   ]) assert.equal(run(invalid as Command),false)
   const one = tap()
   assert.equal(run(one),true)
   assert.equal(run(one),false)
-  assert.deepEqual(current(),{kind:'make',target:6,dots:16,checked:false})
-  const late = tap()
-  choose('Moon')
-  choose('Star')
-  assert.equal(run(late),false)
-  const outdated = tap()
+  assert.equal(run(one,2),false) // Simultaneous identical intent cannot erase it.
+  const two=tap(3,2)
+  assert.equal(run(two,2),true)
+  assert.equal(run(two,2),false)
+  assert.deepEqual(current(),{kind:'make',target:6,dots:24,checked:false})
+  const outdated = tap(2)
   next()
   assert.equal(run(outdated),false)
   assert.equal(run(tap()),true)
-  assert.equal(choose('Leaf'),false)
   assert.equal(run({kind:'end'},0),true)
   assert.equal(run(tap()),false)
   assert.equal(rules.project(state,1).puzzle.view.kind,'welcome')
 })
 
-test('Each child keeps its badge, only the selected child has controls, and credentials stay private',()=>{
-  const {state,rules,choose,run,event} = createRoom()
+test('Every child keeps a badge and controls, and only a child and the parent see that child’s requests',()=>{
+  const {state,rules,run,event} = createRoom()
   for (let i=1;i<badges.length;i++) rules.enqueue(state,player)
   assert.deepEqual(state.members,badges)
   assert.equal(rules.players(state).active,8)
-  choose('Rocket')
-  assert.equal(run(event({kind:'help'}),7),true)
+  assert.equal(run(event({kind:'help'},7),7),true)
   const tv = rules.project(state,'tv')
   assert.equal(validChild(tv,'tv'),true)
   assert.equal(tv.pad,'watch')
   assert.deepEqual(tv.members,[])
   assert.equal(tv.reply,'')
-  assert.equal(tv.turn,null)
   for(let seat=1;seat<=7;seat++) {
     const view = {...rules.project(state,seat),seat}
     assert.equal(validChild(view,seat),true)
-    assert.equal(view.pad,seat===7?'make':'watch')
+    assert.equal(view.pad,'make')
     assert.equal(view.reply,seat===7?'help':'')
-    assert.doesNotMatch(JSON.stringify(view),/deck|token|host-|guest-|model|undo|revisit/)
+    assert.doesNotMatch(JSON.stringify(view),/deck|token|host-|guest-|model|undo|revisit|reports/)
     assert.equal(validChild({...view,puzzle:{...view.puzzle,answer:'secret'}},seat),false)
-    assert.equal(validChild({...view,pad:'make'},seat),seat===7)
+    assert.equal(validChild({...view,reports:{}},seat),false)
   }
   rules.remove(state,1)
-  assert.equal(state.turn,'Rocket')
-  assert.equal(run(event({kind:'cell',index:1}),6),true)
+  assert.equal(state.members[5],'Rocket')
+  assert.equal(run(event({kind:'cell',index:1,marked:true},6),6),true)
   rules.enqueue(state,player)
   assert.equal(state.members[6],'Star')
   rules.remove(state,6)
-  assert.equal(state.turn,null)
-  assert.equal(run(event({kind:'cell',index:1}),6),false)
+  assert.equal(state.reports.Rocket,undefined)
+  assert.equal(state.reports.Star,undefined)
+})
+
+test('Each guess stays private, persists during edits and clears on erase or a new problem',()=>{
+  const {rules,state,run,event,current,next}=createRoom(start(initial,'add',6,'3-3'))
+  rules.enqueue(state,player)
+  const guess = (number:number,seat:number) => run(event({kind:'guess',number},seat),seat)
+  assert.equal(guess(8,1),true)
+  assert.equal(guess(0,2),true)
+  const project=(seat:1|2|0|'tv')=>rules.project(state,seat)
+  assert.equal(project(1).guess,8)
+  assert.equal(project(1).pad,'retry')
+  assert.equal(project(2).guess,0)
+  assert.equal(project(2).pad,'build')
+  assert.equal(project(0).reports?.Star?.guess,8)
+  assert.equal(project(0).reports?.Moon?.guess,0)
+  for(const seat of [1,2,'tv'] as const) assert.equal('reports' in project(seat),false)
+  assert.equal('guess' in project('tv'),false)
+  assert.equal(run(event({kind:'cell',index:2,marked:true})),true)
+  assert.equal(run(event({kind:'cell',index:2,marked:true},2),2),false)
+  assert.equal(run(event({kind:'cell',index:1,marked:true},2),2),true)
+  assert.equal(project(0).reports?.Star?.guess,8)
+  assert.equal(project(0).reports?.Moon?.guess,0)
+  assert.deepEqual(current(),{kind:'sum',start:3,plus:-3,added:6,building:true})
+  assert.equal(run(event({kind:'cell',index:1,marked:false})),true)
+  assert.equal(run(event({kind:'clearGuess'})),true)
+  assert.equal(project(0).reports?.Star?.guess,undefined)
+  assert.equal(project(0).reports?.Moon?.guess,0)
+  next()
+  assert.deepEqual(project(0).reports,{})
 })
 
 test('Child sound taps use the host’s groups only while a word is hidden', () => {
@@ -121,13 +147,13 @@ test('A child can check a frame and compare correct layouts without editing the 
     game = childMove(game,action)!
     assert.ok(game)
   }
-  input({kind:'cell',index:9})
+  input({kind:'cell',marked:true,index:9})
   input({kind:'check'})
   assert.equal(childMove(game,{kind:'check'}),game)
-  input({kind:'cell',index:3})
+  input({kind:'cell',marked:true,index:3})
   input({kind:'check'})
   assert.equal(childMove(game,{kind:'check'}),null)
-  assert.equal(childMove(game,{kind:'cell',index:3}),null)
+  assert.equal(childMove(game,{kind:'cell',marked:true,index:3}),null)
   assert.equal(childMove(game,{kind:'undo'}),null)
   input({kind:'compare'})
   assert.deepEqual(snapshot(game).view,{kind:'make',target:2,dots:33,checked:true})
@@ -140,10 +166,10 @@ test('A child can check a frame and compare correct layouts without editing the 
 test('Crossing out and entering zero on a child device never reveals the answer',()=>{
   let game=start(initial,'add',6,'3-3')
   for (const op of ['check','compare'] as const) assert.equal(childMove(game,{kind:op}),null)
-  assert.equal(childMove(game,{kind:'cell',index:3}),null)
-  for (const index of [2,0,1]) game=childMove(game,{kind:'cell',index})!
+  assert.equal(childMove(game,{kind:'cell',marked:true,index:3}),null)
+  for (const index of [2,0,1]) game=childMove(game,{kind:'cell',marked:true,index})!
   const correct=childMove(game,{kind:'guess',number:0})!
-  assert.equal(padFor(correct),'build')
+  assert.equal(padFor(correct),'predict')
   assert.deepEqual(snapshot(correct).view,{kind:'sum',start:3,plus:-3,added:7,building:true})
 })
 
@@ -151,23 +177,15 @@ test('Child moves cannot reveal a word, a picture, or the answer to an addition'
   for(const mode of ['name','read'] as const) {
     const game=start(initial,mode,2,mode==='name'?'dog':'cat')
     assert.equal(childMove(game,{kind:'help'}),game)
-    assert.equal(childMove(game,{kind:'ready'}),game)
     assert.equal(childMove(game,{kind:'guess',number:6}),null)
-    assert.equal(childMove(game,{kind:'cell',index:3}),null)
+    assert.equal(childMove(game,{kind:'cell',index:3,marked:true}),null)
   }
   const game=start(initial,'add',4,'8+3')
-  assert.equal(childMove(game,{kind:'help'}),null)
-  const spoken=childMove(game,{kind:'ready'})!
-  assert.equal(padFor(spoken),'build')
-  assert.deepEqual(snapshot(spoken).view,snapshot(game).view)
   const wrong=childMove(game,{kind:'guess',number:9})!
   const right=childMove(wrong,{kind:'guess',number:11})!
-  assert.equal(padFor(wrong),'retry')
-  assert.equal(padFor(right),'build')
-  assert.deepEqual(snapshot(wrong).view,snapshot(game).view)
-  assert.deepEqual(snapshot(right).view,snapshot(game).view)
-  for (const g of [game, spoken, wrong, right]) {
-    const moved=childMove(g,{kind:'cell',index:8})!
+  for (const g of [game, wrong, right]) {
+    assert.deepEqual(snapshot(g).view,snapshot(game).view)
+    const moved=childMove(g,{kind:'cell',index:8,marked:true})!
     assert.deepEqual(snapshot(moved).view,{kind:'sum',start:8,plus:3,added:256,building:true})
     const entered=childMove(moved,{kind:'guess',number:11})!
     assert.deepEqual(snapshot(entered).view,snapshot(moved).view)

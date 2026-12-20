@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { byWord, cards, levels } from '../src/deck.ts'
 import {
-  count, displayGate, equation, filled, has, pairedRows, validMarkers, validSnapshot, type View,
+  count, displayGate, equation, filled, has, pairedRows, readingParts, validMarkers, validSnapshot, type View,
 } from '../src/display.ts'
 import {
   advance, answer, buildAt, changeDots, checkGuess, checkOrCompare, countOn, current, finishSum, home, initial,
@@ -259,6 +259,7 @@ test('Each sound step uses only the intended letters, and TV views project only 
     const reading = start(home(revealed), 'read', level, card.word)
     assert.deepEqual(publicView(reading), { kind: 'word', word: card.word })
     assert.equal(card.reading.sounds.join(''), card.word)
+    assert.deepEqual(readingParts(card.word), card.reading.sounds)
     let turn = reading.run!.turn
     assert.ok(turn.mode === 'read')
     for (const invalid of [-1, 0.5, NaN, card.word.length]) {

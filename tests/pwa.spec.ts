@@ -141,6 +141,10 @@ async function releaseServer() {
       })
       if (path === '/sw.js') {
         response.end((await result.text()).replace(/const version = "[^"]+"/, 'const version = "test-' + version + '"'))
+      } else if (path === '/player-version.txt') {
+        response.end(String(version).padStart(16,'0'))
+      } else if (path === '/play.html' || path === '/join.html') {
+        response.end((await result.text()).replace(/data-player-build="[^"]+"/, 'data-player-build="' + String(version).padStart(16,'0') + '"'))
       } else if (path === '/' || path === '/index.html') {
         response.end((await result.text()).replace('<html ', '<html data-release="' + version + '" '))
       } else response.end(Buffer.from(await result.arrayBuffer()))
@@ -161,6 +165,35 @@ async function releaseServer() {
 
 test.describe('PWA release lifecycle', () => {
   test.use({ serviceWorkers:'allow' })
+  test('Fresh invites bypass an old cached player, and a guest-only tab can find and apply its own update', async ({page,browser}) => {
+    const releases = await releaseServer()
+    const guest = await browser.newPage({serviceWorkers:'allow'})
+    try {
+      await page.goto(releases.url)
+      await page.waitForFunction(()=>!!navigator.serviceWorker.controller)
+      releases.publish()
+      await page.goto(releases.url+'play.html#room=ABC234')
+      await expect(page.locator('html')).toHaveAttribute('data-player-build','0000000000000001')
+      await expect(button(page,'Update now')).toBeVisible()
+      await press(page,'Update now')
+      await expect(page.locator('html')).toHaveAttribute('data-player-build','0000000000000002')
+      await expect(page.locator('#family-code')).toHaveValue('ABC234')
+      await expect(button(page,'Update now')).toHaveCount(0)
+      await page.goto(releases.url+'join.html#room=ABC234')
+      await expect(page.locator('html')).toHaveAttribute('data-player-build','0000000000000002')
+      await guest.clock.install()
+      await guest.goto(releases.url+'join.html#room=ABC234')
+      await expect(guest.locator('#family-code')).toHaveValue('ABC234')
+      expect(await guest.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(false)
+      releases.publish()
+      await guest.clock.fastForward(121000)
+      await expect(button(guest,'Update now')).toBeVisible()
+      await press(guest,'Update now')
+      await expect(guest.locator('html')).toHaveAttribute('data-player-build','0000000000000003')
+      await expect(guest.locator('#family-code')).toHaveValue('ABC234')
+      expect(guest.url()).not.toContain('ABC234')
+    } finally { await guest.close(); releases.close() }
+  })
   test('The real manifest keeps its identity, scope and installable icons', async ({page,context}) => {
     await page.goto('/')
     await page.evaluate(async () => { await navigator.serviceWorker.ready })
