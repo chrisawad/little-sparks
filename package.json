@@ -1,0 +1,38 @@
+{
+  "name": "little-sparks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "preview": "vite preview",
+    "home": "node scripts/home.mjs",
+    "test": "node --test tests/*.test.ts",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@chrisawad/cast": "github:chrisawad/cast#0ad9ddf2549a0306fc26c1e29870d4c92d132a8b",
+    "@chrisawad/multiplayer": "github:chrisawad/Tic-Tac-Toe#2bbcbc818d911da6bfd7590dccb96f2b6455c509::path:src/multiplayer",
+    "lucide-react": "^0.552.0",
+    "peerjs": "1.5.5",
+    "qrcode": "^1.5.4",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^5.2.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "ws": "^8.23.1"
+  }
+}

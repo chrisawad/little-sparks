@@ -1,0 +1,167 @@
+/* Used by the two TV documents and the phone's live card. */
+@font-face {
+  font-family: Fredoka;
+  src: url('./fonts/fredoka.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Andika;
+  src: url('./fonts/andika.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Nunito;
+  src: url('./fonts/nunito.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+:root {
+  --ink: #223c60;
+  --blue: #2259b4;
+  --peach: #d74b2a;
+  --paper: #fffef9;
+  --round: Fredoka, "Trebuchet MS", sans-serif;
+  --reading: Andika, "Trebuchet MS", sans-serif;
+}
+.tv {
+  margin: 0;
+  background: radial-gradient(ellipse, #fffffa 42%, #f1fbfc);
+  font-family: var(--round);
+  color: var(--ink);
+}
+#screen { height: 100vh; height: 100dvh }
+#screen, .live-card { container-type: size }
+.screen {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 5%;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3vh;
+  gap: 3cqmin;
+  font: 600 5vmin/1.1 var(--round);
+  text-align: center;
+}
+.screen * { box-sizing: border-box; margin: 0 }
+.screen:is(.welcome, .finish, .waiting) {
+  background: #d6f2ff url('./art/meadow.webp') center center/cover;
+  padding-bottom: 10vh;
+}
+.screen:is(.welcome, .finish, .waiting) img { width: 25vmin; transform: rotate(-9deg) }
+.screen:is(.welcome, .finish, .waiting) h1 { font-size: 11vmin; letter-spacing: -.025em }
+.screen:is(.welcome, .waiting) p { font: 800 4.4vmin/1.2 Nunito, sans-serif }
+.screen.waiting.join { padding: 4vmin 4vw 13vmin; gap: 1.7vmin }
+.screen.waiting.join > img { width: 16vmin }
+.screen.waiting.join h1 { font-size: 8vmin }
+.screen.waiting.join p { font-size: 3.9vmin }
+.screen.waiting.join a { display: block; margin-top: 1vmin }
+.screen.waiting.join a img {
+  display: block;
+  width: 37vmin;
+  height: 37vmin;
+  transform: none;
+  border-radius: 2.2vmin;
+  box-shadow: 0 .7vmin 2vmin #25487122;
+}
+.screen .print {
+  font: 700 min(32vmin, 21vw)/1.35 var(--reading);
+  font-size: min(39cqmin, 19cqw);
+  letter-spacing: .055em;
+  padding: 0 0 .1em .055em;
+  color: #203657;
+}
+.screen .print.long { font-size: 14vmin; font-size: min(28cqmin, 14cqw) }
+.screen .sound {
+  color: #482788;
+  background: #eee2ff;
+  border-radius: .16em;
+  box-shadow: inset 0 -.055em #8851ce;
+}
+.screen .object {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.screen .missing { font-size: 4vmin; font-size: 6cqmin }
+.screen.pair { flex-direction: row; gap: 6vmin; gap: 6cqmin }
+.screen.pair .print { font-size: 16vmin; font-size: min(24cqmin, 12cqw) }
+.screen.pair .print.long { font-size: 12vmin; font-size: 8cqw }
+.screen.pair .object { width: 41%; height: 83% }
+@media (max-aspect-ratio: 1/1) {
+  .tv .screen.pair { flex-direction: column-reverse; gap: 2vmin }
+  .tv .screen.pair .object { height: 52%; width: 86% }
+  .tv .screen.pair .print { font-size: 21vmin }
+  .tv .screen.pair .print.long { font-size: 15vmin }
+}
+.ten-frame {
+  --edge: #607fa3;
+  --line: 2px;
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  grid-template-rows: repeat(2,minmax(0,1fr));
+  width: 100%;
+  aspect-ratio: 5/2;
+  background: var(--edge);
+  border: var(--line) solid var(--edge);
+  border-radius: 1em;
+  gap: var(--line);
+  box-sizing: border-box;
+}
+.cell {
+  border: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  background: white;
+  color: var(--ink);
+  padding: 0;
+  position: relative;
+}
+.cell:first-child { border-top-left-radius: calc(1em - var(--line)) }
+.cell:nth-child(5) { border-top-right-radius: calc(1em - var(--line)) }
+.cell:nth-child(6) { border-bottom-left-radius: calc(1em - var(--line)) }
+.cell:last-child { border-bottom-right-radius: calc(1em - var(--line)) }
+.dot, .diamond {
+  display: block;
+  width: 75%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 0 -.08em .12em #183d9233;
+  background: #2777d7;
+  background: radial-gradient(circle at 35% 24%, #59adff, #1973d5 65%, #1857b2);
+}
+.diamond {
+  width: 61%;
+  border-radius: 22%;
+  transform: rotate(45deg);
+  background: #ee602f;
+  background: linear-gradient(130deg, #ffab44, #f5602b 58%, #d23d19);
+}
+.screen .ten-frame { --line: max(3px, .5vmin); font-size: 3.2vmin; width: min(113vh, 84vw) }
+.screen .target { font-size: min(25vmin, 25vw); line-height: 1 }
+.screen .result { font-size: 6.5vmin }
+.screen .question { font-size: min(16vh, 12vw); white-space: nowrap }
+.screen .question.bridge { font-size: min(13vh, 8vw) }
+.screen.sum.predict { flex-direction: row; gap: 4vw }
+.screen.sum.predict .question { font-size: 10vw }
+.screen.sum.predict .ten-frame { width: 48vw }
+.screen .frames.two { display: flex; gap: 3vw }
+.screen .two .ten-frame { width: 42vw }
+@media (max-aspect-ratio: 6/5) {
+  .screen.sum.predict { flex-direction: column }
+  .screen.sum.predict .ten-frame, .screen .two .ten-frame { width: min(84vw, 73vh) }
+  .screen.sum.predict .question { font-size: 15vmin }
+  .screen .frames.two { flex-direction: column; align-items: center }
+}
+@media (forced-colors: active) {
+  .ten-frame { --edge: CanvasText }
+  .cell { outline: 1px solid CanvasText }
+  .dot, .diamond { background: CanvasText; forced-color-adjust: none }
+}

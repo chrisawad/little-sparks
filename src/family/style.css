@@ -1,0 +1,108 @@
+.app:not(.playing) .family-link { margin-left: auto }
+.app:not(.playing) .family-link + .tv-link { margin-left: 0 }
+.family-link { color: #513290 }
+@container game (max-width: 28rem) {
+  .bar { gap: .5rem }
+  .bar .bubble:not(.icon) { padding-inline: .78rem; gap: .4rem }
+  .playing .bar .family-link { width: 44px; padding: 0 }
+  .playing .family-link span { display:none }
+}
+@container game (max-width: 21rem) {
+  .bar { gap:.35rem }
+  .bar .bubble:not(.icon) { font-size:.9rem; padding-inline: .6rem }
+  .bar .bubble:not(.icon) svg { width: 1.2rem }
+  .playing .bar .bubble:first-child svg { display:none }
+}
+.room-status, .room-status > button, .choose-player button, .player-tag, .child-head, .child-symbol,
+.child-guess, .exit-room { display:flex; align-items:center; justify-content:center; gap:.55rem }
+.room-status {
+  flex-wrap:wrap;
+  margin:1rem auto 0;
+  min-height:46px;
+  max-width:100%;
+  padding:.24rem .8rem;
+  background:#ffffffea;
+  box-shadow:0 .2rem 0 #183a751c;
+  border-radius:1.4rem;
+  color:#183e65;
+}
+.room-status > button { padding:.18rem .55rem; border-radius:1.3rem; background:#e9efff }
+.room-status > span { padding:.2rem; color:#435874; font-size:.94rem }
+.room-status > span:empty { display:none }
+.room-status:has(>button) { padding:.28rem .6rem .28rem .28rem }
+.child-symbol { width:2rem; height:2rem; border-radius:50%; flex:none; background:var(--badge) }
+.child-symbol svg { width:64%; height:64%; color:white; fill:#ffffff65; stroke-width:2.3 }
+[data-badge=Star] { --badge:#b96000 }
+[data-badge=Moon] { --badge:#6540ac }
+[data-badge=Leaf] { --badge:#11785e }
+[data-badge=Heart] { --badge:#ba3b4d }
+[data-badge=Cloud] { --badge:#2072b9 }
+[data-badge=Flower] { --badge:#a8337c }
+[data-badge=Rocket] { --badge:#304e7b }
+.room-entry { display:grid; gap:.5rem; margin-top:.9rem }
+.room-entry label, .manual-copy { font-weight:850; color:var(--ink) }
+.room-entry input, .manual-copy input {
+  background:#fff; border:2px solid #9fbbd7; width:100%; min-width:0;
+  border-radius:1rem; min-height:3rem; padding:.5rem; color:var(--ink); font:850 1.2rem Nunito,sans-serif;
+}
+.room-entry input { text-align:center; letter-spacing:.16em; font-size:1.55rem }
+.room-entry input:focus-visible, .manual-copy input:focus-visible { outline:3px solid #5745ba; outline-offset:1px }
+.room-entry input::placeholder { color:#61718b; font-size:1rem; letter-spacing:.03em }
+.room-entry button.primary { margin:.1rem 0 .5rem }
+.primary:disabled { box-shadow:none; background:#e1ecf4; color:#465d76 }
+.manual-copy { grid-column:1/-1; font-size:.94rem }
+.manual-copy svg { vertical-align:middle }
+.manual-copy input { font-size:1rem; margin-top:.35rem }
+.wifi-start { display:inline; padding:0; text-decoration:underline; font-size:inherit; color:var(--deep) }
+.invite {
+  border-radius:1.25rem; background:#eef6ff; display:grid; padding:.8rem; gap:.7rem;
+  text-align:center; align-items:center; grid-template-columns:minmax(0,1fr)
+}
+.invite:has(.invite-qr) { grid-template-columns: 44% minmax(0,1fr) }
+.invite p { font-weight:775; color:#365674; font-size:.96rem }
+.invite-qr svg { display:block; width:100%; height:auto; aspect-ratio:1; border-radius:.8rem }
+.invite-code {
+  display:block; margin:.45rem auto; color:#25396e; font:800 1.5rem/1.1 Nunito,sans-serif;
+  letter-spacing:.08em;
+}
+.invite .secondary { margin:.25rem 0 0; min-height:44px; font-size:.93rem; padding:.48rem .55rem }
+.choose-player { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem }
+.choose-player .secondary { margin:0; padding:.52rem; min-height:3.3rem; border-radius:1.1rem }
+.choose-player button[aria-pressed=true] { border-color:#3861b7; color:#173f83; background:#e4edff }
+.wait-player,.family-message { background:#ffefcd; color:#5a4525; border-radius:1rem; margin:.9rem 0; padding:.7rem; text-align:center }
+.child-game { width:min(100%,34rem); margin-block:1rem }
+.child-head { justify-content:space-between; margin-bottom:1.1rem; gap:1rem; flex-wrap:wrap }
+.child-head h1 { font-size:clamp(1.55rem,6.8vw,2.25rem); color:var(--deep) }
+.player-tag { border-radius:3rem; background:white; padding:.4rem .92rem .4rem .4rem; font:600 1.32rem var(--round) }
+.player-tag .child-symbol { width:2.5rem; height:2.5rem }
+.child-body { display:grid; gap:1rem; grid-template-columns:minmax(0,1fr) }
+.child-body .controls { text-align:center; padding:1.35rem }
+.child-body .controls h2 { color:var(--deep); font-size:1.45rem; margin-bottom:.2rem }
+.child-body .live-card { min-height:clamp(14rem,35vh,23rem) }
+.child-body .board { min-height:auto }
+.child-body .math .ten-frame { max-width:25rem }
+.child-wait,.child-join { text-align:center; padding:clamp(1rem,5vw,2rem) }
+.child-wait p,.child-join p { color:var(--shade); margin-block:.6rem }
+.child-join { width:min(100%,25rem) }
+.child-join h1 { font-size:2.2rem }
+.child-guess output { color:var(--deep); font:620 2.5rem/1 var(--round); min-width:4rem }
+.child-guess button { width:3.25rem; height:3.25rem }
+.exit-room { margin-top:.5rem }
+.exit-room .text-button { background:#fffefa }
+@media (min-width:52rem) {
+  .child-game:has(.controls) { width:min(100%,61rem) }
+  .child-body:has(.controls) { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) }
+  .child-head { margin-bottom:1.35rem }
+}
+@media (max-width:24rem) {
+  .invite:has(.invite-qr) { grid-template-columns:minmax(0,1fr) }
+  .invite-qr { width:min(100%,9.5rem); margin-inline:auto }
+}
+@container game (max-width:19rem) {
+  .invite:has(.invite-qr), .choose-player { grid-template-columns:minmax(0,1fr) }
+  .child-body .controls { padding:9px }
+  .child-game .child-head { gap:.45rem }
+  .child-game .player-tag { font-size:1.1rem }
+  .child-game .child-body .live-card { min-height:11rem }
+  .room-status:has(>button) { padding:.4rem }
+}

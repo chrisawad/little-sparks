@@ -1,0 +1,45 @@
+import { count } from '../display.ts'
+import {
+  buildAt, checkGuess, current, operands, play, toggle, undo,
+  type Game, type Turn,
+} from '../game.ts'
+import type { Input, Pad } from './protocol.ts'
+
+// This module is parent-only. Never accept complete game states from a child.
+export function padFor(game:Game): Pad {
+  const run = game.run
+  if (!run || run.done) return 'watch'
+  const t = run.turn
+  if (t.mode === 'name' || t.mode === 'read') return t.revealed ? 'watch' : 'talk'
+  if (t.mode === 'make') return t.example !== null || (t.checked && count(t.dots) === Number(current(run))) ? 'watch' : 'make'
+  if (t.phase === 'build') return 'build'
+  return t.phase === 'predict' ? (t.checked ? 'retry' : 'predict') : 'watch'
+}
+
+export function childMove(game:Game, action:Input): Game | null {
+  const pad = padFor(game)
+  const run = game.run
+  if (!run || pad === 'watch') return null
+  const t = run.turn
+  if (action.kind === 'help') return pad === 'predict' ? null : game
+  if (action.kind === 'ready') {
+    if (t.mode === 'add' && t.phase === 'predict')
+      return play(game,{...t,phase:'spoken',checked:false,guess:''})
+    return game
+  }
+  let next: Turn = t
+  if (t.mode === 'make') {
+    if (action.kind === 'cell') next = toggle(t,action.index)
+    if (action.kind === 'undo') next = undo(t)
+  }
+  if (t.mode === 'add') {
+    const [a,b] = operands(current(run))
+    if (pad === 'build') {
+      if (action.kind === 'cell') next = buildAt(t,a,b,action.index)
+      if (action.kind === 'undo') next = undo(t)
+    } else if (action.kind === 'guess') {
+      next = checkGuess({...t,guess:String(action.number)},a,b)
+    }
+  }
+  return next === t ? null : play(game,next)
+}

@@ -1,0 +1,118 @@
+# Little Sparks
+
+A family game for a TV and one grown-up’s phone. The TV shows the puzzle. Use the same phone to give quiet hints and build an answer, or invite children to take turns on their own devices.
+
+**[Play Little Sparks](https://chrisawad.github.io/little-sparks/)** on a phone or tablet. Pick a game for one screen or choose **Family** → **Create private room** to play on several devices. The phone runs the game. No computer is required. A dedicated Chromecast receiver is bundled and tested with simulated SDKs. Google registration and physical Chromecast testing are pending.
+
+[Teaching notes and sources](LEARNING.md) · [Cast and device tests](CAST.md) · [Family rooms](FAMILY.md) · [Pictures and fonts](ARTWORK.md)
+
+## Play at home
+
+Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s device. The first load needs internet access. The phone caches the game for offline single-screen play. [Invite other devices](#add-a-childs-phone-or-tablet) while online.
+
+## Optional development previews
+
+Use Node.js 24 and npm with Git subdirectory support (verified with npm 11.21.3). From the project folder, run `npm ci` on a fresh checkout, then `npm run build`. Keep the preview process running while playing. With dependencies installed, `node --run build` also works without npm on the command path.
+
+### One phone and a computer
+
+1. On the computer, find the current Wi-Fi IPv4 address. On Windows use `ipconfig` and look under Wi-Fi. Use the address of this computer in the next command. The address below is an example.
+
+   ```sh
+   node --run home -- 192.168.1.12
+   ```
+
+2. Open [the TV view on the computer](http://127.0.0.1:4188/). To use a Chromecast with this preview, [cast just that Chrome tab to the TV](https://support.google.com/chromecast/answer/3228332?hl=en). The computer must stay on.
+3. Connect the grown-up’s phone to the same Wi-Fi and scan the QR code on the TV view. Keep this controller link on the grown-up’s device. It changes each time the process starts. The phone shows **TV linked** once connected. Pick a game and a set, or expand **Choose the first card** to try a specific example.
+4. Tap **TV linked** and then **Disconnect TV** to hand control to another phone. Close the preview process with Ctrl+C when finished.
+
+The Wi-Fi preview uses a local HTTP connection, so use it on a trusted home network. It serves the built game on the selected private address. Only the computer can open the join screen. It keeps the latest public puzzle in memory while a controller is connected. No account, external QR service, permanent server or Google Cast ID is needed for this preview.
+
+### Add a child’s phone or tablet
+
+1. On the grown-up’s phone, select **Family** → **Create private room**. This also works during a card.
+2. On each child’s device, scan the **QR code on the grown-up’s phone** and tap **Join room**. Children can also open [the child page](https://chrisawad.github.io/little-sparks/play.html) and enter the six-character code. For a local Wi-Fi preview only, use `http://<computer Wi-Fi address>:4188/play/`. Anyone with the code can request a seat, so share it only with family.
+3. Pick the symbol shown on the child’s screen, such as **Star**. The selected child can place counters, predict a number or signal that they’re ready. Everyone else follows the puzzle. Tap **Star’s turn** to pick another child, or **My phone** to take over. The counters stay in place.
+4. Only the grown-up gives hints, checks the number, reveals answers, changes cards and controls the TV. **Room** → **End room** → **End for everyone** disconnects the children and leaves the game on the parent’s phone.
+
+The room supports the grown-up and up to seven child devices. No accounts or player names are needed. Skip **Family** entirely for the original one-phone game. [How rooms work and recover](FAMILY.md)
+
+### One screen or two browser tabs
+
+Run `node --run preview -- --host 127.0.0.1 --port 4186 --strictPort` and open [Little Sparks](http://127.0.0.1:4186/). Play directly or select **TV preview** → **Open TV preview** and move the second tab to another screen. This mode links tabs within the same browser. To simulate a tablet on the same computer, select **Family** → **Create private room** → **Open child screen**. Tap **Join room** there, then select its symbol in the parent tab.
+
+The standard production game caches its local cards, fonts and screens after the first successful load on localhost or HTTPS. Refreshing the same tab restores the round when tab storage is available. Closing a tab can discard its round. The optional phone chime starts muted. The game never uses the microphone.
+
+## What to try first
+
+- **Name It** — Choose the dog. Ask the question and wait. **Give a choice** and **Model it** stay on the phone. **Show word** adds the name to the TV and offers something to do together.
+- **Read It** — Start with short **a** or **u**. Once **sh** is familiar, choose **fish**. Tap **Sound it out** and **Next sound** to highlight **f**, **i** and **sh**. Use **Got it** or **Read together** → **Show picture** to reveal the illustration.
+- **Make the Number** — Choose 6 and place three dots on each row. **Check** accepts the arrangement. **Show another way** and **See your way** let you compare without losing your work. Choose 0 and check an empty frame.
+- **Add It Up** — Pick **Cross 10**. Predict 8 + 3 out loud and tap **Answered aloud**, or enter a prediction and tap **Check**. Select **Build it**. Fill the two gaps, then put the last diamond in the second frame. The question mark stays until **Show answer**.
+
+Each set has three cards. **Again later** marks one for an optional review after the set. **Repeat** resets the same card. **Finish** ends the set early. **Games** returns to the menu. Selecting a different set starts a new round.
+
+## Develop and verify
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start Vite on port 5186 |
+| `npm run check` | Type-check the app and tests |
+| `npm test` | Test all ten-frame layouts, addition levels, card privacy, private room permissions, turn order and validation |
+| `npm run build` | Build the controller, child page, TV, classic Cast receiver and offline cache in `dist/` |
+| `npx playwright install chromium` | Install the test browser if needed |
+| `npm run test:browser` | Test isolated production builds in Chromium, including private rooms, WebRTC, the Wi-Fi preview and simulated Cast |
+
+To use an existing compatible headless Chromium, set `CHROMIUM_PATH` to its executable. Tests build into `.browser-build/` and use loopback ports 4216–4219. They never change the Cast ID in `dist/` or contact a real TV.
+
+## One card, two ways to play
+
+Imagine a red ball. In **Name It**, the two-year-old sees the picture and hears a grown-up ask, “What's this?” In **Read It**, the six-year-old sees a word first. After she reads it, the picture appears beside the word. The same collection can support both games, with different starting sets. Familiar objects and easy spellings are separate decisions.
+
+| Activity | On the TV | On the phone |
+| --- | --- | --- |
+| **Name It** | One clear picture on a quiet background. No printed answer until reveal. | The adult sees the word, a question, two choices if helpful and a real-world follow-up. Tap to name it together, see it again later or move on. |
+| **Read It** | One lowercase word with generous spacing. After success, keep the word visible and show the matching picture. | The adult can mark **Got it**, show the sound groups, **Read together** or skip. Keep picture hints and automatic pronunciation off until the attempt. |
+| **Make the Number** | A target numeral above a ten-frame, always five columns by two rows. | The child taps any cell to add or remove one dot. Both screens update immediately. **Check** compares the number of dots to the target. |
+| **Add It Up** | A ten-frame with a starting group of dots, then **+ 3 = ?**. The full equation appears with the answer. | The child predicts aloud or taps an answer. **Build it** lets them add three distinct counters while the starting dots remain fixed. |
+
+## How a round could feel
+
+**Name It** — A dog appears. Pause for a response. A bark, a point or “doggy” gives the adult a turn to say “Dog! The dog says woof.” Try “Can you find your toy dog?” The adult can revisit the picture later. A toddler never has to operate a menu or pronounce a word perfectly.
+
+**Read It** — Show **fish** if the child knows **sh**. If she hesitates, highlight **f · i · sh** from left to right. Let her blend the sounds. When she gets it, tap **Got it** and the fish appears beside the word. If she needs a model, read together and give her a turn. Try a short sentence such as “A fish can swim.” when all its patterns are familiar. Begin with easier words like **sun**, **map** and **cat**.
+
+**Make the Number** — Show **6**. Either arrangement below earns the same response. Preserve the child's arrangement. Offer **Show another way** after they check.
+
+```text
+   five and one          three and three
+
+   ●  ●  ●  ●  ●          ●  ●  ●  ○  ○
+   ●  ○  ○  ○  ○          ●  ●  ●  ○  ○
+```
+
+If the target is seven and six are filled, try “You have six. What would make seven?” Leave the six dots in place. An empty frame can be checked for zero. Never force a particular filling order.
+
+**Add It Up** — Show the first frame below. Let the child try before offering help. The second frame shows what happens after three taps. Use shape as well as color to distinguish the new dots.
+
+```text
+     What is it?                  Build it
+
+    ● ● ● ● ●                   ● ● ● ● ●
+    ● ○ ○ ○ ○  + 3 = ?          ● ◆ ◆ ◆ ○    6 + 3 = 9
+```
+
+Count on from six together. “Seven, eight, nine.” Later, a **full** ten-frame plus three should show **13** using a second frame for the extra three. For eight plus three, invite the child to fill the two spaces first and put the last counter in the second frame. Show **8 + 3 = 10 + 1 = 11**.
+
+## Shared play
+
+- Let the parent pick an activity and level, switch children freely, repeat a favorite or finish at any point. Offer short sets with a clear end and an optional extra turn. Start with three cards as a playtest choice.
+- Keep adult prompts and answers off the TV before reveal. No countdown, automatic grading of speech, streak penalty, leaderboard or sibling comparison. Feedback describes what worked. Help and retry stay available.
+- Give each screen one clear focus. Aim for large touch targets, strong contrast, calm transitions and optional sound. Respect reduced motion and make all instructions usable without sound.
+- Use familiar, unambiguous, original or properly licensed pictures. Keep word, alternative names, image, sound groups and difficulty tags separate. Give each image a stable local asset ID. The second player should get a fresh example if the first just revealed its answer.
+- A fun optional handoff after reading **cat** is to let the younger child point to the cat and make its sound. The older child can then build a number of paw prints. Keep this cooperative turn optional and avoid revealing a reading answer early.
+- The starting design is local and adult-led. No child accounts, recordings, analytics, ads or cloud profiles are needed. The first build can work on the phone with a local TV preview before Cast setup.
+
+## Family playtest
+
+Try one short set per activity. Notice when the children want help, whether the ten-frame is easy to tap, and whether they ask for another turn. Review the word groups against the phonics patterns the reader knows. Keep any observations with the family.

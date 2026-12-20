@@ -1,0 +1,98 @@
+import { count, displayGate, equation, filled, has, type ImageId, type View } from './display.ts'
+
+function element(tag: string, className: string, text?: string) {
+  const node = document.createElement(tag)
+  node.className = className
+  if (text !== undefined) node.textContent = text
+  return node
+}
+
+function picture(id: ImageId, word?: string) {
+  const img = new Image()
+  img.className = 'object'
+  img.alt = word ?? 'Mystery picture'
+  img.width = img.height = 627
+  img.src = './art/' + id + '.webp'
+  img.onerror = () => {
+    // Only touch this instance, never the screen that may have moved on.
+    img.replaceWith(element('p', 'missing', 'Picture unavailable'))
+  }
+  return img
+}
+function word(text: string, highlight?: [number, number]) {
+  const node = element('div', 'print' + (text.length > 5 ? ' long' : ''))
+  if (!highlight) node.textContent = text
+  else {
+    const [from, to] = highlight
+    node.append(text.slice(0, from), element('mark', 'sound', text.slice(from, to)), text.slice(to))
+  }
+  return node
+}
+function frame(blue: number, added: number, offset = 0) {
+  const node = element('div', 'ten-frame')
+  node.setAttribute('role', 'img')
+  const cells = []
+  for (let i = offset; i < offset + 10; i++) {
+    const kind = has(blue, i) ? 'dot' : has(added, i) ? 'diamond' : 'empty'
+    cells.push(kind)
+    const tile = element('span', 'cell')
+    if (kind !== 'empty') tile.append(element('span', kind))
+    node.append(tile)
+  }
+  node.setAttribute('aria-label', 'Ten-frame. Top row, ' + cells.slice(0,5).join(', ') +
+    '. Bottom row, ' + cells.slice(5).join(', ') + '.')
+  return node
+}
+
+// The phone's word and picture panel, the local preview, and the receiver
+// all consume this same public projection. No asynchronous paint can replace it.
+export function renderScreen(root: HTMLElement, view: View | null) {
+  const stage = element('div', 'screen ' + (view?.kind ?? 'waiting'))
+  switch (view?.kind) {
+    case 'picture': stage.append(picture(view.image)); break
+    case 'word': stage.append(word(view.word, view.highlight)); break
+    case 'pair': stage.append(word(view.word), picture(view.image, view.word)); break
+    case 'make': {
+      stage.append(element('div', 'target', String(view.target)), frame(view.dots, 0))
+      if (view.checked) {
+        const total = count(view.dots)
+        stage.append(element('p', 'result', total === view.target ? 'You made ' + total + '!' :
+          total < view.target ? 'Try adding a dot.' : 'Try taking a dot away.'))
+      }
+      break
+    }
+    case 'sum': {
+      const { start, plus, added, building, total } = view
+      const frames = element('div', 'frames')
+      frames.append(frame(filled(start), added))
+      if (building && start + plus > 10) {
+        frames.classList.add('two')
+        frames.append(frame(0, added, 10))
+      }
+      if (!building) {
+        stage.classList.add('predict')
+        stage.append(frames, element('div', 'question', '+ ' + plus + ' = ?'))
+      } else {
+        const line = equation(start, plus, total)
+        stage.append(element('div', 'question' + (line.length > 13 ? ' bridge' : ''), line), frames)
+      }
+      break
+    }
+    default: {
+      const brand = new Image()
+      brand.src = './spark.svg'
+      brand.alt = ''
+      stage.append(brand, element('h1', '', view?.kind === 'finish' ? 'We did it together!' : 'Little Sparks'))
+      if (view?.kind !== 'finish') stage.append(element('p', '',
+        view?.kind === 'welcome' ? 'Choose a game on your phone.' : 'Waiting for your phone…'))
+    }
+  }
+  root.replaceChildren(stage)
+}
+
+export function television() {
+  const root = document.getElementById('screen')!
+  const gate = displayGate(view => renderScreen(root, view))
+  gate.clear()
+  return gate
+}

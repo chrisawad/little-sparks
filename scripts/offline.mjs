@@ -1,0 +1,18 @@
+import { createHash } from 'node:crypto'
+import { join, relative } from 'node:path'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
+
+// Only cache files that belong to this game. A Cast device loads its own
+// receiver and SDK independently of the phone's offline cache.
+const dir = process.argv[2] ?? 'dist'
+const files = (await readdir(dir, { recursive: true, withFileTypes: true }))
+  .filter(entry => entry.isFile())
+  .map(entry => relative(dir, join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
+  .filter(path => !['sw.js', 'receiver.html', 'receiver.js'].includes(path) && !path.endsWith('.txt'))
+  .sort()
+const source = await readFile('scripts/worker.js', 'utf8')
+const hash = createHash('sha256').update(source)
+for (const path of files) hash.update(path).update(await readFile(join(dir, path)))
+const version = hash.digest('hex').slice(0, 16)
+await writeFile(join(dir, 'sw.js'),
+  'const files = ' + JSON.stringify(files) + '\nconst version = "' + version + '"\n' + source)

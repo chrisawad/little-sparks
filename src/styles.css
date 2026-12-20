@@ -1,0 +1,334 @@
+* { box-sizing: border-box }
+:root {
+  color: var(--ink);
+  font: 700 100%/1.42 Nunito, system-ui, sans-serif;
+  background: #e3f6fd;
+  --shade: #48607a;
+  --accent: #2664ab;
+  --deep: #194886;
+  --soft: #e1f2ff;
+  --bottom: #b2d6ed;
+  --shadow: 0 .32rem 0 #25487118, 0 .75rem 1.85rem #223b6614;
+  --gutter: clamp(1rem, 3vw, 2.5rem);
+}
+body, p, h1, h2, ul { margin: 0 }
+body { overflow-wrap: break-word }
+h1, h2 { font-family: var(--round); line-height: 1.12; font-weight: 600; text-wrap: balance }
+h1 { font-size: clamp(1.85rem, 1.45rem + 1.6vw, 2.75rem) }
+h2 { font-size: clamp(1.4rem, 1.1rem + 1vw, 1.8rem) }
+h1[tabindex="-1"]:focus { outline: none }
+p, li { text-wrap: pretty }
+button, a, summary {
+  font: 850 1rem/1.2 Nunito, system-ui, sans-serif;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button, a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: .5rem;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  border-radius: 1rem;
+  padding: .68rem .9rem;
+  border: 0;
+  background: transparent;
+}
+button { -webkit-user-select: none; user-select: none }
+button:disabled { cursor: default }
+button svg, a svg, .prompt svg { width: 1.28rem; height: 1.28rem; flex: none; stroke-width: 2.45 }
+:where(button, a, summary):focus-visible { outline: 4px solid #5745ba; outline-offset: 4px }
+button:active:not(:disabled), a:active { transform: translateY(2px) }
+.skip { position: fixed; z-index: 10; top: .5rem; left: .5rem; background: white }
+.skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0 }
+[data-game="name"] { --accent: #b94a24; --deep: #913919; --soft: #ffead6; --bottom: #f7b786; --pale: #fff1e2 }
+[data-game="read"] { --accent: #6e4cbc; --deep: #553095; --soft: #e9e1ff; --bottom: #bfa8ee; --pale: #f1ecff }
+[data-game="make"] { --accent: #057763; --deep: #085f56; --soft: #cdf5e9; --bottom: #7ccfb9; --pale: #def9f2 }
+[data-game="add"] { --accent: #946005; --deep: #744508; --soft: #ffedb3; --bottom: #efc265; --pale: #fff5ce }
+.app {
+  position: relative;
+  container: game / inline-size;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(1.45rem, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
+    max(1.4rem, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+}
+.app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #d6f2ff url('/art/meadow.webp') center bottom/100% 100% no-repeat;
+}
+.app.playing::before { background-color: #eaf8ff; background-blend-mode: normal; opacity: .7 }
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  width: min(100%, 88rem);
+  gap: .75rem;
+  align-items: center;
+  margin-inline: auto;
+}
+.bubble, .how, .level-link {
+  background: #ffffffed;
+  padding: .72rem 1.16rem;
+  border-radius: 2rem;
+  box-shadow: 0 3px 0 #437baa33, 0 4px 14px #3a6e9a13;
+  font-size: 1.06rem;
+  gap: .6rem;
+}
+.bubble { min-height: 48px }
+.bubble svg { width: 1.4rem; height: 1.4rem }
+.icon { padding: .65rem; width: 48px; height: 48px; flex: none; border-radius: 50% }
+.icon[aria-pressed=true] { color: #0b6374 }
+.playing .bar .icon { margin-left: auto }
+.app:not(.playing) .tv-link { margin-left: auto }
+.app main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  align-content: center;
+  flex: 1;
+}
+.warning {
+  padding: .75rem;
+  border-radius: .8rem;
+  color: #8b3c1b;
+  background: #fff3dc;
+  align-self: center;
+  margin-top: 1rem;
+}
+.landing {
+  width: min(100%, 62rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: 1rem clamp(3rem, 4vw + 2vh, 6rem);
+}
+.brand {
+  font-size: clamp(3.45rem, 2.3rem + 3.9vw, 5.8rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  line-height: 1.1;
+  max-width: 100%;
+  filter: drop-shadow(0 .055em 0 #4078a632) drop-shadow(0 .08em .08em #4078a620);
+}
+.brand img {
+  width: 1.29em;
+  height: auto;
+  transform: rotate(-11deg) translateY(.02em);
+  margin-right: .075em;
+}
+.brand h1 {
+  font: 680 1em/1.15 var(--round);
+  letter-spacing: -.036em;
+  color: #294578;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .115em #fff;
+  white-space: nowrap;
+  padding-right: .05em;
+  text-shadow: 0 .04em #fff;
+}
+.brand h1 span { display: inline-block; transform: rotate(-2.2deg) }
+.brand h1 span + span { margin-left: .06em; color: #e95b3b; transform: rotate(1.8deg) }
+.twinkles {
+  position: absolute;
+  width: .72em;
+  right: -.72em;
+  top: -.06em;
+  fill: #ffca34;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.invitation {
+  font: 520 clamp(1.35rem, 1rem + .9vw, 1.85rem)/1.18 var(--round);
+  color: #375379;
+  margin: .55rem auto clamp(1.6rem, 3.8vh, 2.6rem);
+  display: flex;
+  align-items: center;
+  gap: .65em;
+}
+.invitation::before, .invitation::after {
+  content: "";
+  width: 1em;
+  height: .16em;
+  border-radius: .4em;
+  background: #72b7d3;
+  transform: rotate(6deg);
+}
+.invitation::after { transform: rotate(-6deg) }
+.menu {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: clamp(1.45rem, 3.4vh, 2.15rem) clamp(1.1rem, 2.2vw, 1.85rem);
+  list-style: none;
+  padding: 0;
+}
+.menu li { display: flex; container: tile / inline-size }
+.game-tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30% 1fr auto;
+  gap: 3.8%;
+  align-items: center;
+  justify-items: start;
+  text-align: left;
+  width: 100%;
+  min-height: 10rem;
+  padding: 3.4% 4.4% 3.4% 3.4%;
+  border-radius: 2.15rem;
+  border: 5px solid #fff;
+  background: linear-gradient(115deg, var(--pale), var(--soft) 85%);
+  box-shadow: 0 .41rem 0 var(--bottom), 0 .55rem 0 #30658b13, 0 .85rem 1.6rem #1d45681a;
+  color: var(--deep);
+}
+.game-tile img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 .26rem .15rem #5d412516);
+}
+.tile-copy { display: grid; gap: .5rem; line-height: 1.23 }
+.tile-copy strong {
+  font: 610 clamp(1.45rem, .8rem + 4.27cqw, 2.2rem)/1.05 var(--round);
+  letter-spacing: -.018em;
+  text-wrap: balance;
+}
+[data-game="make"] .tile-copy strong { font-size: clamp(1.28rem, .54rem + 3.7cqw, 1.8rem) }
+.tile-copy > span { color: #3f5064; font-size: clamp(.94rem, .62rem + 1.7cqw, 1.16rem); font-weight: 770 }
+.go {
+  display: grid;
+  place-items: center;
+  width: 2.65rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--accent);
+  background: #ffffffec;
+  box-shadow: 0 2px 3px #5335400b;
+}
+.go svg { height: 57%; width: auto; stroke-width: 3.2 }
+.how {
+  margin-top: clamp(1.8rem, 4.7vh, 3.1rem);
+  font-weight: 840;
+  padding: .6rem 1.2rem;
+  font-size: 1rem;
+}
+@container tile (max-width: 27rem) {
+  .game-tile { gap: 3.4%; border-radius: 1.75rem; padding-inline: 2.5% 3.5% }
+  .go { width: 2.25rem }
+}
+@container tile (max-width: 22rem) {
+  .game-tile { grid-template-columns: 27% minmax(0,1fr) auto; gap: 3% }
+  .go { width: 1.85rem }
+  .tile-copy { gap: .28rem }
+  .tile-copy > span { font-size: .9rem }
+}
+@media (orientation: portrait) {
+  .app::before { background-size: cover }
+}
+@media (max-width: 46rem) {
+  .app::before { background-size: auto 100% }
+  .app { padding-block: max(1rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-bottom)) }
+  .landing { width: min(100%, 29rem); margin-block: 1.25rem 2.7rem }
+  .brand { font-size: clamp(2rem, .6rem + 8.3vw, 3.4rem); margin-right: .35em }
+  .twinkles { width: .62em; right: -.59em }
+  .invitation { font-size: 1.24rem; margin-block: .6rem 1.2rem }
+  .menu { grid-template-columns: 1fr; gap: 1.05rem }
+  .game-tile {
+    min-height: 6rem;
+    grid-template-columns: 26% minmax(0,1fr) auto;
+    padding: 1.5% 3.6% 1.5% 2.2%;
+    border: 4px solid white;
+    gap: 3.7%;
+    border-radius: 1.5rem;
+    box-shadow: 0 .28rem 0 var(--bottom), 0 .43rem 0 #30658b0b, 0 .55rem 1.2rem #1d456813;
+  }
+  .tile-copy { gap: .32rem }
+  .tile-copy strong { font-size: 1.6rem }
+  [data-game="make"] .tile-copy strong { font-size: clamp(1.18rem, .5rem + 3.42vw, 1.48rem) }
+  .tile-copy > span { font-size: .96rem }
+  .how { margin-top: 1.45rem }
+  .bubble { min-height: 44px; padding: .62rem 1rem; font-size: 1rem }
+  .icon { width: 44px; height: 44px; padding: .5rem }
+}
+@media (max-width: 46rem) and (max-height: 750px) {
+  .landing { margin-block: 1rem }
+  .invitation { margin-block: .35rem .9rem }
+  .game-tile { min-height: 5rem; padding-block: 1%; grid-template-columns: 23% minmax(0,1fr) auto }
+  .menu { gap: .86rem }
+  .game-tile img { max-height: 4.5rem }
+  .how { margin-top: 1.05rem }
+}
+@media (max-width: 46rem) and (max-height: 600px) and (orientation: portrait) {
+  .app:not(.playing) { padding-block: max(.55rem,env(safe-area-inset-top)) max(.55rem,env(safe-area-inset-bottom)) }
+  .landing { margin-block: .6rem .3rem }
+  .menu { gap: .69rem }
+  .game-tile { min-height: 4.62rem }
+  .how { margin-top: .9rem }
+}
+@media (min-width: 46.01rem) and (max-height: 820px) {
+  .landing { margin-block: .5rem 2.5rem; max-width: 58rem }
+  .brand { font-size: clamp(3.4rem, 1rem + 8vh, 5rem) }
+  .game-tile { min-height: 8.1rem; padding-block: 2.2% }
+  .game-tile img { max-height: min(16vh, 8rem) }
+  .invitation { margin-block: .5rem 1.4rem }
+  .how { margin-top: 1.85rem }
+}
+@media (max-width: 360px) {
+  .app { --gutter: .7rem }
+  .game-tile { gap: 3% }
+  .go { width: 1.65rem }
+  .tile-copy > span { font-size: .88rem }
+  .bubble { gap: .35rem; padding-inline: .7rem; font-size: .94rem }
+  .bar { gap: .45rem }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button, a { transition: transform .16s ease, background-color .16s, box-shadow .16s }
+  .game-tile img { transition: transform .2s ease }
+  .cell span { animation: place .17s ease-out }
+  @keyframes place { from { opacity: .55; scale: .78 } }
+}
+@media (hover: hover) {
+  .game-tile:hover { transform: translateY(-3px) }
+  .game-tile:hover img { transform: rotate(-3deg) scale(1.04) }
+  .bubble:hover, .how:hover, .level-link:hover { background: white; box-shadow: 0 4px 0 #3673a54a, 0 6px 18px #4674aa33 }
+}
+/* Narrow in units of the user's chosen type size, including text-only zoom. */
+@container game (max-width: 18rem) {
+  .bar { justify-content: space-between; gap: .4rem }
+  .bar .bubble { flex-shrink: 0; max-width: 100%; padding: .43rem .62rem; font-size: .93rem }
+  .bar .icon { width: max(44px, 2.2rem); height: max(44px, 2.2rem); padding: 0 }
+  .bar .tv-link { margin-inline: auto }
+  .landing { width: 100%; margin-block: 1rem }
+  .brand { font-size: 1.5rem; margin: 0; gap: .1em }
+  .brand img { width: 1.1em }
+  .brand h1 { white-space: normal; text-align: center; min-width: 0 }
+  .brand .twinkles, .invitation::before, .invitation::after { display: none }
+  .invitation { text-align: center; font-size: 1.1rem }
+  .menu { grid-template-columns: 1fr; gap: 1rem }
+  .game-tile {
+    grid-template-columns: minmax(0,1fr);
+    justify-items: center;
+    gap: .3rem;
+    padding: .6rem .28rem;
+    text-align: center;
+  }
+  .game-tile img { width: 3rem; max-height: none }
+  .game-tile .go { display: none }
+  .tile-copy { width: 100% }
+  .tile-copy strong, [data-game="make"] .tile-copy strong { font-size: 1.2rem }
+}

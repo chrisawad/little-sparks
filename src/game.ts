@@ -1,0 +1,227 @@
+import { byWord, levels, type Activity } from './deck.ts'
+import { count, filled, has, integer, object, validAdded, type Snapshot, type View } from './display.ts'
+
+export type NameTurn = {
+  mode: 'name', prompt: 'ask' | 'choice' | 'model', revealed: boolean
+}
+export type ReadTurn = {
+  mode: 'read', sound: number, together: boolean, revealed: boolean
+}
+type Board = { dots: number, undo: number[], checked: boolean }
+export type MakeTurn = Board & {
+  mode: 'make', hint: boolean, example: number | null
+}
+export type AddTurn = Board & {
+  mode: 'add', phase: 'predict' | 'spoken' | 'tried' | 'build' | 'answer', guess: string
+}
+export type Turn = NameTurn | ReadTurn | MakeTurn | AddTurn
+export type Run = {
+  turn: Turn, level: number, deck: string[], index: number, revisit: string[], done: boolean
+}
+export type Game = {
+  roundId: number, revision: number, previous: string, run: Run | null
+}
+export const initial: Game = { roundId: 0, revision: 0, previous: '', run: null }
+export const current = (run: Run) => run.deck[run.index]
+export const operands = (item: string) => item.split('+').map(Number)
+
+function fresh(mode: Activity): Turn {
+  switch (mode) {
+    case 'name': return { mode, prompt: 'ask', revealed: false }
+    case 'read': return { mode, sound: -1, together: false, revealed: false }
+    case 'make': return { mode, dots: 0, undo: [], checked: false, hint: false, example: null }
+    case 'add': return { mode, dots: 0, undo: [], checked: false, phase: 'predict', guess: '' }
+  }
+}
+
+function deal(items: string[], previous: string, size: number, first?: string) {
+  const pool = items.slice()
+  for (let i = pool.length - 1; i > 0; --i) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[pool[i], pool[j]] = [pool[j], pool[i]]
+  }
+  const lead = first && items.includes(first) ? first : pool.find(item => item !== previous) ?? pool[0]
+  return [lead, ...pool.filter(item => item !== lead)].slice(0, size)
+}
+
+function open(game: Game, run: Run | null): Game {
+  return {
+    roundId: game.roundId + 1, revision: 0, run,
+    previous: run && !run.done ? current(run) : game.previous,
+  }
+}
+export const home = (game: Game) => open(game, null)
+
+export function start(game: Game, mode: Activity, level: number, first?: string, size = 3) {
+  const items = levels[mode][level].items
+  // Use a worked example to open a new math level, then vary subsequent cards.
+  const lead = mode === 'add' ? items[0] : mode === 'make' && level === 2 ? '6' : undefined
+  const deck = deal(items, game.previous, size, first ?? (game.previous === lead || size === 1 ? undefined : lead))
+  return open(game, { turn: fresh(mode), level, deck, index: 0, revisit: [], done: false })
+}
+
+export function review(game: Game): Game {
+  const run = game.run
+  if (!run?.done || !run.revisit.length) return game
+  return open(game, { ...run, turn: fresh(run.turn.mode), deck: run.revisit, revisit: [], index: 0, done: false })
+}
+
+export function advance(game: Game, action: 'next' | 'repeat' | 'finish' = 'next') {
+  const run = game.run
+  if (!run || run.done) return game
+  const index = run.index + (action === 'next' ? 1 : 0)
+  if (action === 'finish' || index >= run.deck.length) return open(game, { ...run, done: true })
+  return open(game, { ...run, index, turn: fresh(run.turn.mode) })
+}
+
+export function markLater(game: Game) {
+  const run = game.run
+  if (!run || run.done) return game
+  const item = current(run)
+  const revisit = run.revisit.includes(item) ? run.revisit.filter(v => v !== item) : [...run.revisit, item]
+  return { ...game, run: { ...run, revisit } }
+}
+
+export function play(game: Game, turn: Turn): Game {
+  const run = game.run
+  if (!run || run.done || turn.mode !== run.turn.mode || turn === run.turn) return game
+  return { ...game, revision: game.revision + 1, run: { ...run, turn } }
+}
+
+export function changeDots<T extends MakeTurn | AddTurn>(turn: T, dots: number): T {
+  if (dots === turn.dots) return turn
+  return { ...turn, dots, undo: [...turn.undo.slice(-99), turn.dots], checked: false }
+}
+export function undo<T extends MakeTurn | AddTurn>(turn: T): T {
+  if (!turn.undo.length) return turn
+  return { ...turn, dots: turn.undo[turn.undo.length - 1], undo: turn.undo.slice(0, -1), checked: false }
+}
+
+export function toggle(turn: MakeTurn, index: number) {
+  if (!integer(index, 0, 9) || turn.example !== null) return turn
+  return changeDots(turn, turn.dots ^ (1 << index))
+}
+
+export function alternative(mask: number) {
+  const size = count(mask)
+  // Alternate a full top row with a balanced pair of rows. Keep the child's
+  // own mask and history intact so the comparison can be reversed.
+  if (size === 0 || size === 10) return null
+  if (mask !== filled(size)) return filled(size)
+  if (size === 1) return 1 << 5
+  if (size === 9) return 1023 ^ (1 << 4)
+  return filled(Math.ceil(size / 2)) | (filled(Math.floor(size / 2)) << 5)
+}
+
+export function canAddAt(turn: AddTurn, start: number, plus: number, index: number) {
+  if (turn.phase !== 'build' || !integer(index, start, start + plus > 10 ? 19 : 9)) return false
+  return validAdded(start, plus, turn.dots ^ (1 << index))
+}
+
+export function buildAt(turn: AddTurn, start: number, plus: number, index: number) {
+  return canAddAt(turn, start, plus, index) ? changeDots(turn, turn.dots ^ (1 << index)) : turn
+}
+function nextSpace(start: number, mask: number) {
+  let index = start
+  while (index < 20 && has(mask, index)) ++index
+  return index
+}
+export function countOn(turn: AddTurn, start: number, plus: number) {
+  return buildAt(turn, start, plus, nextSpace(start, turn.dots))
+}
+
+export function predict(turn: AddTurn, digit: string): AddTurn {
+  if (turn.phase !== 'predict') return turn
+  let guess = turn.guess
+  if (digit === 'erase') guess = guess.slice(0, -1)
+  else if (/^[0-9]$/.test(digit)) {
+    guess = turn.checked || guess.length === 2 || guess === '0' ? digit : guess + digit
+  } else return turn
+  return { ...turn, guess, checked: false }
+}
+export function checkGuess(turn: AddTurn, start: number, plus: number): AddTurn {
+  if (turn.phase !== 'predict' || !turn.guess) return turn
+  return { ...turn, checked: true, phase: Number(turn.guess) === start + plus ? 'tried' : 'predict' }
+}
+export function answer(turn: AddTurn, start: number, plus: number): AddTurn {
+  if (turn.phase === 'predict' && !turn.checked) return turn
+  let dots = turn.dots
+  while (count(dots) < plus) dots |= 1 << nextSpace(start, dots)
+  return { ...turn, dots, checked: false, phase: 'answer' }
+}
+
+export function publicView(game: Game): View {
+  const run = game.run
+  if (!run) return { kind: 'welcome' }
+  if (run.done) return { kind: 'finish' }
+  const item = current(run)
+  const turn = run.turn
+  switch (turn.mode) {
+    case 'name':
+    case 'read': {
+      const card = byWord.get(item)!
+      if (turn.revealed) return { kind: 'pair', image: card.image, word: card.word }
+      if (turn.mode === 'name') return { kind: 'picture', image: card.image }
+      if (turn.sound < 0) return { kind: 'word', word: card.word }
+      const groups = card.reading!.sounds
+      const from = groups.slice(0, turn.sound).join('').length
+      return { kind: 'word', word: card.word, highlight: [from, from + groups[turn.sound].length] }
+    }
+    case 'make':
+      return { kind: 'make', target: Number(item), dots: turn.example ?? turn.dots, checked: turn.checked }
+    case 'add': {
+      const [start, plus] = operands(item)
+      const sum = { kind: 'sum' as const, start, plus, added: turn.dots }
+      if (turn.phase === 'answer') return { ...sum, building: true, total: start + plus }
+      return { ...sum, building: turn.phase === 'build' }
+    }
+  }
+}
+
+export function snapshot(game: Game): Snapshot {
+  return { type: 'view', version: 1, roundId: game.roundId, revision: game.revision, view: publicView(game) }
+}
+
+// Only restore internally consistent saves. A damaged tab must still open a game.
+function validTurn(turn: Record<string, unknown>, item: string) {
+  switch (turn.mode) {
+    case 'name':
+      return typeof turn.revealed === 'boolean' && ['ask','choice','model'].some(v => v === turn.prompt)
+    case 'read':
+      return typeof turn.revealed === 'boolean' && typeof turn.together === 'boolean' &&
+        integer(turn.sound, -1, byWord.get(item)!.reading!.sounds.length - 1)
+    case 'make':
+    case 'add': {
+      if (typeof turn.checked !== 'boolean' || !Array.isArray(turn.undo) || turn.undo.length > 100 ||
+        !integer(turn.dots, 0, filled(20))) return false
+      if (turn.mode === 'make') {
+        return typeof turn.hint === 'boolean' && turn.dots <= 1023 && turn.undo.every(v => integer(v, 0, 1023)) &&
+          (turn.example === null || (turn.checked && count(turn.dots) === Number(item) && turn.example === alternative(turn.dots)))
+      }
+      const [a,b] = operands(item)
+      if (typeof turn.guess !== 'string' || !/^\d{0,2}$/.test(turn.guess) ||
+        !validAdded(a, b, turn.dots) || !turn.undo.every(v => integer(v, 0) && validAdded(a, b, v))) return false
+      if (turn.phase === 'answer') return count(turn.dots) === b
+      if (turn.phase === 'build') return true
+      return !turn.dots && !turn.undo.length && (turn.phase === 'predict' || turn.phase === 'spoken' ||
+        (turn.phase === 'tried' && Number(turn.guess) === a + b))
+    }
+    default: return false
+  }
+}
+export function validSave(value: unknown): value is Game {
+  if (!object(value) || !integer(value.roundId, 0) || !integer(value.revision, 0) ||
+    typeof value.previous !== 'string' || value.previous.length > 10) return false
+  const r = value.run
+  if (r === null) return true
+  if (!object(r) || !object(r.turn) || typeof r.done !== 'boolean' ||
+    !['name','read','make','add'].some(m => m === (r.turn as Turn).mode)) return false
+  const options = levels[r.turn.mode as Activity]
+  if (!integer(r.level, 0, options.length - 1)) return false
+  const items = options[r.level].items
+  return Array.isArray(r.deck) && integer(r.deck.length, 1, 3) && integer(r.index, 0, r.deck.length - 1) &&
+    r.deck.every(key => items.includes(key)) && new Set(r.deck).size === r.deck.length &&
+    Array.isArray(r.revisit) && r.revisit.length <= r.deck.length &&
+    r.revisit.every(key => (r.deck as string[]).includes(key)) && new Set(r.revisit).size === r.revisit.length &&
+    validTurn(r.turn, r.deck[r.index])
+}

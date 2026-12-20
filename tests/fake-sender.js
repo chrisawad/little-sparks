@@ -1,0 +1,64 @@
+// In-memory SDK boundary only. The production sender still performs its
+// normal pairing, probing, session recovery, serialization and queueing.
+(() => {
+  const channel = new BroadcastChannel('test-cast')
+  const listeners = new Set()
+  const changes = new Set()
+  const saved = sessionStorage.getItem('test.session')
+  const fake = window.fake = {
+    picker: 'success', sent: [], gestures: [], lookups: [], endings: [],
+    options: null, id: saved, failNext: false, pending: null,
+    wake() { document.dispatchEvent(new Event('visibilitychange')) },
+    rediscover(id) {
+      fake.id = id
+      changes.forEach(listener => listener({sessionState:'SESSION_RESUMED'}))
+    },
+    lose() {
+      fake.id = null
+      changes.forEach(listener => listener({sessionState:'SESSION_ENDED'}))
+    },
+  }
+  const send = (namespace,data) => channel.postMessage({senderId:'phone',namespace,data})
+  const session = {
+    getSessionId: () => fake.id,
+    addMessageListener: (_,callback) => listeners.add(callback),
+    removeMessageListener: (_,callback) => listeners.delete(callback),
+    async sendMessage(namespace, data) {
+      fake.sent.push({namespace,data})
+      if (fake.failNext) { fake.failNext = false; throw new Error('dropped') }
+      send(namespace,data)
+    },
+  }
+  channel.onmessage = ({data: msg}) => {
+    if (msg.to === 'phone') listeners.forEach(fn => fn(msg.namespace, JSON.stringify(msg.data)))
+  }
+  const context = {
+    setOptions(options) { fake.options = options },
+    getCurrentSession() { return fake.id ? session : null },
+    addEventListener(_,callback) { changes.add(callback) },
+    async requestSession() {
+      fake.gestures.push(navigator.userActivation.isActive)
+      if (fake.picker === 'wait') await new Promise(resolve => { fake.pending = resolve })
+      else if (fake.picker !== 'success') throw { code: fake.picker }
+      fake.id = 'session-one'
+      sessionStorage.setItem('test.session', fake.id)
+    },
+    endCurrentSession(stop) {
+      fake.endings.push(stop)
+      channel.postMessage({disconnect:'phone'})
+      fake.id = null
+      sessionStorage.removeItem('test.session')
+    },
+  }
+  window.chrome ??= {}
+  window.chrome.cast = {
+    media: {},
+    requestSessionById(id) { fake.lookups.push(id) },
+    AutoJoinPolicy: { TAB_AND_ORIGIN_SCOPED:'tab', PAGE_SCOPED:'page' },
+  }
+  window.cast = { framework: {
+    CastContext: { getInstance: () => context },
+    CastContextEventType: { SESSION_STATE_CHANGED: 'change' },
+  }}
+  window.__onGCastApiAvailable(true)
+})()

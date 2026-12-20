@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <radialGradient id="honey" cx=".4" cy=".27" r=".78">
+      <stop stop-color="#fff680"/><stop offset=".7" stop-color="#ffcd35"/><stop offset="1" stop-color="#ff932e"/>
+    </radialGradient>
+    <path id="shape" d="M49 15Q59 -3 70 15L81 35L104 39Q123 41 109 57L94 74L97 96Q99 116 81 108L60 98L38 108Q20 115 23 95L26 74L10 56Q-2 40 17 38L39 35Z"/>
+  </defs>
+  <use href="#shape" stroke="white" stroke-width="10" stroke-linejoin="round"/>
+  <use href="#shape" fill="url(#honey)" stroke="#f39529" stroke-width="3"/>
+  <path d="M17 46L39 43Q44 43 47 36L56 18" stroke="#fff9c2" stroke-linecap="round" stroke-width="5"/>
+  <g fill="#353451">
+    <ellipse cx="42" cy="59" rx="4.8" ry="7.4"/><ellipse cx="78" cy="59" rx="4.8" ry="7.4"/>
+    <path d="M50 68Q60 71 70 68C69 82 51 82 50 68" stroke="#353451" stroke-width="3.5" stroke-linejoin="round"/>
+  </g>
+  <path d="M54 74Q60 71 66 74Q60 80 54 74" fill="#ff867c"/>
+  <g fill="#fff"><circle cx="43" cy="56" r="1.6"/><circle cx="79" cy="56" r="1.6"/></g>
+  <g fill="#ff8c67"><ellipse cx="32" cy="70" rx="8" ry="5"/><ellipse cx="88" cy="70" rx="8" ry="5"/></g>
+</svg>

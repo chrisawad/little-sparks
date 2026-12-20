@@ -1,0 +1,41 @@
+# Family rooms
+
+[Play at home](README.md#add-a-childs-phone-or-tablet) · [Join a private room](https://chrisawad.github.io/little-sparks/play.html) · [TV setup](CAST.md)
+
+One grown-up can invite up to seven additional devices. The parent plays normally until they select a child. Each child gets a symbol instead of a profile. The parent can switch turns mid-card, take over, change games, or finish the room. No public matchmaking or account is involved.
+
+## Which code to scan
+
+| Where you see it | Who scans | What opens |
+| --- | --- | --- |
+| Computer’s TV page | Grown-up only | Controller with access to hints, answers and the TV |
+| Family room on the grown-up’s phone | Each participating child | Child screen with a six-character room code |
+| Screenshot gallery | Nobody | Examples from finished test sessions |
+
+Use the parent phone to choose which symbol has the turn. The other children follow along. If the phone lacks a built-in share menu, **Share invite** lets you copy the child link. Keep both links in the family. Anyone with the room code can request a seat. Local HTTP is intended for a trusted home network.
+
+## A child’s turn
+
+| Activity | Selected child | Grown-up |
+| --- | --- | --- |
+| Name It | See the picture, point, make a sound, ask for help or signal readiness | Offer a choice, model the word and decide when to show the name |
+| Read It | Read the same lowercase word as the TV, follow sound highlights and ask for help | Control the hints and reveal the picture |
+| Make the Number | Add and remove counters, undo or signal readiness | Check the arrangement and show another way |
+| Add It Up | Predict aloud or send a number. When invited to build, add diamonds or undo | Receive the prediction privately, begin building and reveal the total |
+
+If a child’s connection drops, the parent takes over. A returning child can reclaim their symbol by reopening the same tab. Tap the symbol to hand back control. If the parent refreshes, the game and room resume from tab storage when available. The parent selects the next child. If a device was put to sleep, give it a moment to reconnect before tapping **Try again**. Ending the room clears child screens. The parent’s card and TV connection continue. The last child explicitly leaving also ends the room.
+
+## Implementation
+
+Little Sparks pins [@chrisawad/multiplayer v1.2.0](https://github.com/chrisawad/Tic-Tac-Toe/tree/2bbcbc818d911da6bfd7590dccb96f2b6455c509/src/multiplayer) at the same revision used by Doodle Dash. Only the installed package is imported. The family namespace is `little-sparks-family`. Room metadata lives in tab storage under `little-sparks.family.v1.`. The Cast session and the private game live separately in the controller.
+
+- [The parent adapter](src/family/parent.ts) applies requests to the current game. [Rules](src/family/rules.ts) validate the sending seat, turn, card and sequence. [Allowed moves](src/family/moves.ts) depend on the current activity and stage. Old actions cannot carry over to another card or a later turn. A child cannot select another player or reveal an answer.
+- [The child page](play.html) has a separate entry bundle. It receives the display-safe card, symbols and its own permitted controls. Predictions go to the parent. Read-only children and the TV never receive the entered number. No guest handoff is allowed. The room state contains the seat list and no private game. Explicit end sends an empty display and closes connections instead of transferring the host seat.
+- On the [Wi-Fi preview](scripts/home.mjs) and loopback Vite previews, [the local connection](src/family/local.ts) uses the package’s `hostFor`, `startRoom` and response validators. [The computer](scripts/rooms.mjs) forwards ordered messages between sockets, so WebRTC support over HTTP and internet signaling are unnecessary. The Wi-Fi child URL is independent of the randomly generated TV controller URL.
+- On a hosted secure origin, [the connection module](src/family/connection.ts) loads the package’s `createGroupMultiplayer` and PeerJS when someone creates, joins or resumes a room. It uses PeerJS defaults for signaling and connectivity. No custom relay or external accounts have been configured. Internet play on a deployed origin remains unverified.
+
+## Verification
+
+Run `npm test` and `npm run test:browser`. The browser suite includes a real WebRTC data channel with loopback signaling, two child screens, and simulated Google Cast SDKs. The Wi-Fi tests use the actual local room and TV servers. Tests also check for hidden answer leaks, inactive input, lost connections, role changes, finished rooms, invalid codes, narrow layouts and keyboard access.
+
+For the physical playtest, try a ten-frame on a phone and a tablet. Place three dots, switch to the other symbol, and put three more in the bottom row. Check six on the parent phone. Pick **Cross 10**, predict aloud and switch devices again after filling the first frame. Confirm that neither the answer nor the parent’s prompt appears early.

@@ -1,0 +1,107 @@
+name: Publish Little Sparks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: little-sparks-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      hashes: ${{ steps.verify.outputs.hashes }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Check cards, counters and turns
+        run: npm test
+      - name: Build the game, child screen, TV and receiver
+        env:
+          VITE_CAST_APP_ID: ${{ vars.CAST_APP_ID }}
+        run: npm run build
+      - name: Install test browser
+        run: npx playwright install --with-deps chromium --only-shell
+      - name: Check play, private rooms and simulated Cast
+        run: npm run test:browser
+      - name: Record the release files
+        id: verify
+        working-directory: dist
+        run: |
+          for file in index.html tv.html play.html receiver.html receiver.js manifest.webmanifest sw.js; do
+            test -s "$file"
+          done
+          {
+            echo 'hashes<<END_FILES'
+            find . -type f -exec sha256sum {} +
+            echo 'END_FILES'
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish tested game
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+        id: deployment
+      - name: Verify released files
+        env:
+          SITE_URL: ${{ steps.deployment.outputs.page_url }}
+          HASHES: ${{ needs.build.outputs.hashes }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import concurrent.futures, hashlib, os, time, urllib.request
+          base = os.environ['SITE_URL'].rstrip('/') + '/'
+          files = {}
+          for line in os.environ['HASHES'].splitlines():
+              digest, path = line.split(maxsplit=1)
+              files[path.removeprefix('./')] = digest
+          files[''] = files['index.html']
+          def matches(path):
+              try:
+                  with urllib.request.urlopen(base + path,timeout=12) as result:
+                      return hashlib.sha256(result.read()).hexdigest() == files[path]
+              except OSError:
+                  return False
+          pending = list(files)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+              for attempt in range(12):
+                  pending = [name for name, good in zip(pending, pool.map(matches,pending)) if not good]
+                  if not pending:
+                      print(f'Confirmed {len(files)} URLs at {base}')
+                      break
+                  print('Waiting for Pages:', pending, flush=True)
+                  time.sleep(10)
+              else:
+                  raise SystemExit('Files do not match this release: ' + repr(pending))
+          PY
