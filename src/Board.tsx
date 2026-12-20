@@ -20,22 +20,24 @@ export function BoardAction({ kind, label, onClick }: { kind: Action, label: str
   </button>
 }
 
-export function ReadingBoard({ view, onSound, children }: {
-  view: View, onSound: SoundTap, children?: ReactNode
+export function ReadingBoard({ view, onSound, soundLine, children }: {
+  view: View, onSound: SoundTap, soundLine?: ReactNode, children?: ReactNode
 }) {
   const reading = view.kind === 'word'
   return <div className={reading ? 'read-board reading-card' : 'read-board'}>
-    {reading ? <WordCard view={view} onSound={onSound} /> : <LiveCard view={view} />}
+    {reading ? <WordCard view={view} onSound={onSound}>{soundLine}</WordCard> : <LiveCard view={view} />}
     {children}
   </div>
 }
 
-function WordCard({ view: { word, highlight }, onSound }: {
-  view: Extract<View, { kind: 'word' }>, onSound: SoundTap
+function WordCard({ view: { word, highlight }, onSound, children }: {
+  view: Extract<View, { kind: 'word' }>, onSound: SoundTap, children?: ReactNode
 }) {
+  const blending = highlight?.[0] === 0 && highlight[1] === word.length
   return <>
-    <button className="sound-step tap-cue" onClick={() => onSound()}>
-      <Pointer aria-hidden="true" /><span>Tap to highlight sounds</span>
+    <button className="sound-step tap-cue" onClick={() => onSound()}
+      aria-label={blending ? 'Say it all together. Tap to repeat sounds' : undefined}>
+      <Pointer aria-hidden="true" /><span>{blending ? 'Say it all together' : 'Tap to highlight sounds'}</span>
     </button>
     <div className="live-card" role="group" aria-label={'Read ' + word}>
       <div className="screen word"><div className="print">
@@ -45,7 +47,7 @@ function WordCard({ view: { word, highlight }, onSound }: {
             aria-label={letter + ', letter ' + (index + 1)} aria-pressed={active}
             onClick={() => onSound(index)}>{letter}</button>
         })}
-      </div></div>
+      </div>{children}</div>
     </div>
   </>
 }
@@ -58,23 +60,23 @@ export function LiveCard({ view }: { view: View }) {
 }
 
 // A partial number stays on the device entering it.
-export function NumberKeys({value,open,onDigit,children}:{
-  value:string, open:boolean, onDigit:(digit:string)=>void, children:ReactNode
+export function NumberKeys({value,open,onDigit,children,disabled = false}:{
+  value:string, open?:boolean, onDigit:(digit:string)=>void, children:ReactNode, disabled?:boolean
 }) {
   const keys = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     if (open) keys.current?.scrollIntoView({block:'nearest'})
   }, [open])
-  if (!open) return <div className="number-choice">
+  if (open === false) return <div className="number-choice">
     {!value && <span className="tap-cue"><Pointer aria-hidden="true" /> Tap ? to enter a number</span>}
     {children}
   </div>
   return <>
     <div className="keypad" id="number-pad" role="group" aria-label="Enter a number" ref={keys}>
-      {[1,2,3,4,5,6,7,8,9,0].map(d=><button key={d} onClick={()=>onDigit(String(d))}>{d}</button>)}
+      {[1,2,3,4,5,6,7,8,9,0].map(d=><button key={d} disabled={disabled} onClick={()=>onDigit(String(d))}>{d}</button>)}
     </div>
     <div className="entry">
-      <button aria-label="Erase digit" className="secondary" disabled={!value} onClick={()=>onDigit('erase')}>
+      <button aria-label="Erase digit" className="secondary" disabled={disabled || !value} onClick={()=>onDigit('erase')}>
         <Delete aria-hidden="true" />
       </button>
       {children}
@@ -86,7 +88,7 @@ export function NumberKeys({value,open,onDigit,children}:{
 // A background tap must never also count as a cell or toolbar action.
 export function tapAroundFrame(event: MouseEvent<HTMLDivElement>) {
   if (!(event.target instanceof Element) || event.target.closest(
-    'button, a, input, label, summary, dialog, header, footer, .room-status, .update-notice'
+    'button, a, input, label, summary, dialog, header, footer, .room-status, .update-notice, .warning'
   )) return
   event.currentTarget.querySelector<HTMLButtonElement>('.make-board .board-action:is(.check, .compare)')?.click()
 }
@@ -106,20 +108,20 @@ export function MakeBoard({ target, dots, checked, onToggle, onAction, children,
       <div className="goal">{target}</div>
       {active && <BoardAction kind={correct ? 'compare' : 'check'}
         label={(correct ? 'Show another way to make ' : 'Check ') + target} onClick={onAction} />}
-      {children}
     </div>
     <HandFrame blue={dots} onToggle={correct ? undefined : onToggle} />
     {kids && checked ?
       <p className="kid-feedback" role="status">{feedback}</p> :
       active && <span className="tap-cue" aria-hidden="true"><Pointer />{cue}</span>}
+    {children}
   </div>
 }
 
 // Both interactive devices draw the same problem. A negative change marks
 // blue dots as taken away. A positive change fills empty spaces with diamonds.
-export function CalculationBoard({start, change, markers, total, guess, toggle, pad, children, hint}: {
+export function CalculationBoard({start, change, markers, total, guess, toggle, pad, children}: {
   start: number, change: number, markers: number, total?: number, guess: string, toggle?: (index: number) => void
-  pad?: NumberPad, children?: ReactNode, hint?: string
+  pad?: NumberPad, children?: ReactNode
 }) {
   const double = Math.max(start, start + change) > 10
   const text = equation(start, change, total)
@@ -139,16 +141,17 @@ export function CalculationBoard({start, change, markers, total, guess, toggle, 
   return <div className={'math addition' + (double ? ' double' : '')}>
     <div className="math-head">
       <div className={'expression' + (text.length > 13 ? ' split' : '')}>
-        {pad ? <>{problem(start,change)} = <button ref={entry} className="guess"
-          aria-label={guess ? 'Your answer, ' + guess : 'Enter answer'} aria-expanded={pad.open}
-          aria-controls={pad.open ? 'number-pad' : undefined} title={pad.open ? 'Hide number pad' : 'Enter answer'}
-          onClick={pad.toggle}>{guess || '?'}</button></> : text}
+        {toggle ? <>{problem(start,change)} = {pad ?
+          <button ref={entry} className="guess" aria-label={guess ? 'Your answer, ' + guess : 'Enter answer'}
+            aria-expanded={pad.open} aria-controls={pad.open ? 'number-pad' : undefined}
+            title={pad.open ? 'Hide number pad' : 'Enter answer'} onClick={pad.toggle}>{guess || '?'}</button> :
+          <output className="guess" aria-label="Your answer">{guess || '?'}</output>}</> : text}
       </div>
-      {children}
+      {total === undefined && children}
     </div>
     {frame(0)}
     {double && frame(10)}
-    {hint && <p className="kid-feedback" role="status">{hint}</p>}
+    {total !== undefined && children}
   </div>
 }
 

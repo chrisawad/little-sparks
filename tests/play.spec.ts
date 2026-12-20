@@ -24,7 +24,8 @@ test('The picture menus let a child choose a game, a set, and a card without giv
       )).toBe(true)
     }
     if (mode === 'read') {
-      await expect(page.locator('dialog img')).toHaveCount(0)
+      await expect(page.locator('dialog img:not(.wordmark img)')).toHaveCount(0)
+      await expect(page.locator('dialog .wordmark img')).toHaveAttribute('src','./spark.svg')
       await expect(page.locator('.pick-card button')).toHaveCount(40)
       await expect(page.locator('.vowels button')).toHaveText(['a','e','i','o','u'])
     }
@@ -179,7 +180,8 @@ test('Read It withholds every picture through sound hints, then keeps the word o
     await expect(tv.locator('mark')).toHaveText('sh')
   }
   await nextSound(page)
-  await expect(tv.locator('mark')).toHaveCount(0)
+  await expect(tv.locator('mark')).toHaveText('fish')
+  await expect(page.locator('.letter.sound')).toHaveText(['f','i','s','h'])
   await expect(page.locator('.prompt h2')).toHaveText('Now say the whole word.')
   await expect(tv.locator('main img')).toHaveCount(0)
   expect(pictures).toEqual([])
@@ -454,7 +456,7 @@ test('Keyboard interaction, reduced motion, and accessible labels', async ({ pag
   await expect(page.locator('.letter.sound')).toHaveText(['s','h'])
   await button(page,'Tap to highlight sounds').focus()
   await page.keyboard.press('Enter')
-  await expect(page.locator('.letter.sound')).toHaveCount(0)
+  await expect(page.locator('.letter.sound')).toHaveText(['f','i','s','h'])
   await page.keyboard.press('Enter')
   await expect(page.locator('.letter.sound')).toHaveText('f')
   await audit()

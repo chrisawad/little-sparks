@@ -1,18 +1,18 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import {
-  ArrowRight, BookOpen, Cast, Check, ChevronDown, ChevronRight, CircleHelp, Download, ExternalLink, Hand,
-  LayoutGrid, RefreshCw, RotateCcw, Smile, Smartphone, Sparkles, Tv, Volume2, VolumeX,
+  ArrowRight, Baby, BookOpen, Cast, Check, ChevronDown, ChevronRight, CircleHelp, Download, ExternalLink, Hand,
+  LayoutGrid, RefreshCw, RotateCcw, Smile, Smartphone, Sparkles, Tv, UserRound, Volume2, VolumeX,
 } from 'lucide-react'
 import { activities, byWord, levels, operations, type Activity, type Operation } from './deck.ts'
-import { advance, current, operands, cardNumber, review, start, type Game, type Run } from './game.ts'
+import { current, operands, cardNumber, review, start, type Game, type Run } from './game.ts'
 import {
-  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resetCast, saveForUpdate, setVolume, stopCast, subscribe, toggleSound, update,
+  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resendBoard, resetCast, saveForUpdate, setVolume, stopCast, subscribe, toggleSound,
 } from './controller.ts'
 import { applyUpdate, deferUpdate, installApp, usePwa } from './pwa.ts'
 import { problem } from './display.ts'
 import { TurnPanel } from './TurnPanel.tsx'
 import { tapAroundFrame } from './Board.tsx'
-import { SettingsButton, SettingsSheet, Sheet } from './Settings.tsx'
+import { SettingsButton, SettingsSheet, Sheet, Wordmark } from './Settings.tsx'
 import { begin, dismiss, returnToGame, selectOperation, showPanel, toGames, useGamePad, usePanel, type Modal } from './navigation.ts'
 import { DisplayRoom, linkBrowser, RoomButton, RoomPanel, TurnPicker, useHasPlayers, useTVLinked } from './family/Room.tsx'
 
@@ -34,11 +34,11 @@ function Brand() {
   </div>
 }
 
-function Landing({ open }: { open: (modal: Modal) => void }) {
+function Landing({ open, kids }: { open: (modal: Modal) => void, kids: boolean }) {
   const { update: release } = usePwa()
   return <div className="landing">
     <Brand />
-    <p className="invitation">What shall we play?</p>
+    <p className="invitation" aria-live="polite">{kids ? 'Kids mode · Pick a game!' : 'What shall we play?'}</p>
     <ul className="menu" role="list">
       {games.map(mode => <li key={mode} data-game={mode}>
         <button className="game-tile" onClick={() => open(mode)} aria-haspopup="dialog">
@@ -51,14 +51,11 @@ function Landing({ open }: { open: (modal: Modal) => void }) {
         </button>
       </li>)}
     </ul>
-    <div className="landing-actions">
-      <button className="how" onClick={() => open('help')} aria-haspopup="dialog">
-        <CircleHelp aria-hidden="true" /> How to play
-      </button>
-      {release === 'later' && <button className="how" onClick={() => applyUpdate(saveForUpdate)}>
+    {release === 'later' && <div className="landing-actions">
+      <button className="how" onClick={() => applyUpdate(saveForUpdate)}>
         <RefreshCw aria-hidden="true" /> Update now
-      </button>}
-    </div>
+      </button>
+    </div>}
   </div>
 }
 
@@ -233,7 +230,7 @@ function Help({ close }: { close: () => void }) {
   return <Sheet title="How to play" close={close}>
     <div className="explain">
       <Smartphone aria-hidden="true" /><div><h2>Choose a game</h2>
-        <p>Keep playing or tap Finish for a recap. For a bigger board, turn on Kids mode in Settings. Use the gear to switch back.</p></div>
+        <p>Keep playing or tap Finish for a recap. Tap the child beside Settings for a bigger board. Tap the grown-up to switch back.</p></div>
       <Cast aria-hidden="true" /><div><h2>Play on your phone</h2>
         <p>{localTV ? 'Keep the TV tab open on the computer. Look for “TV linked” on your phone.' :
           previewMode ? 'Open TV preview to check the puzzle on a second screen.' :
@@ -250,7 +247,7 @@ function Help({ close }: { close: () => void }) {
 }
 
 function TVOptions({ watch, close }: { watch: boolean, close: () => void }) {
-  const { status, notice, link, discovery } = useSyncExternalStore(subscribe, getState)
+  const { status, notice, link, discovery, delivery } = useSyncExternalStore(subscribe, getState)
   if (localTV) return <Sheet title="Wi-Fi preview" close={close}>
     <p role="status">{link === 'linked' ? 'This phone controls the computer’s TV view. Your prompts stay here.' :
       link === 'busy' ? 'Another phone is playing. Disconnect it before choosing this phone.' :
@@ -282,7 +279,10 @@ function TVOptions({ watch, close }: { watch: boolean, close: () => void }) {
     <div className="cast-options">
       <div role="status">
         {status === 'local' && <p>Casting isn’t set up yet. You can play every game on this phone.</p>}
-        {status === 'connected' && <p>Your TV shows the puzzle. The controls and grown-up prompts stay on your phone.</p>}
+        {status === 'connected' && <p>{delivery === 'shown' ? 'Your TV has the current board. The controls stay on your phone.' :
+          delivery === 'sending' ? 'Sending the board to your TV…' :
+          delivery === 'legacy' ? 'Your TV is running an earlier version. If the board is missing, stop casting and choose your TV again.' :
+          'Your TV hasn’t confirmed the board. Send it again or stop casting and reconnect. Your card will stay here.'}</p>}
         {(status === 'idle' || status === 'loading') && <p>Getting Cast ready…</p>}
         {status === 'unsupported' && <p>Cast isn’t available here. You can still show the puzzle in a TV or tablet browser.</p>}
         {status === 'picking' && <p>Choose your TV on this phone.</p>}
@@ -299,8 +299,12 @@ function TVOptions({ watch, close }: { watch: boolean, close: () => void }) {
       </button>}
       {status === 'unsupported' && 'PresentationRequest' in window &&
         <button className="secondary" onClick={() => void loadCast()}>Try again</button>}
-      {status === 'connected' &&
-        <button className="secondary" onClick={() => { stopCast(); close() }}>Stop casting</button>}
+      {status === 'connected' && <>
+        <button className="primary" disabled={delivery==='sending'} onClick={resendBoard}>
+          <RefreshCw aria-hidden="true" /> Send board again
+        </button>
+        <button className="secondary" onClick={() => { stopCast(); close() }}>Stop casting</button>
+      </>}
       {(missing || (status === 'ready' && notice)) && <details className="cast-help">
         <summary>TV missing from the list?</summary>
         <p>Wake your TV or smart display and make sure it’s on the same Wi-Fi as this device. Speakers can’t show the game.</p>
@@ -340,7 +344,7 @@ function roundTitle(run: Run) {
 }
 
 function Round({ game, run, open, kids }: { game: Game, run: Run, open: (modal: Modal) => void, kids: boolean }) {
-  const pad = useGamePad(game)
+  const pad = useGamePad(game,kids)
   const mode = run.turn.mode
   const number = cardNumber(run)
   const unit = mode === 'name' ? 'Picture' : mode === 'read' ? 'Word' : 'Card'
@@ -365,17 +369,11 @@ function Round({ game, run, open, kids }: { game: Game, run: Run, open: (modal: 
       </div>
     </div>}
     <TurnPanel key={game.roundId} game={game} run={run} item={current(run)} pad={pad} kids={kids} />
-    {!kids && <div className="turn-links">
-      <button className="text-button" onClick={() => update(advance(game,'repeat'))}>
-        <RotateCcw aria-hidden="true" /> Repeat
-      </button>
-      <button className="text-button" onClick={() => update(advance(game,'finish'))}>Finish</button>
-    </div>}
   </div>
 }
 
 export function App() {
-  const { game, status, unsaved, link } = useSyncExternalStore(subscribe, getState)
+  const { game, status, unsaved, link, delivery } = useSyncExternalStore(subscribe, getState)
   const { showInstall, installing } = usePwa()
   const watching = useTVLinked() && status !== 'connected'
   const modal = usePanel()
@@ -384,6 +382,11 @@ export function App() {
   const [kidsMode, setKidsMode] = useState(readKidsMode)
   const hosting = useHasPlayers()
   const kids = kidsMode && !hosting && !!run && !run.done
+  const switchLabel = kidsMode ? 'Switch to grown-up mode' : 'Switch to Kids mode'
+  const tvLabel = localTV ? link === 'linked' ? 'TV linked' : link === 'busy' ? 'TV in use' : 'Wi-Fi preview' :
+    status === 'connected' ? (delivery === 'shown' ? 'Connected' : delivery === 'sending' ? 'Linking TV' :
+      delivery === 'legacy' ? 'Cast active' : 'Retry TV') :
+      watching ? 'TV linked' : previewMode ? 'TV preview' : 'Cast'
   function changeKidsMode(on: boolean) {
     setKidsMode(on)
     try { localStorage.setItem(kidsKey, on ? 'on' : 'off') } catch { /* Keep this game's preference in memory. */ }
@@ -415,30 +418,50 @@ export function App() {
       document.getElementById('heading')?.focus()
     }}>Skip to game</a>
     <header className="bar">
-      {run && <button className="bubble" onClick={toGames}>
-        <LayoutGrid aria-hidden="true" /> Games
+      {run && <button className="bubble games-button" onClick={toGames} title="Games" aria-label="Games">
+        <LayoutGrid aria-hidden="true" /> <span>Games</span>
       </button>}
-      {!run && showInstall && <button className="bubble install" disabled={installing}
+      {!run && showInstall && <button className="bubble install" disabled={installing} title="Install" aria-label="Install"
         onClick={() => void installApp(() => showPanel('install'))}>
-        <Download aria-hidden="true" /> Install
+        <Download aria-hidden="true" /> <span>Install</span>
       </button>}
-      {kids ? <h1 tabIndex={-1} id="heading">{roundTitle(run)}</h1> : <>
+      {run && <div className="game-heading">
+        <Wordmark />
+        {kids && <h1 tabIndex={-1} id="heading">{roundTitle(run)}</h1>}
+      </div>}
+      {!kids && <>
       <div className="family-slot">
         <RoomButton open={() => showPanel('family')} />
       </div>
-      <button className="bubble tv-link" onClick={cast} aria-haspopup="dialog">
+      <button className="bubble tv-link" onClick={cast} aria-haspopup="dialog" aria-label={tvLabel} title={tvLabel}
+        data-cast={status === 'connected' ? delivery : watching ? 'shown' : undefined}>
         {localTV || previewMode || watching ? <Tv className="preview-icon" aria-hidden="true" /> : <Cast aria-hidden="true" />}
-        {localTV ? link === 'linked' ? 'TV linked' : link === 'busy' ? 'TV in use' : 'Wi-Fi preview' :
-          status === 'connected' ? 'Connected' : watching ? 'TV linked' : previewMode ? 'TV preview' : 'Cast'}
+        <span>{tvLabel}</span>
       </button>
+      {!run && <button className="bubble icon help-button" aria-label="How to play" title="How to play"
+        onClick={()=>showPanel('help')} aria-haspopup="dialog"><CircleHelp aria-hidden="true" /></button>}
       </>}
-      <SettingsButton open={() => showPanel('settings')} />
+      <div className="view-tools">
+        {!hosting && !run?.done && <button className="bubble mode-switch" data-kids={kidsMode}
+          title={switchLabel} aria-label={switchLabel} onClick={() => changeKidsMode(!kidsMode)}>
+          {kidsMode ? <UserRound aria-hidden="true" /> : <Baby aria-hidden="true" />}
+          <span>{kidsMode ? 'Grown-up' : 'Kids'}</span>
+        </button>}
+        <SettingsButton open={() => showPanel('settings')} />
+      </div>
     </header>
     <UpdateNotice modalOpen={modal !== null} />
+    {!modal && status === 'connected' && delivery === 'waiting' &&
+      <div className="warning cast-delay" role="status">
+        <span>The TV hasn’t confirmed the board.</span>
+        <button className="text-button" onClick={resendBoard}>
+          <RefreshCw aria-hidden="true" /> Send board again
+        </button>
+      </div>}
     {!kids && <TurnPicker open={()=>showPanel('family')} />}
     {unsaved && <p className="warning" role="status">This tab can’t save. Keep it open to finish your game.</p>}
     <main>
-      {!run ? <Landing open={showPanel} /> : run.done ?
+      {!run ? <Landing open={showPanel} kids={kidsMode && !hosting} /> : run.done ?
         <Finished game={game} run={run} /> : <Round game={game} run={run} open={showPanel} kids={kids} />}
     </main>
     {modal === 'settings' ? <SettingsSheet close={dismiss}>
@@ -449,7 +472,7 @@ export function App() {
           onChange={event => changeKidsMode(event.currentTarget.checked)} />
       </label>
       <p id="kids-detail">{hosting ? 'While another player is here, this device keeps the grown-up controls.' :
-        'Fill the screen with the board and hide grown-up prompts. Use the gear to switch back.'}</p>
+        'Fill the screen with the board and hide grown-up prompts. Tap the child or grown-up beside Settings to switch.'}</p>
       <VolumeControl />
     </SettingsSheet> :
       modal === 'family' || modal === 'endRoom' ?

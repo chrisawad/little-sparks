@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode, type Ref } from 'react'
 import { Check, Settings, X } from 'lucide-react'
 import './settings.css'
 
@@ -27,18 +27,49 @@ function onRotate(listener: () => void) {
   return () => landscape.removeEventListener('change', listener)
 }
 
+// Only the device submitting an answer gets feedback. A redraw, another
+// player's turn or a restored card must never retrigger it.
+export function useRetryFeedback() {
+  const boardRef = useRef<HTMLDivElement>(null)
+  const retry = useCallback(() => {
+    const board = boardRef.current
+    if (!board || document.hidden) return
+    try { navigator.vibrate?.(60) } catch { /* Haptics are optional. */ }
+    if (!board.animate) return
+    for (const animation of board.getAnimations()) {
+      if (animation.id === 'retry') animation.cancel()
+    }
+    board.animate({
+      outline: ['4px solid #cf680e', '4px solid #cf680e', '4px solid transparent'],
+      outlineOffset: ['-4px', '-4px'],
+    }, { id: 'retry', duration: 650 })
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      board.animate({ transform: [0,-5,5,-3,3,0].map(x => 'translateX(' + x + 'px)') },
+        { id: 'retry', duration: 280, easing: 'ease-out' })
+    }
+  }, [])
+  return { boardRef, retry }
+}
+
 // Key both panels so rotation keeps the current board, inputs and focus in place.
 // Reading and tab order follow the visible left-to-right layout.
-export function PlayArea({ board, children, child = false }: {
-  board: ReactNode, children: ReactNode, child?: boolean
+export function PlayArea({ board, boardRef, children, child = false }: {
+  board: ReactNode, boardRef?: Ref<HTMLDivElement>, children: ReactNode, child?: boolean
 }) {
   const wide = useSyncExternalStore(onRotate, () => landscape.matches)
   const right = useSide() === 'right' && wide && !!children
-  const puzzle = <div key="board" className="board panel">{board}</div>
+  const puzzle = <div key="board" ref={boardRef} className="board panel">{board}</div>
   const controls = children && <div key="controls" className="controls panel">{children}</div>
   return <div className={child ? 'child-body' : 'play-area'} data-board={right ? 'right' : 'left'}>
     {right ? [controls, puzzle] : [puzzle, controls]}
   </div>
+}
+
+export function Wordmark() {
+  return <span className="wordmark">
+    <img src="./spark.svg" width="36" height="36" alt="" />
+    <span>Little <b>Sparks</b></span>
+  </span>
 }
 
 export function Sheet({ title, close, children, mode }: {
@@ -57,7 +88,7 @@ export function Sheet({ title, close, children, mode }: {
   }, [title])
   return <dialog ref={ref} aria-labelledby="dialog-title" onClose={close} data-game={mode}>
     <div className="sheet-title">
-      <h1 id="dialog-title">{title}</h1>
+      <div><Wordmark /><h1 id="dialog-title">{title}</h1></div>
       <form method="dialog">
         <button className="icon close" aria-label="Close" autoFocus><X aria-hidden="true" /></button>
       </form>

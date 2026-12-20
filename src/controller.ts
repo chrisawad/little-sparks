@@ -1,5 +1,6 @@
 import { createCastSender } from '@chrisawad/cast/sender'
-import { namespace, needsDigit, object, pairedRows, previewPrefix, type Snapshot } from './display.ts'
+import { castBoard, type CastMessage, type Delivery, type DisplaySession } from './castBoard.ts'
+import { namespace, needsDigit, object, pairedRows, previewPrefix } from './display.ts'
 import { checkGuess, current, initial, operands, snapshot, validSave, type Game } from './game.ts'
 import { homeLink, homeMode, type LinkState } from './home-link.ts'
 
@@ -49,7 +50,7 @@ function restore(): Save {
 }
 const saved = restore()
 const appId = homeMode ? undefined : import.meta.env.VITE_CAST_APP_ID?.trim()
-const sender = appId && window.isSecureContext ? createCastSender<Snapshot>({ appId, namespace }) : undefined
+const sender = appId && window.isSecureContext ? createCastSender<CastMessage>({ appId, namespace }) : undefined
 let preview: BroadcastChannel | undefined
 export const previewMode = import.meta.env.MODE !== 'pages' && !homeMode && !appId &&
   ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
@@ -64,17 +65,20 @@ type Discovery = 'unknown' | 'none' | 'available'
 type CastFramework = {
   CastContext: { getInstance(): {
     getCastState?(): string
+    getCurrentSession(): DisplaySession | null
     addEventListener(event: string, listener: () => void): void
   } }
   CastState: { NO_DEVICES_AVAILABLE: string, NOT_CONNECTED: string }
   CastContextEventType: { CAST_STATE_CHANGED: string }
 }
 let refreshDiscovery = () => {}
+let currentDisplay: () => DisplaySession | undefined = () => undefined
 function observeDiscovery() {
   const framework = (window as Window & { cast?: { framework?: CastFramework } }).cast?.framework
   const event = framework?.CastContextEventType?.CAST_STATE_CHANGED
   if (!framework?.CastState || !event) return
   const context = framework.CastContext.getInstance()
+  currentDisplay = () => context.getCurrentSession() ?? undefined
   refreshDiscovery = () => {
     let value: string | undefined
     try { value = context.getCastState?.() } catch { /* The native picker can still work. */ }
@@ -90,10 +94,10 @@ function observeDiscovery() {
 }
 
 type Status = 'local' | 'idle' | 'loading' | 'unsupported' | 'ready' | 'picking' | 'connected'
-type State = { game: Game, sound: boolean, volume: number, discovery: Discovery, status: Status, notice: string, unsaved: boolean, link: LinkState }
+type State = { game: Game, sound: boolean, volume: number, discovery: Discovery, status: Status, delivery: Delivery, notice: string, unsaved: boolean, link: LinkState }
 let state: State = {
   game: saved.game, sound: saved.sound, volume: soundLevel(saved.volume), unsaved: false, link: 'off',
-  discovery: 'unknown', status: sender ? 'idle' : appId ? 'unsupported' : 'local', notice: '',
+  discovery: 'unknown', status: sender ? 'idle' : appId ? 'unsupported' : 'local', delivery:'sending', notice: '',
 }
 const subscriptions = new Set<() => void>()
 export const getState = () => state
@@ -173,6 +177,9 @@ export function toggleSound() {
   if (state.sound) chime()
 }
 let latest = snapshot(state.game)
+const board = sender && castBoard(sender,delivery => {
+  if (state.delivery !== delivery) emit({delivery})
+})
 export const localTV = homeMode ? homeLink(link => {
   emit({ link })
   if (link === 'linked') localTV?.send(latest)
@@ -188,7 +195,7 @@ export function update(game: Game, celebrate = false) {
   if (changed) {
     preview?.postMessage(latest)
     if (state.link === 'linked') localTV?.send(latest)
-    if (sender?.isConnected()) sender.send(latest)
+    if (sender?.isConnected()) board?.show(latest)
     if (celebrate) chime()
   }
 }
@@ -200,13 +207,21 @@ sender?.subscribe(() => {
   const wasActive = !!session
   session = sender.sessionId()
   if (sender.isConnected()) {
-    emit({ status: 'connected', notice: '' })
-    sender.send(latest)
+    board?.attach(currentDisplay())
+    emit({ status: 'connected', delivery:'sending', notice: '' })
+    board?.show(latest)
   } else {
+    board?.attach()
     emit({ status: 'ready', notice: wasActive ? 'TV disconnected. Your game is still here.' : '' })
   }
   save()
 })
+
+export function resendBoard() {
+  if (!sender?.isConnected() || !session) return
+  emit({delivery:'sending'})
+  void sender.resume(session)
+}
 
 export async function loadCast() {
   if (!sender || (state.status !== 'idle' && state.status !== 'unsupported')) return
@@ -247,6 +262,7 @@ export function resetCast() {
   }
   resetting = true
   pending?.abort()
+  board?.attach()
   sender.detach()
   location.reload()
 }

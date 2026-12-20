@@ -127,7 +127,7 @@ export function play(game: Game, turn: Turn): Game {
 
 // The child sends a letter position, never an answer or a grouping. The
 // parent's deck determines which letters make a single sound in this word.
-function soundRange(groups: string[], index: number): [number, number] {
+export function soundRange(groups: string[], index: number): [number, number] {
   const from = groups.slice(0, index).join('').length
   return [from, from + groups[index].length]
 }
@@ -136,7 +136,7 @@ export function selectSound(turn: ReadTurn, item: string, letter?: number): Read
   if (turn.revealed || (letter !== undefined && !integer(letter, 0, item.length - 1))) return turn
   const sounds = byWord.get(item)?.reading?.sounds
   if (!sounds) return turn
-  // The step after the last sound clears the highlight for blending.
+  // -1 starts with a plain word. After the last sound it means blend.
   const sound = letter === undefined
     ? (turn.sound + 1 === sounds.length ? -1 : turn.sound + 1)
     : sounds.findIndex((_, i) => letter < soundRange(sounds, i)[1])
@@ -230,8 +230,9 @@ export function publicView(game: Game): View {
       const card = byWord.get(item)!
       if (turn.revealed) return { kind: 'pair', image: card.image, word: card.word }
       if (turn.mode === 'name') return { kind: 'picture', image: card.image }
-      if (turn.sound < 0) return { kind: 'word', word: card.word }
-      return { kind: 'word', word: card.word, highlight: soundRange(card.reading!.sounds, turn.sound) }
+      if (turn.sound < 0 && !turn.together) return { kind: 'word', word: card.word }
+      return { kind: 'word', word: card.word,
+        highlight: turn.sound < 0 ? [0, card.word.length] : soundRange(card.reading!.sounds, turn.sound) }
     }
     case 'make':
       return { kind: 'make', target: Number(item), dots: turn.example ?? turn.dots, checked: turn.checked }

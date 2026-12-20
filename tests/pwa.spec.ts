@@ -6,6 +6,8 @@ import { button, cell, choose, noOverflow, openPad, press, settingsOnRight, visi
 test('Install starts the menu header and Settings stays on the right in a game and after installation', async ({page}) => {
   await page.goto('http://127.0.0.1:4220/')
   const bar = page.locator('header.bar')
+  await expect(bar.getByRole('button',{name:'How to play'})).toBeVisible()
+  await expect(page.locator('.landing .how')).toHaveCount(0)
   await expect(bar.getByRole('button', {name:'Install'})).toBeVisible()
   await expect(page.locator('main').getByRole('button', {name:'Install'})).toHaveCount(0)
   await page.evaluate(() => document.fonts.ready)
@@ -21,6 +23,7 @@ test('Install starts the menu header and Settings stays on the right in a game a
   }
   await checkLayout('Install')
   await choose(page,'make','6')
+  await expect(bar.locator('.wordmark')).toHaveText('Little Sparks')
   await expect(button(page,'Install')).toHaveCount(0)
   await checkLayout('Games')
   await press(page,'Games')

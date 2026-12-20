@@ -280,7 +280,10 @@ test('Each sound step uses only the intended letters, and TV views project only 
     }
     turn = selectSound(turn, card.word)
     assert.equal(turn.sound, -1)
-    assert.deepEqual(publicView(play(reading,turn)), {kind:'word',word:card.word})
+    const blended = play(reading,turn)
+    assert.deepEqual(publicView(blended), {kind:'word',word:card.word,highlight:[0,card.word.length]})
+    assert.ok(validSnapshot(snapshot(blended)))
+    assert.equal(selectSound(turn,card.word).sound,0)
     const shown = { ...turn, revealed: true }
     assert.equal(selectSound(shown, card.word), shown)
     assert.equal(selectSound(shown, card.word, 0), shown)

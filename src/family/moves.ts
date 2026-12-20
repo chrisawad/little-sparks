@@ -37,6 +37,9 @@ export function childMove(game:Game, action:Input): Game | null {
   if (t.mode === 'make') {
     const target = Number(current(run))
     const correct = t.checked && count(t.dots) === target
+    // Acknowledge another check of the same unfinished frame so the active
+    // phone can repeat its cue without changing the board or its revision.
+    if (action.kind === 'check' && t.checked && !correct) return game
     if (action.kind === (correct ? 'compare' : 'check')) next = checkOrCompare(t,target)
     if (!correct && action.kind === 'cell') next = toggle(t,action.index)
     if (!correct && action.kind === 'undo') next = undo(t)

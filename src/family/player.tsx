@@ -1,8 +1,8 @@
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Hand, LogOut, MessageCircle, Undo2 } from 'lucide-react'
+import { Hand, LogOut, Undo2 } from 'lucide-react'
 import { CalculationBoard, LiveCard, MakeBoard, NumberKeys, ReadingBoard, tapAroundFrame } from '../Board.tsx'
-import { PlayArea, SettingsButton, SettingsSheet, Sheet } from '../Settings.tsx'
+import { PlayArea, SettingsButton, SettingsSheet, Sheet, Wordmark, useRetryFeedback } from '../Settings.tsx'
 import { screenHistory, useNumberPad, type NumberPad } from '../history.ts'
 import { count, needsDigit, type View } from '../display.ts'
 import { codePattern, type ChildView, type Input } from './protocol.ts'
@@ -68,31 +68,17 @@ function Puzzle({view,pad,send,draft,keys}:{view:View,pad:ChildView['pad'],send:
 }
 
 function tip({puzzle:{view},pad,reply}:ChildView, active:boolean) {
-  if (view.kind === 'welcome' || view.kind === 'finish') return ''
   if (reply === 'help') return 'Let’s try together.'
-  if (reply === 'ready') return 'Your grown-up knows you’re ready.'
   if (view.kind === 'make' && view.checked) {
     if (count(view.dots) === view.target) return 'You made ' + view.target + '!'
     return count(view.dots)<view.target ? 'Try adding a dot.' : 'Try taking a dot away.'
   }
-  if (view.kind === 'pair' || (view.kind === 'sum' && view.total !== undefined)) return 'We did it together!'
-  if (!active) return 'Let’s watch together.'
-  if (pad === 'talk') return view.kind === 'picture' ? 'What do you see?' : 'Tap a letter or tap beside the word for the next sound.'
-  if (pad === 'make') return 'Tap a space to add or take away a dot.'
-  if (view.kind === 'sum') {
+  if (active && view.kind === 'sum' && view.total === undefined) {
     if (reply === 'guess' && pad !== 'retry') return 'That’s right! Your grown-up can show the answer.'
     if (pad === 'retry') return 'Count together or try another number.'
-    if (pad !== 'watch') {
-      const added = count(view.added)
-      if (view.plus < 0) return added === -view.plus ? 'How many are left?' :
-        'Tap dots to cross them out. Tap again to put them back.'
-      if (added === view.plus) return 'How many now?'
-      if (view.start + added >= 10) return 'Use the second frame.'
-      return view.start+view.plus > 10 ? 'Fill the first frame.' :
-        'Add ' + view.plus + (view.plus === 1 ? ' diamond.' : ' diamonds.')
-    }
+    if (count(view.added) === Math.abs(view.plus)) return view.plus < 0 ? 'How many are left?' : 'How many now?'
   }
-  return 'Talk to your grown-up.'
+  return ''
 }
 
 function Play({screen,seat,keys}:{screen:ChildView,seat:number,keys:NumberPad}) {
@@ -114,41 +100,58 @@ function Play({screen,seat,keys}:{screen:ChildView,seat:number,keys:NumberPad}) 
   }
   const game = view.kind === 'make' ? 'make' : view.kind === 'sum' ? 'add' : view.kind === 'picture' ? 'name' : 'read'
   const pending = useRef(0)
+  const submitted = useRef(0)
+  const { boardRef, retry } = useRetryFeedback()
+  // Wait for the host to check the child's actual frame, including rapid taps.
+  useEffect(() => {
+    if (!submitted.current || seq < submitted.current) return
+    const ownAnswer = seq === submitted.current && active
+    submitted.current = 0
+    if (ownAnswer && ((view.kind === 'make' && view.checked && count(view.dots) !== view.target) ||
+      (view.kind === 'sum' && pad === 'retry' && reply === 'guess'))) retry()
+  }, [active,seq,view,pad,reply,retry])
   const note = tip(screen,active)
+  const typing = guess && keys.open
+  const help = canMove && !comparing && pad !== 'predict'
+  const undo = frame && !comparing
   function send(input:Input) {
     if (!canMove || !active) return
     pending.current = Math.max(pending.current,seq)+1
+    if (input.kind === 'guess' || input.kind === 'check') submitted.current = pending.current
     family.send({kind:'input',round:puzzle.roundId,epoch,seq:pending.current,input})
   }
   return <section className="child-game" data-game={game}>
     <header className="child-head">
-      <span className="player-tag"><SymbolBadge name={who} /> {who}</span>
-      <h1 aria-live="polite">{active ? 'Your turn!' : turn ? turn + '’s turn' : 'Let’s play'}</h1>
-      <SettingsButton open={() => pages.push('settings')} />
-    </header>
-    <PlayArea child board={<Puzzle view={view} pad={pad} send={send} draft={draft} keys={keys} />}>
-      {note && <>
-        <h2 role="status">{note}</h2>
-        {guess && <NumberKeys value={draft} open={keys.open} onDigit={digit}>
-          {draft && view.kind === 'sum' ? <p className="number-hint">
-            {needsDigit(draft, view.start, view.plus) ? 'Type the next digit.' : 'Guess sent'}
-          </p> :
-          <button className="primary" disabled={reply === 'ready'} onClick={()=>send({kind:'ready'})}>
-            <MessageCircle aria-hidden="true" /> I said it aloud
-          </button>}
-        </NumberKeys>}
-        {canMove && !comparing && <div className="actions">
-          {frame && <button className="secondary" onClick={()=>send({kind:'undo'})}>
-            <Undo2 aria-hidden="true" /> Undo</button>}
-          {pad !== 'predict' && <button className="secondary" disabled={reply === 'help'} onClick={()=>send({kind:'help'})}>
-            <Hand aria-hidden="true" /> Help
-          </button>}
-        </div>}
-        {canMove && !comparing && !guess && <button className="primary" disabled={reply === 'ready'}
-          onClick={()=>send({kind:'ready'})}><MessageCircle aria-hidden="true" />
-          I’m ready
+      <div className="child-tools">
+        <span className="player-tag"><SymbolBadge name={who} /> {who}</span>
+        {undo && <button className="bubble" aria-label="Undo" title="Undo" onClick={()=>send({kind:'undo'})}>
+          <Undo2 aria-hidden="true" /> <span>Undo</span>
         </button>}
-      </>}
+        {help && <button className="bubble" aria-label="Help" title="Help" disabled={reply === 'help'} onClick={()=>send({kind:'help'})}>
+          <Hand aria-hidden="true" /> <span>Help</span>
+        </button>}
+      </div>
+      <div className="game-heading"><Wordmark />
+        <h1 aria-live="polite">{active ? 'Your turn!' : turn ? turn + '’s turn' : 'Let’s play'}</h1>
+      </div>
+      <div className="child-tools">
+        <button className="bubble" aria-label="Leave room" title="Leave room" onClick={()=>pages.push('leave')}>
+          <LogOut aria-hidden="true" /><span>Leave room</span>
+        </button>
+        <SettingsButton open={() => pages.push('settings')} />
+      </div>
+    </header>
+    <PlayArea child boardRef={boardRef} board={<>
+      <Puzzle view={view} pad={pad} send={send} draft={draft} keys={keys} />
+      {!typing && note && <p className="child-note" role="status">{note}</p>}
+    </>}>
+      {typing && view.kind === 'sum' &&
+        <NumberKeys value={draft} open onDigit={digit}>
+          <p className="number-hint" role="status">
+            {needsDigit(draft,view.start,view.plus) ? 'Type the next digit.' :
+              note || (draft ? 'Guess sent' : 'Type your answer.')}
+          </p>
+        </NumberKeys>}
     </PlayArea>
   </section>
 }
@@ -169,7 +172,7 @@ function ChildApp() {
     <main>
       {screen ? <Play key={card} screen={screen} seat={seat} keys={keys} /> :
         <section className="panel child-join">
-          <img width="85" height="85" src="./spark.svg" alt="" />
+          <Wordmark />
           <h1>{entering ? 'Connecting…' : phase === 'ended' ? 'All done!' : 'Play together'}</h1>
           <p role="status">{message || (entering ? 'Finding your room…' : 'Use the code on your grown-up’s phone.')}</p>
           {entering ? <>
@@ -178,9 +181,6 @@ function ChildApp() {
           </> : <JoinForm initial={code || (phase === 'off' ? initial : '')} join={join} />}
         </section>}
     </main>
-    {screen && <footer className="exit-room">
-      <button className="text-button" onClick={()=>pages.push('leave')}><LogOut aria-hidden="true" />Leave room</button>
-    </footer>}
     {settings && <SettingsSheet close={() => pages.back()} />}
     {leaving && <Sheet title="Leave room?" close={stay}>
       <button className="primary" onClick={stay}>Stay</button>

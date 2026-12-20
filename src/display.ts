@@ -103,9 +103,10 @@ export function displayGate(paint: (view: View | null) => void) {
   return {
     receive(data: unknown) {
       if (!validSnapshot(data) || !isNewer(data, previous)) return
-      previous = data
       paint(data.view)
+      previous = data
     },
+    current: () => previous,
     clear() {
       previous = undefined
       paint(null)

@@ -97,9 +97,9 @@ test('Child sound taps use the host’s groups only while a word is hidden', () 
     assert.deepEqual(snapshot(changed).view, {kind:'word',word:'shell',highlight:index<2 ? [0,2] : index===2 ? [2,3] : [3,5]})
   }
   let step = game
-  for (const highlight of [[0,2],[2,3],[3,5],null]) {
+  for (const highlight of [[0,2],[2,3],[3,5],[0,5],[0,2]]) {
     step = childMove(step,{kind:'nextSound'})!
-    assert.deepEqual(snapshot(step).view, {kind:'word',word:'shell',...(highlight && {highlight})})
+    assert.deepEqual(snapshot(step).view, {kind:'word',word:'shell',highlight})
   }
   for (const index of [-1,2.5,5]) assert.equal(childMove(game,{kind:'letter',index}), null)
   for (const input of [{kind:'letter',index:0,reveal:true},{kind:'nextSound',index:1},
@@ -123,6 +123,7 @@ test('A child can check a frame and compare correct layouts without editing the 
   }
   input({kind:'cell',index:9})
   input({kind:'check'})
+  assert.equal(childMove(game,{kind:'check'}),game)
   input({kind:'cell',index:3})
   input({kind:'check'})
   assert.equal(childMove(game,{kind:'check'}),null)

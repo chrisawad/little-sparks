@@ -185,7 +185,7 @@ export function TurnPicker({open}:{open:()=>void}) {
   const {turn,reply} = screen
   if (!screen.members.length && viewers) return null
   const t = getState().game.run?.turn
-  const note = reply === 'help' ? 'Would like help' : reply === 'ready' ? 'Ready for you' :
+  const note = reply === 'help' ? 'Would like help' :
     reply === 'guess' && t?.mode === 'add' ? 'Predicted ' + t.guess : ''
   const label = turn ? turn + '’s turn' : !screen.members.length ? 'Invite a child' : 'My turn'
   return <div className="room-status">

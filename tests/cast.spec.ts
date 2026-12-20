@@ -10,7 +10,7 @@ declare global {
     fake: {
       devices(found: boolean, notify?: boolean): void, picker: string, lookups: string[], options: Record<string,unknown>, wake(): void,
       rediscover(id: string): void, lose(): void, sent: {namespace: string, data: Snapshot}[],
-      gestures: boolean[], failNext: boolean, endings: boolean[], pending: () => void
+      gestures: boolean[], failNext: boolean, skipBoards: number, endings: boolean[], pending: () => void
     }
     receiver: {
       inject(sender: string,data: unknown):void, namespace: string, data: Snapshot[],
@@ -53,13 +53,50 @@ async function pair(page: Page) {
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 async function messages(page: Page) {
-  return page.evaluate(() => window.fake.sent.filter(entry => entry.data.type === 'view').map(entry => entry.data))
+  return page.evaluate(() => window.fake.sent.flatMap(({ data }) => {
+    const msg = data as Snapshot | {type:'board', snapshot:Snapshot}
+    return msg.type === 'view' ? [msg] : msg.type === 'board' ? [msg.snapshot] : []
+  }))
 }
 async function last(page: Page) {
   const data = (await messages(page)).at(-1)!
   expect(validSnapshot(data)).toBe(true)
   return data
 }
+
+test('Cast confirms an actual board, retries missed views and keeps a waiting TV recoverable', async ({page,context}) => {
+  const tv = await bridge(context,page)
+  await choose(page,'add','8 + 3')
+  await openCast(page)
+  await page.evaluate(()=>{window.fake.skipBoards=1})
+  await press(page,'Choose TV')
+  await expect(button(page,'Linking TV')).toBeVisible()
+  await expect(tv.locator('.waiting')).toBeVisible()
+  await expect(button(page,'Connected')).toBeVisible()
+  await visibleCounters(tv,8)
+  await page.evaluate(()=>{window.fake.skipBoards=3})
+  await cell(page,8).click()
+  await expect(button(page,'Retry TV')).toBeVisible({timeout:9000})
+  await expect(page.locator('.cast-delay')).toContainText('The TV hasn’t confirmed the board.')
+  await visibleCounters(page,8,1)
+  await visibleCounters(tv,8)
+  await press(page,'Switch to Kids mode')
+  await expect(button(page,'Send board again')).toBeVisible()
+  await press(page,'Switch to grown-up mode')
+  await press(page,'Retry TV')
+  await press(page,'Send board again')
+  await expect(page.getByRole('dialog')).toContainText('TV has the current board')
+  await visibleCounters(tv,8,1)
+  await press(page,'Back to game')
+  await expect(page.locator('.cast-delay')).toHaveCount(0)
+  await page.evaluate(()=>{window.fake.skipBoards=1})
+  await cell(page,9).click()
+  await cell(page,10).click()
+  await visibleCounters(tv,8,3)
+  await press(page,'Connected')
+  await press(page,'Stop casting')
+  await expect(tv.locator('.waiting')).toBeVisible()
+})
 
 test('Hosted phone can finish a card with no setup and no registered Chromecast', async ({page}) => {
   const app = 'http://127.0.0.1:4220/'

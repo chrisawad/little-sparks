@@ -13,7 +13,7 @@
       fake.available = found ? 'NOT_CONNECTED' : 'NO_DEVICES_AVAILABLE'
       if (notify) discovery.forEach(listener => listener({castState:fake.available}))
     },
-    options: null, id: saved, failNext: false, pending: null,
+    options: null, id: saved, failNext: false, skipBoards: 0, pending: null,
     wake() { document.dispatchEvent(new Event('visibilitychange')) },
     rediscover(id) {
       fake.id = id
@@ -32,6 +32,11 @@
     async sendMessage(namespace, data) {
       fake.sent.push({namespace,data})
       if (fake.failNext) { fake.failNext = false; throw new Error('dropped') }
+      if (data.type==='board'|| data.type==='view') {
+        if(fake.skipBoards>0) { fake.skipBoards--; return }
+        // The Cast message can include extra transport fields outside the actual view.
+        data = {...data, requestId: 8001}
+      }
       send(namespace,data)
     },
   }

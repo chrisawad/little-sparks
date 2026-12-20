@@ -50,10 +50,14 @@
   max-width: none;
   width: 100%;
   gap: .4rem;
+  padding-block-end: 0;
 }
+.kids .bar .game-heading { grid-area: 1/2; align-self: center }
+.kids .bar .wordmark { font-size: clamp(14px, 3.3vmin, 21px); white-space: nowrap }
+.kids .bar .wordmark img { width: 1.3em }
 .kids .bar .bubble:first-child { justify-self: start; padding-inline: .85rem }
 .kids .bar .settings-button { justify-self: end }
-.kids .bar h1 { font-size: clamp(1.26rem, 4vmin, 2rem); color: var(--deep); text-align: center }
+.kids .bar h1 { font-size: clamp(16px, 4vmin, 26px); color: var(--deep); text-align: center }
 .kids main, .kids .round { display: flex; align-items: stretch; flex: 1; width: 100%; margin: 0 }
 .app.kids .round { margin-block: 0 }
 .kids .play-area {
@@ -73,6 +77,38 @@
 }
 .kids .board .live-card .screen { padding: 3vmin }
 .kids .board .live-card .screen:not(.pair) .object { max-height: none; max-width: none }
+/* Reserve the second line so tapping a sound never moves the main letters. */
+.kids .reading-card .screen.word {
+  --sound-size: clamp(24px, min(10cqw, 17cqh), 64px);
+  display: grid;
+  grid-template-rows: auto max(44px, 1.55 * var(--sound-size));
+  align-content: center;
+  justify-items: center;
+  gap: clamp(5px, 3cqmin, 22px);
+}
+.kids .reading-card .sounds {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .12em;
+  font: 700 var(--sound-size)/1.2 var(--reading);
+  color: var(--shade);
+}
+.kids .reading-card .sounds button {
+  font: inherit;
+  padding: .03em .18em .1em;
+  border-radius: .24em;
+  pointer-events: auto;
+}
+.kids .sounds button.current {
+  border: 0;
+  background: #eee2ff;
+  color: #482788;
+  box-shadow: inset 0 -.09em #8851ce;
+}
+@media (forced-colors: active) {
+  .kids .sounds button.current { text-decoration: underline }
+}
 .kids .board .tap-cue { font-size: clamp(1rem, 3vmin, 1.5rem) }
 .kids .board .board-icon { inline-size: clamp(52px, 10vmin, 88px) }
 .kids .board .math {
@@ -89,7 +125,13 @@
 .kids .math .math-head .expression { font-size: min(12.5cqw, 14vmin, 6rem) }
 .kids .math .math-head:has(.board-action) .expression { font-size: min(11cqw, 13vmin, 5.8rem) }
 .kids .math .math-head .expression.split { font-size: min(8cqw, 10vmin, 4rem) }
-.kids .guess { min-height: 1.32em; min-block-size: max(44px, 1.32em) }
+.kids output.guess {
+  min-block-size: max(44px, 1.32em);
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  box-shadow: inset 0 -.065em var(--bottom);
+}
 .kid-feedback {
   text-align: center;
   color: var(--deep);
@@ -97,7 +139,9 @@
 }
 .kids .play-area .controls { gap: .65rem; padding: clamp(.55rem, 2vmin, 1.25rem) }
 .kids .keypad button { font-size: clamp(1.6rem, 6vmin, 3rem); min-height: clamp(46px, 9vmin, 92px) }
-.kids .entry { grid-template-columns: 1fr 2fr }
+.kids .keypad button:disabled { color: var(--shade); background: #eff5f8; box-shadow: none; opacity: 1 }
+.kids .play-area .entry { grid-template-columns: minmax(48px, 1fr) minmax(0, 3fr); align-items: center; gap: 8px }
+.kids .entry .kid-feedback { font-size: clamp(1rem, 2.7vmin, 1.45rem); text-wrap: balance }
 .kids .entry .secondary { margin: 0; min-height: 44px }
 .kids .entry svg { width: 1.55rem; height: 1.55rem }
 @media (orientation: portrait) {
@@ -105,13 +149,15 @@
   .kids .board .pair .object { width: 92%; height: 60% }
   .kids .board .pair .print { font-size: min(20cqw, 18cqh) }
   .kids .board .pair .print.long { font-size: min(13cqw, 16cqh) }
-  .kids .play-area:has(.controls) .math.double .ten-frame { max-width: clamp(230px, 110dvh - 450px, min(47dvh, 52rem)) }
+  .kids .math.double .ten-frame { max-width: clamp(230px, 110dvh - 492px, min(45dvh, 52rem)) }
+  .kids .play-area .board .math { padding-block-end: clamp(74px, 13vmin, 114px) }
 }
 @media (orientation: portrait) and (max-height: 650px) {
+  .app.playing.kids { gap: 6px }
   .kids .play-area:has(.controls) { gap: 8px }
-  .kids .play-area:has(.controls) .math.double { padding-block: 4px; gap: 6px }
+  .kids .play-area .board .math.double { padding-block: 4px 60px; gap: 4px }
   .kids .play-area .controls { gap: 6px; padding: 6px }
-  .kids .math-head .board-icon { inline-size: 44px }
+  .kids .board .math .board-icon { inline-size: 44px }
 }
 @media (min-width: 550px) and (orientation: landscape) {
   .kids .play-area:has(.controls) {
@@ -119,22 +165,22 @@
     grid-template-rows: 1fr;
   }
   .kids .play-area[data-board=left]:has(.controls) { grid-template-columns: minmax(0, 1.45fr) minmax(15.75rem, .78fr) }
-  .kids .play-area:not(:has(.controls)) .math.double {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .kids .math.double :is(.math-head, .kid-feedback) { grid-column: 1 / -1 }
-  .kids .play-area:not(:has(.controls)) .math.double .ten-frame { max-width: min(100%, 100dvh, 48rem) }
+  .kids .board .math .ten-frame { max-width: min(100%, max(230px, 97dvh), max(230px, 100% - clamp(146px, 26vmin, 226px))) }
+  .kids .board .math.double .ten-frame { max-width: min(59dvh, max(230px, 100% - clamp(146px, 26vmin, 226px))) }
   .kids .play-area .controls { align-self: center }
   .kids .play-area .keypad { gap: 4px }
 }
 @media (orientation: landscape) and (max-height: 480px) {
   .kids .board .math { gap: .42rem; padding: .5rem }
   .kids .board .math .goal { font-size: 16vmin }
-  .kids .board .math:not(.double) .ten-frame { max-width: max(230px, 97dvh) }
-  .kids .board .math-head .board-icon { inline-size: 44px }
+  .kids .board .math .board-icon { inline-size: 44px }
   .kids .math .math-head .expression { font-size: min(12cqw, 11vmin) }
   .kids .math .math-head:has(.board-action) .expression { font-size: min(10.5cqw, 10.5vmin) }
   .kids .board .tap-cue, .kids .kid-feedback { font-size: 1rem }
+}
+@media (orientation: landscape) and (min-width: 550px) and (max-width: 690px) {
+  .kids .board .math.addition { padding-inline: 4px 54px }
+  .kids .math > .board-action.next { right: 6px }
 }
 /* Keep both frames and all ten keys visible on a short, rotated phone. */
 @media (orientation: landscape) and (min-width: 550px) and (max-height: 380px) {
@@ -144,7 +190,7 @@
   .kids .bar .bubble { min-height: 44px; padding-block: 0 }
 }
 @container game (max-width: 25rem) {
-  .kids .bar { grid-template-columns: 1fr minmax(0, 2fr) 1fr }
+  .kids .bar { grid-template-columns: auto minmax(0, 1fr) auto }
   .kids .bar .bubble:first-child { padding: 0; width: 46px; font-size: 0; gap: 0 }
   .kids .bar .bubble:first-child svg { display: inline; width: 24px; height: 24px }
   .kids .board :is(.read-board, .name-card) .tap-cue { font-size: .92rem }
@@ -152,7 +198,7 @@
 @container game (max-width: 17rem) {
   .kids-setting { font-size: 1.1rem; gap: .3rem }
   .kids-setting svg { display: none }
-  .kids .bar { grid-template-columns: 1fr 1fr }
+  .kids .bar { grid-template-columns: auto 1fr auto }
   .kids .bar h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
   .kids .board .tap-cue, .kids .kid-feedback { font-size: .9rem }
   .kids .entry .secondary { padding-inline: .24rem }

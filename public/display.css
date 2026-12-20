@@ -32,6 +32,18 @@
   color: var(--ink);
 }
 #screen { height: 100vh; height: 100dvh }
+.tv:has(.screen:is(.picture,.word,.pair,.make,.sum,.finish,.tv-entry))::before {
+  content: "Little Sparks";
+  position: absolute;
+  inset: 3vmin auto auto 4vmin;
+  z-index: 1;
+  padding-inline-start: 1.5em;
+  background: url('./spark.svg') left center / 1.32em no-repeat;
+  color: #294578;
+  font: 600 2.9vmin/1.5 var(--round);
+  letter-spacing: -.025em;
+  pointer-events: none;
+}
 #screen, .live-card { container-type: size }
 .screen {
   display: flex;

@@ -16,6 +16,30 @@ export const letter = (page: Page, index: number) => page.locator('.reading-card
 export const nextSound = (page: Page) => page.locator('.reading-card').click({position:{x:22,y:24}})
 export const cell = (page: Page, index: number) => page.locator('.cell').nth(index)
 
+// A real phone can decline vibration. Inspect the requested pulse and the
+// actual board animation keyframes without relying on a timed screenshot.
+export async function observeRetries(page: Page) {
+  const events = await page.evaluateHandle(() => {
+    const pulses: number[] = []
+    const effects: string[] = []
+    Object.defineProperty(navigator,'vibrate',{ configurable:true, value:(ms:number) => {
+      pulses.push(ms)
+      return true
+    }})
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function(...args) {
+      const animation = animate.apply(this,args)
+      if (this.matches('.board') && animation.id === 'retry') {
+        const frames = (animation.effect as KeyframeEffect).getKeyframes()
+        effects.push(frames.some(key => key.transform) ? 'shake' : 'outline')
+      }
+      return animation
+    }
+    return {pulses,effects}
+  })
+  return () => events.jsonValue()
+}
+
 export async function settingsOnRight(page: Page) {
   const position = await button(page, 'Settings').evaluate(gear => {
     const header = gear.closest('header')!.getBoundingClientRect()
