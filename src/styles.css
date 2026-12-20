@@ -180,7 +180,7 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
 .game-tile {
   position: relative;
   display: grid;
-  grid-template-columns: 30% 1fr auto;
+  grid-template-columns: 35% minmax(0,1fr) auto;
   gap: 3.8%;
   align-items: center;
   justify-items: start;
@@ -221,8 +221,14 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
   box-shadow: 0 2px 3px #5335400b;
 }
 .go svg { height: 57%; width: auto; stroke-width: 3.2 }
-.how {
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .65rem;
   margin-top: clamp(1.8rem, 4.7vh, 3.1rem);
+}
+.how {
   font-weight: 840;
   padding: .6rem 1.2rem;
   font-size: 1rem;
@@ -247,38 +253,45 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
   .brand { font-size: clamp(2rem, .6rem + 8.3vw, 3.4rem); margin-right: .35em }
   .twinkles { width: .62em; right: -.59em }
   .invitation { font-size: 1.24rem; margin-block: .6rem 1.2rem }
-  .menu { grid-template-columns: 1fr; gap: 1.05rem }
+  .menu { gap: 1.05rem .85rem }
   .game-tile {
-    min-height: 6rem;
-    grid-template-columns: 26% minmax(0,1fr) auto;
-    padding: 1.5% 3.6% 1.5% 2.2%;
+    min-height: 0;
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: auto 1fr;
+    justify-items: center;
+    text-align: center;
+    padding: .8rem .4rem 1rem;
     border: 4px solid white;
-    gap: 3.7%;
-    border-radius: 1.5rem;
-    box-shadow: 0 .28rem 0 var(--bottom), 0 .43rem 0 #30658b0b, 0 .55rem 1.2rem #1d456813;
+    gap: .42rem;
+    border-radius: 1.6rem;
+    box-shadow: 0 .3rem 0 var(--bottom), 0 .46rem 0 #30658b0b, 0 .55rem 1.2rem #1d456813;
   }
-  .tile-copy { gap: .32rem }
-  .tile-copy strong { font-size: 1.6rem }
-  [data-game="make"] .tile-copy strong { font-size: clamp(1.18rem, .5rem + 3.42vw, 1.48rem) }
-  .tile-copy > span { font-size: .96rem }
-  .how { margin-top: 1.45rem }
+  .game-tile img { width: min(86%, 16svh, 10rem) }
+  .go { display: none }
+  .tile-copy { width: 100%; gap: .3rem }
+  .tile-copy strong { font-size: clamp(1.38rem, 15cqw, 1.9rem) }
+  [data-game="make"] .tile-copy strong { font-size: clamp(1.06rem, 10.9cqw, 1.6rem) }
+  .tile-copy > span { font-size: clamp(.82rem, 8.1cqw, 1rem); text-wrap: balance }
+  .landing-actions { margin-top: 1.45rem }
+  .how { padding-inline: 1rem }
   .bubble { min-height: 44px; padding: .62rem 1rem; font-size: 1rem }
   .icon { width: 44px; height: 44px; padding: .5rem }
 }
 @media (max-width: 46rem) and (max-height: 750px) {
   .landing { margin-block: 1rem }
   .invitation { margin-block: .35rem .9rem }
-  .game-tile { min-height: 5rem; padding-block: 1%; grid-template-columns: 23% minmax(0,1fr) auto }
+  .game-tile { padding-block: .55rem .76rem }
   .menu { gap: .86rem }
-  .game-tile img { max-height: 4.5rem }
-  .how { margin-top: 1.05rem }
+  .game-tile img { max-height: 15.5svh }
+  .landing-actions { margin-top: 1.05rem }
 }
 @media (max-width: 46rem) and (max-height: 600px) and (orientation: portrait) {
   .app:not(.playing) { padding-block: max(.55rem,env(safe-area-inset-top)) max(.55rem,env(safe-area-inset-bottom)) }
-  .landing { margin-block: .6rem .3rem }
+  .landing { margin-block: .3rem .15rem }
+  .game-tile img { max-height: 14.5svh }
   .menu { gap: .69rem }
-  .game-tile { min-height: 4.62rem }
-  .how { margin-top: .9rem }
+  .game-tile { gap: .15rem; padding-block: .42rem .58rem }
+  .landing-actions { margin-top: .9rem }
 }
 @media (min-width: 46.01rem) and (max-height: 820px) {
   .landing { margin-block: .5rem 2.5rem; max-width: 58rem }
@@ -286,13 +299,12 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
   .game-tile { min-height: 8.1rem; padding-block: 2.2% }
   .game-tile img { max-height: min(16vh, 8rem) }
   .invitation { margin-block: .5rem 1.4rem }
-  .how { margin-top: 1.85rem }
+  .landing-actions { margin-top: 1.85rem }
 }
 @media (max-width: 360px) {
   .app { --gutter: .7rem }
-  .game-tile { gap: 3% }
-  .go { width: 1.65rem }
-  .tile-copy > span { font-size: .88rem }
+  .tile-copy > span { font-size: .81rem }
+  .how { padding-inline: .8rem; gap: .38rem }
   .bubble { gap: .35rem; padding-inline: .7rem; font-size: .94rem }
   .bar { gap: .45rem }
 }
@@ -307,6 +319,26 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
   .game-tile:hover img { transform: rotate(-3deg) scale(1.04) }
   .bubble:hover, .how:hover, .level-link:hover { background: white; box-shadow: 0 4px 0 #3673a54a, 0 6px 18px #4674aa33 }
 }
+.install { color: #204c89 }
+.install-intro { display: flex; gap: .9rem; align-items: center; margin: 1rem 0 }
+.install-intro img { border-radius: 1rem }
+.steps { margin: .4rem 0 0; padding-left: 1.25rem; color: var(--shade) }
+.steps li + li { margin-top: .5rem }
+.update-notice {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  align-self: center;
+  gap: .4rem .75rem;
+  margin-top: .9rem;
+  padding: .5rem .85rem;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.update-notice span { padding: .28rem; font-weight: 850 }
+.update-now { background: #204c89; color: white; border-radius: 1.4rem }
 /* Narrow in units of the user's chosen type size, including text-only zoom. */
 @container game (max-width: 18rem) {
   .bar { justify-content: space-between; gap: .4rem }

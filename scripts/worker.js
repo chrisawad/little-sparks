@@ -8,6 +8,10 @@ self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache =>
     cache.addAll([...resources].map(url => new Request(url, { cache: 'reload' })))))
 })
+// Only adopt a waiting release when a player explicitly chooses Update now.
+self.addEventListener('message', event => {
+  if (event.data?.type === 'LITTLE_SPARKS_ACTIVATE') event.waitUntil(self.skipWaiting())
+})
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys()

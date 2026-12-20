@@ -22,7 +22,7 @@ Use the parent phone to choose which symbol has the turn. The other children fol
 | Name It | See the picture, point, make a sound, ask for help or signal readiness | Offer a choice, model the word and decide when to show the name |
 | Read It | Read the same lowercase word as the TV, follow sound highlights and ask for help | Control the hints and reveal the picture |
 | Make the Number | Add and remove counters, undo or signal readiness | Check the arrangement and show another way |
-| Add It Up | Predict aloud or send a number. When invited to build, add diamonds or undo | Receive the prediction privately, begin building and reveal the total |
+| Add It Up | Tap to add or remove diamonds, undo, type a number or answer aloud in any order. **Send my guess** shares the number with the grown-up | Receive the guess privately, count on together and reveal the total |
 
 If a child’s connection drops, the parent takes over. A returning child can reclaim their symbol by reopening the same tab. Tap the symbol to hand back control. If the parent refreshes, the game and room resume from tab storage when available. The parent selects the next child. If a device was put to sleep, give it a moment to reconnect before tapping **Try again**. Ending the room clears child screens and browser displays. The parent’s card and any direct Chromecast connection continue. The last child explicitly leaving also ends the room.
 

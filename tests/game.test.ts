@@ -54,7 +54,14 @@ test('Every addition level locks its starting dots, builds ten first and withhol
       const expected = { kind: 'sum', start: a, plus: b, added: 0, building: false }
       assert.deepEqual(publicView(game), expected)
       assert.equal(answer(turn,a,b), turn)
-      assert.equal(buildAt(turn,a,b,a), turn)
+      const first = buildAt(turn,a,b,a)
+      assert.equal(first.dots, 1 << a)
+      const typed = predict(first, '1')
+      assert.equal(typed.dots, first.dots)
+      assert.equal(undo(typed).guess, '1')
+      assert.equal(predict(typed,'erase').dots, first.dots)
+      assert.equal(checkGuess(predict(first,'0'),a,b).dots, first.dots)
+      assert.ok(validSave(play(game, typed)))
       const wrong = checkGuess(predict(turn, '0'), a, b)
       assert.equal(wrong.phase, 'predict')
       assert.equal(wrong.checked, true)
@@ -64,7 +71,7 @@ test('Every addition level locks its starting dots, builds ten first and withhol
       guess = checkGuess(guess, a, b)
       assert.equal(guess.phase, 'tried')
       assert.deepEqual(publicView(play(game, guess)), expected)
-      let build: AddTurn = { ...turn, phase: 'build' }
+      let build: AddTurn = turn
       for (let step = 0; step <= b; ++step) {
         assert.equal(count(build.dots), step)
         assert.equal(build.dots & filled(a), 0)
@@ -72,7 +79,7 @@ test('Every addition level locks its starting dots, builds ten first and withhol
         const playing = play(game, build)
         assert.ok(validSnapshot(snapshot(playing)))
         assert.ok(validSave(playing))
-        assert.deepEqual(publicView(playing), { ...expected, added: build.dots, building: true })
+        assert.deepEqual(publicView(playing), { ...expected, added: build.dots, building: step > 0 })
         for (let i = 0; i < 20; ++i) {
           const tapped = buildAt(build,a,b,i)
           if (i < a || (i >= 10 && a + step < 10)) assert.equal(tapped, build)
@@ -82,12 +89,14 @@ test('Every addition level locks its starting dots, builds ten first and withhol
             assert.ok(count(tapped.dots) <= b)
             assert.ok(validAdded(a,b,tapped.dots))
             assert.deepEqual(undo(tapped), build)
-            const solved = answer(tapped,a,b)
+            const solved = answer({ ...tapped, phase: 'spoken' },a,b)
             assert.ok(validSave(play(game, solved)))
             assert.equal(solved.dots & tapped.dots, tapped.dots)
           }
         }
-        const complete = answer(build,a,b)
+        if (step === b) assert.equal(answer(build,a,b).phase, 'answer')
+        else assert.equal(answer(build,a,b), build)
+        const complete = answer({ ...build, phase: 'spoken' },a,b)
         assert.equal(complete.dots, (filled(a+b) ^ filled(a)))
         const revealed = play(game, complete)
         assert.ok(validSnapshot(snapshot(revealed)))

@@ -99,13 +99,19 @@ test('Child moves cannot reveal a word, a picture, or the answer to an addition'
   const game=start(initial,'add',4,'8+3')
   assert.equal(childMove(game,{kind:'help'}),null)
   const spoken=childMove(game,{kind:'ready'})!
-  assert.equal(padFor(spoken),'watch')
+  assert.equal(padFor(spoken),'build')
   assert.deepEqual(snapshot(spoken).view,snapshot(game).view)
   const wrong=childMove(game,{kind:'guess',number:9})!
   const right=childMove(wrong,{kind:'guess',number:11})!
   assert.equal(padFor(wrong),'retry')
-  assert.equal(padFor(right),'watch')
+  assert.equal(padFor(right),'build')
   assert.deepEqual(snapshot(wrong).view,snapshot(game).view)
   assert.deepEqual(snapshot(right).view,snapshot(game).view)
-  assert.equal(childMove(right,{kind:'cell',index:8}),null)
+  for (const g of [game, spoken, wrong, right]) {
+    const moved=childMove(g,{kind:'cell',index:8})!
+    assert.deepEqual(snapshot(moved).view,{kind:'sum',start:8,plus:3,added:256,building:true})
+    const entered=childMove(moved,{kind:'guess',number:11})!
+    assert.deepEqual(snapshot(entered).view,snapshot(moved).view)
+    assert.deepEqual(snapshot(childMove(entered,{kind:'undo'})!).view,snapshot(game).view)
+  }
 })

@@ -1,20 +1,41 @@
 import { createCastSender } from '@chrisawad/cast/sender'
 import { namespace, object, previewPrefix, type Snapshot } from './display.ts'
-import { initial, snapshot, validSave, type Game } from './game.ts'
+import { checkGuess, current, initial, operands, snapshot, validSave, type Game } from './game.ts'
 import { homeLink, homeMode, type LinkState } from './home-link.ts'
 
 const key = 'little-sparks.tab.v1'
+const soundPreference = 'little-sparks.sound.v1'
+function soundEnabled(savedSound = true) {
+  try { return localStorage.getItem(soundPreference) !== 'off' }
+  catch { return savedSound }
+}
 type Save = { game: Game, sound: boolean, channel: string, session?: string, fresh: boolean }
 function restore(): Save {
   try {
     const data: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+    // Keep unfinished cards from before counters and number entry shared a step.
+    const run = object(data) && object(data.game) && data.game.run
+    const turn = object(run) && object(run.turn) ? run.turn : null
+    const building = turn?.mode === 'add' && turn.phase === 'build'
+    if (building) {
+      turn.phase = turn.guess ? 'predict' : 'spoken'
+      turn.checked = false
+    }
     if (object(data) && validSave(data.game) && typeof data.sound === 'boolean' &&
         typeof data.channel === 'string' && /^[a-f0-9]{24}$/.test(data.channel) &&
         (data.session === undefined || (typeof data.session === 'string' && data.session.length <= 256)) &&
-        typeof data.fresh === 'boolean') return data as Save
+        typeof data.fresh === 'boolean') {
+      const round = data.game.run
+      if (building && round?.turn.mode === 'add' && round.turn.guess) {
+        const [a, b] = operands(current(round))
+        round.turn = checkGuess(round.turn, a, b)
+      }
+      data.sound = soundEnabled(data.sound)
+      return data as Save
+    }
   } catch { /* Private browsing may block tab storage. Keep the game in memory. */ }
   const channel = Array.from(crypto.getRandomValues(new Uint8Array(12)), n => n.toString(16).padStart(2, '0')).join('')
-  return { game: initial, channel, fresh: false, sound: false }
+  return { game: initial, channel, fresh: false, sound: soundEnabled() }
 }
 const saved = restore()
 const appId = homeMode ? undefined : import.meta.env.VITE_CAST_APP_ID?.trim()
@@ -58,6 +79,10 @@ function save(fresh = false) {
   }
 }
 
+export function saveForUpdate() {
+  return !state.game.run || save()
+}
+
 let audio: AudioContext | undefined
 function chime() {
   if (!state.sound) return
@@ -80,6 +105,7 @@ function chime() {
 }
 export function toggleSound() {
   emit({ sound: !state.sound })
+  try { localStorage.setItem(soundPreference, state.sound ? 'on' : 'off') } catch { /* Tab save still works. */ }
   save()
   if (state.sound) chime()
   else if (audio) {

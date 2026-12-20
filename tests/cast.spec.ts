@@ -119,7 +119,6 @@ test('Two WebRTC children share one parent-controlled Cast receiver', async ({ c
     await press(first,'Send my guess')
     await expect(page.locator('.room-status')).toContainText('Predicted 13')
     await expect(tv.locator('.question')).toHaveText('+ 3 = ?')
-    await press(page,'Build it')
     for (const i of [10,11]) await cell(first,i).tap()
     await visibleCounters(tv,10,2)
     await page.getByRole('button',{name:/Choose whose turn it is/}).click()
@@ -368,7 +367,6 @@ test('A phone without native Cast can add a browser TV to a private room and kee
     await press(child,'Send my guess')
     await expect(page.locator('.room-status')).toContainText('Predicted 11')
     await expect(tv.locator('.question')).toHaveText('+ 3 = ?')
-    await press(page,'Build it')
     for(const i of [8,9,10]) await cell(child,i).tap()
     await visibleCounters(tv,8,3)
     await press(page,'Show answer')
@@ -408,7 +406,6 @@ test('Two-frame addition, prediction privacy, 720p and 1080p on the built receiv
     for (const digit of String(a+b)) await press(page,digit)
     await press(page,'Check')
     expect((await last(page)).view).toEqual(blank)
-    await press(page,'Build it')
     for (let j=1;j<=b;j++) {
       await press(page,'Count on')
       await visibleCounters(tv,a,j)

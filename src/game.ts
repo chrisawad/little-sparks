@@ -12,7 +12,7 @@ export type MakeTurn = Board & {
   mode: 'make', hint: boolean, example: number | null
 }
 export type AddTurn = Board & {
-  mode: 'add', phase: 'predict' | 'spoken' | 'tried' | 'build' | 'answer', guess: string
+  mode: 'add', phase: 'predict' | 'spoken' | 'tried' | 'answer', guess: string
 }
 export type Turn = NameTurn | ReadTurn | MakeTurn | AddTurn
 export type Run = {
@@ -90,11 +90,11 @@ export function play(game: Game, turn: Turn): Game {
 
 export function changeDots<T extends MakeTurn | AddTurn>(turn: T, dots: number): T {
   if (dots === turn.dots) return turn
-  return { ...turn, dots, undo: [...turn.undo.slice(-99), turn.dots], checked: false }
+  return { ...turn, dots, undo: [...turn.undo.slice(-99), turn.dots], checked: turn.mode === 'add' && turn.checked }
 }
 export function undo<T extends MakeTurn | AddTurn>(turn: T): T {
   if (!turn.undo.length) return turn
-  return { ...turn, dots: turn.undo[turn.undo.length - 1], undo: turn.undo.slice(0, -1), checked: false }
+  return { ...turn, dots: turn.undo[turn.undo.length - 1], undo: turn.undo.slice(0, -1), checked: turn.mode === 'add' && turn.checked }
 }
 
 export function toggle(turn: MakeTurn, index: number) {
@@ -114,7 +114,7 @@ export function alternative(mask: number) {
 }
 
 export function canAddAt(turn: AddTurn, start: number, plus: number, index: number) {
-  if (turn.phase !== 'build' || !integer(index, start, start + plus > 10 ? 19 : 9)) return false
+  if (turn.phase === 'answer' || !integer(index, start, start + plus > 10 ? 19 : 9)) return false
   return validAdded(start, plus, turn.dots ^ (1 << index))
 }
 
@@ -131,20 +131,20 @@ export function countOn(turn: AddTurn, start: number, plus: number) {
 }
 
 export function predict(turn: AddTurn, digit: string): AddTurn {
-  if (turn.phase !== 'predict') return turn
+  if (turn.phase === 'answer') return turn
   let guess = turn.guess
   if (digit === 'erase') guess = guess.slice(0, -1)
   else if (/^[0-9]$/.test(digit)) {
     guess = turn.checked || guess.length === 2 || guess === '0' ? digit : guess + digit
   } else return turn
-  return { ...turn, guess, checked: false }
+  return { ...turn, guess, phase: 'predict', checked: false }
 }
 export function checkGuess(turn: AddTurn, start: number, plus: number): AddTurn {
-  if (turn.phase !== 'predict' || !turn.guess) return turn
+  if (turn.phase === 'answer' || !turn.guess) return turn
   return { ...turn, checked: true, phase: Number(turn.guess) === start + plus ? 'tried' : 'predict' }
 }
 export function answer(turn: AddTurn, start: number, plus: number): AddTurn {
-  if (turn.phase === 'predict' && !turn.checked) return turn
+  if (turn.phase === 'answer' || (turn.phase === 'predict' && !turn.checked && count(turn.dots) < plus)) return turn
   let dots = turn.dots
   while (count(dots) < plus) dots |= 1 << nextSpace(start, dots)
   return { ...turn, dots, checked: false, phase: 'answer' }
@@ -173,7 +173,7 @@ export function publicView(game: Game): View {
       const [start, plus] = operands(item)
       const sum = { kind: 'sum' as const, start, plus, added: turn.dots }
       if (turn.phase === 'answer') return { ...sum, building: true, total: start + plus }
-      return { ...sum, building: turn.phase === 'build' }
+      return { ...sum, building: turn.dots !== 0 }
     }
   }
 }
@@ -202,9 +202,9 @@ function validTurn(turn: Record<string, unknown>, item: string) {
       if (typeof turn.guess !== 'string' || !/^\d{0,2}$/.test(turn.guess) ||
         !validAdded(a, b, turn.dots) || !turn.undo.every(v => integer(v, 0) && validAdded(a, b, v))) return false
       if (turn.phase === 'answer') return count(turn.dots) === b
-      if (turn.phase === 'build') return true
-      return !turn.dots && !turn.undo.length && (turn.phase === 'predict' || turn.phase === 'spoken' ||
-        (turn.phase === 'tried' && Number(turn.guess) === a + b))
+      return (turn.phase === 'predict' && (!turn.checked || !!turn.guess)) ||
+        (turn.phase === 'spoken' && turn.guess === '') ||
+        (turn.phase === 'tried' && Number(turn.guess) === a + b)
     }
     default: return false
   }

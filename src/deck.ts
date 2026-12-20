@@ -118,7 +118,7 @@ export const activities = {
   name: { title: 'Name It', label: 'Say what you see', prompt: 'A point, a sound or a word all count. Give them time to respond.' },
   read: { title: 'Read It', label: 'Sound out words', prompt: 'Pick sounds your reader knows. Try the word before showing the picture.' },
   make: { title: 'Make the Number', label: 'Count and place dots', prompt: 'Tap any space to add a dot. Tap again to take it away. Any arrangement works.' },
-  add: { title: 'Add It Up', label: 'Put numbers together', prompt: 'Make a prediction first. Then count on from the blue dots together.' },
+  add: { title: 'Add It Up', label: 'Put numbers together', prompt: 'Tap spaces to add diamonds, enter a number or say it aloud.' },
 } as const
 export type Level = { label: string, hint: string, items: string[] }
 const words = (choose: (card: Card) => boolean) => cards.filter(choose).map(c => c.word)

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { Delete } from 'lucide-react'
 import { has, type View } from './display.ts'
 import { renderScreen } from './screen.ts'
 
@@ -7,6 +8,24 @@ export function LiveCard({ view }: { view: View }) {
   const signature = JSON.stringify(view)
   useLayoutEffect(() => { renderScreen(root.current!, view) }, [signature])
   return <div className="live-card" ref={root} />
+}
+
+// The keypad works independently of the counters. Draft numbers stay on
+// the device entering them until the child explicitly sends a guess.
+export function NumberKeys({value,onDigit,children}:{
+  value:string, onDigit:(digit:string)=>void, children:ReactNode
+}) {
+  return <>
+    <div className="keypad" role="group" aria-label="Enter a number">
+      {[1,2,3,4,5,6,7,8,9,0].map(d=><button key={d} onClick={()=>onDigit(String(d))}>{d}</button>)}
+    </div>
+    <div className="entry">
+      <button aria-label="Erase digit" className="secondary" disabled={!value} onClick={()=>onDigit('erase')}>
+        <Delete aria-hidden="true" />
+      </button>
+      {children}
+    </div>
+  </>
 }
 
 export function HandFrame({ blue, added = 0, offset = 0, onToggle, allowed }: {

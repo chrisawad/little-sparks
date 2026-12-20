@@ -62,9 +62,9 @@ export function validChild(v: unknown, seat: number | 'tv'): v is ChildView {
   switch (v.pad) {
     case 'talk': return view.kind === 'word' || view.kind === 'picture'
     case 'make': return view.kind === 'make'
-    case 'build': return view.kind === 'sum' && view.building && view.total === undefined
+    case 'build':
     case 'retry':
-    case 'predict': return view.kind === 'sum' && !view.building
+    case 'predict': return view.kind === 'sum' && view.total === undefined
     default: return false
   }
 }

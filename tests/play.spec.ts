@@ -2,6 +2,39 @@ import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { button, cell, choose, noOverflow, press, preview, visibleCounters } from './helpers.ts'
 
+test('The picture menus let a child choose a game, a set, and a card without giving away reading pictures', async ({page}) => {
+  await page.goto('/')
+  const tiles = page.locator('.game-tile')
+  await expect(tiles).toHaveCount(4)
+  await expect.poll(() => tiles.locator('img').evaluateAll(images =>
+    images.every(image => (image as HTMLImageElement).naturalWidth && image.getBoundingClientRect().width > 100)
+  )).toBe(true)
+  for (const [mode,selector,count] of [
+    ['name','.set-pictures',3],['read','.letter-tiles',5],['make','.mini-frames',3],['add','.mini-frames',5],
+  ] as const) {
+    await page.locator('[data-game='+mode+'] .game-tile img').click()
+    await expect(page.locator('.levels button > '+selector)).toHaveCount(count)
+    await page.locator('summary').click()
+    if (mode === 'name') await expect(page.locator('.pick-card img')).toHaveCount(20)
+    if (mode === 'read') await expect(page.locator('dialog img')).toHaveCount(0)
+    for (const [width,height,scale] of [[320,568,100],[568,320,100],[320,660,200],[390,844,100]]) {
+      await page.setViewportSize({width,height})
+      await page.evaluate(s => { document.documentElement.style.fontSize = s+'%' },scale)
+      await noOverflow(page)
+    }
+    await press(page,'Close')
+  }
+  await page.locator('[data-game=name] .game-tile').click()
+  await page.locator('summary').click()
+  await button(page,'dog').locator('img').click()
+  await expect(page.locator('.live-card img')).toHaveAttribute('src','./art/p02.webp')
+  await press(page,'Games')
+  await page.locator('[data-game=add] .game-tile').click()
+  await page.locator('.levels button').last().locator('.mini-frame').last().click()
+  await expect(button(page,'Cross 10')).toBeVisible()
+  await expect(page.locator('.keypad')).toBeVisible()
+})
+
 test('A parent can offer private clues, revisit a card and finish a set', async ({ page }) => {
   await page.goto('/')
   const tv = await preview(page)
@@ -132,22 +165,26 @@ test('Predictions stay private, locked dots and retries persist, and the adult c
   await visibleCounters(tv,8)
   await expect(button(page,'Build it')).toHaveCount(0)
   await expect(button(page,'Show answer')).toHaveCount(0)
+  await expect(cell(page,0)).toBeDisabled()
+  await expect(cell(page,10)).toBeDisabled()
+  await cell(page,9).click()
+  await visibleCounters(tv,8,1)
   await press(page,'9')
+  await cell(page,8).click()
+  await press(page,'Undo')
+  await expect(page.locator('.guess')).toHaveText('9')
   await press(page,'Check')
+  await visibleCounters(page,8,1)
   await expect(page.locator('.prompt')).toContainText('different number')
   await press(page,'1')
   await press(page,'2')
   await press(page,'Erase digit')
   await press(page,'1')
   await expect(page.locator('.expression')).toHaveText('8 + 3 = 11')
-  await expect(tv.locator('.question')).toHaveText('+ 3 = ?')
+  await expect(tv.locator('.question')).toHaveText('8 + 3 = ?')
   await press(page,'Check')
-  await expect(tv.locator('.question')).toHaveText('+ 3 = ?')
-  await press(page,'Build it')
-  await expect(cell(page,0)).toBeDisabled()
-  await expect(cell(page,10)).toBeDisabled()
-  await cell(page,9).click()
-  await press(page,'Check')
+  await expect(tv.locator('.question')).toHaveText('8 + 3 = ?')
+  await expect(button(page,'Show answer')).toBeEnabled()
   await visibleCounters(tv,8,1)
   await press(page,'Count on')
   await expect(cell(page,10)).toBeEnabled()
@@ -170,7 +207,6 @@ test('Predictions stay private, locked dots and retries persist, and the adult c
     await choose(page,'add',a+' + '+b)
     await press(page,'Answered aloud')
     await expect(tv.locator('.question')).toHaveText('+ '+b+' = ?')
-    await press(page,'Build it')
     await press(page,'Count on')
     await visibleCounters(tv,a,1)
     await press(page,'Show answer')
@@ -227,8 +263,8 @@ test('Keyboard interaction, reduced motion, and accessible labels', async ({ pag
   await audit()
   await press(page,'Games')
   await choose(page,'add','10 + 3')
-  await press(page,'Answered aloud')
-  await press(page,'Build it')
+  await cell(page,10).click()
+  await press(page,'1')
   await audit()
 })
 
@@ -244,7 +280,6 @@ for (const [width,height,scale] of [[320,568,100],[568,320,100],[390,844,100],[3
       await noOverflow(page)
       if (mode === 'add') {
         await press(page,'Answered aloud')
-        await press(page,'Build it')
         await noOverflow(page)
         await press(page,'Show answer')
       } else if (mode === 'name') await press(page,'Show word')

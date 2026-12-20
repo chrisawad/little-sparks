@@ -1,7 +1,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Check, Delete, Hand, LogOut, MessageCircle, Undo2 } from 'lucide-react'
-import { HandFrame, LiveCard } from '../Board.tsx'
+import { Check, Hand, LogOut, MessageCircle, Undo2 } from 'lucide-react'
+import { HandFrame, LiveCard, NumberKeys } from '../Board.tsx'
 import { count, equation, filled, validAdded, type View } from '../display.ts'
 import { codePattern, type ChildView, type Input } from './protocol.ts'
 import { roomRules } from './rules.ts'
@@ -22,20 +22,22 @@ if (location.hash) history.replaceState(null,'',location.pathname)
 
 type Send = (action:Input)=>void
 
-function Puzzle({view,pad,send}:{view:View,pad:ChildView['pad'],send:Send}) {
+function Puzzle({view,pad,send,draft}:{view:View,pad:ChildView['pad'],send:Send,draft:string}) {
   const toggle = (index:number) => send({kind:'cell',index})
   if (view.kind === 'make') return <div className="math">
     <div className="goal">{view.target}</div>
     <HandFrame blue={view.dots} onToggle={pad === 'make' ? toggle : undefined} />
   </div>
   if (view.kind === 'sum') {
-    const {start,plus,added,total,building} = view
-    const double = building && start+plus>10
+    const {start,plus,added,total} = view
+    const double = start+plus>10
     const allowed = (index:number) => validAdded(start,plus,added ^ (1<<index))
-    const change = pad === 'build' ? toggle : undefined
+    const change = pad !== 'watch' && total === undefined ? toggle : undefined
     const text = equation(start,plus,total)
     return <div className={'math addition' + (double ? ' double' : '')}>
-      <div className={'expression' + (text.length>13 ? ' split' : '')}>{text}</div>
+      <div className={'expression' + (text.length>13 ? ' split' : '')}>
+        {change ? <>{start} + {plus} = <output className="guess" aria-label="Your answer">{draft || '?'}</output></> : text}
+      </div>
       <HandFrame blue={filled(start)} added={added} allowed={allowed} onToggle={change} />
       {double && <HandFrame offset={10} blue={0} added={added} allowed={allowed} onToggle={change} />}
     </div>
@@ -46,26 +48,6 @@ function Puzzle({view,pad,send}:{view:View,pad:ChildView['pad'],send:Send}) {
     <p>{view.kind === 'welcome' ? 'Your grown-up picks a game.' : 'Ready for another turn?'}</p>
   </div>
   return <LiveCard view={view} />
-}
-
-function Guess({send}:{send:Send}) {
-  const [guess,set] = useState('')
-  return <>
-    <div className="child-guess">
-      <output aria-label="Your prediction">{guess || '?'}</output>
-      <button className="secondary" disabled={!guess} aria-label="Erase digit" onClick={()=>set(guess.slice(0,-1))}>
-        <Delete aria-hidden="true" />
-      </button>
-    </div>
-    <div className="keypad" role="group" aria-label="Choose a number">
-      {[1,2,3,4,5,6,7,8,9,0].map(n=><button key={n} onClick={()=>set(
-        guess.length === 2 || guess === '0' ? String(n) : guess+n)}>{n}</button>)}
-    </div>
-    <button className="primary" disabled={!guess} onClick={()=>{
-      if (guess) send({kind:'guess',number:Number(guess)})
-      set('')
-    }}>Send my guess <Check aria-hidden="true" /></button>
-  </>
 }
 
 function tip({puzzle:{view},pad,reply}:ChildView, active:boolean) {
@@ -81,9 +63,9 @@ function tip({puzzle:{view},pad,reply}:ChildView, active:boolean) {
   if (pad === 'talk') return view.kind === 'picture' ? 'What do you see?' : 'Try reading the word.'
   if (pad === 'make') return 'Tap a space to add or take away a dot.'
   if (view.kind === 'sum') {
-    if (pad === 'predict') return 'How many altogether?'
+    if (reply === 'guess' && pad !== 'retry') return 'Your grown-up has your guess.'
     if (pad === 'retry') return 'Count together or try another number.'
-    if (pad === 'build') {
+    if (pad !== 'watch') {
       const added = count(view.added)
       if (added === view.plus) return 'How many now?'
       if (view.start + added >= 10) return 'Use the second frame.'
@@ -99,8 +81,11 @@ function Play({screen,seat}:{screen:ChildView,seat:number}) {
   const who = members[seat-1]
   const active = who === turn
   const canMove = pad !== 'watch'
-  const frame = pad === 'make' || pad === 'build'
-  const guess = pad === 'predict' || pad === 'retry'
+  const guess = canMove && puzzle.view.kind === 'sum'
+  const frame = pad === 'make' || guess
+  const [draft,setDraft] = useState('')
+  const digit = (key:string) => setDraft(value => key === 'erase' ? value.slice(0,-1) :
+    value.length === 2 || value === '0' ? key : value+key)
   const view = puzzle.view
   const game = view.kind === 'make' ? 'make' : view.kind === 'sum' ? 'add' : view.kind === 'picture' ? 'name' : 'read'
   const pending = useRef(0)
@@ -116,20 +101,28 @@ function Play({screen,seat}:{screen:ChildView,seat:number}) {
       <h1 aria-live="polite">{active ? 'Your turn!' : turn ? turn + '’s turn' : 'Let’s play'}</h1>
     </header>
     <div className="child-body">
-      <div className="board panel"><Puzzle view={view} pad={pad} send={send} /></div>
+      <div className="board panel"><Puzzle view={view} pad={pad} send={send} draft={draft} /></div>
       {note && <div className="controls panel">
         <h2 role="status">{note}</h2>
-        {guess && <Guess send={send} />}
-        {canMove && pad !== 'predict' && <div className="actions">
+        {guess && <NumberKeys value={draft} onDigit={digit}>
+          {draft ? <button className="primary" onClick={()=>{
+            send({kind:'guess',number:Number(draft)})
+            setDraft('')
+          }}>Send my guess <Check aria-hidden="true" /></button> :
+          <button className="primary" disabled={reply === 'ready'} onClick={()=>send({kind:'ready'})}>
+            <MessageCircle aria-hidden="true" /> I said it aloud
+          </button>}
+        </NumberKeys>}
+        {canMove && <div className="actions">
           {frame && <button className="secondary" onClick={()=>send({kind:'undo'})}>
             <Undo2 aria-hidden="true" /> Undo</button>}
-          <button className="secondary" disabled={reply === 'help'} onClick={()=>send({kind:'help'})}>
+          {pad !== 'predict' && <button className="secondary" disabled={reply === 'help'} onClick={()=>send({kind:'help'})}>
             <Hand aria-hidden="true" /> Help
-          </button>
+          </button>}
         </div>}
-        {canMove && <button className={guess ? 'text-button' : 'primary'} disabled={reply === 'ready'}
+        {canMove && !guess && <button className="primary" disabled={reply === 'ready'}
           onClick={()=>send({kind:'ready'})}><MessageCircle aria-hidden="true" />
-          {guess ? 'I said it aloud' : 'I’m ready'}
+          I’m ready
         </button>}
       </div>}
     </div>

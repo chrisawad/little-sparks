@@ -18,13 +18,13 @@ The React and TypeScript controller and the standalone TV receiver import [@chri
 | Word before reveal | Printed word and optional highlighted spelling group | Image ID, answer audio and adult prompts |
 | Card after reveal | Image ID and matching word | Parent's evaluation and practice queue |
 | Make the Number | Target, ten cell states and visible feedback | Hints that have not been requested |
-| Add It Up | Starting dots, addend, optional added dots and visible stage | Correct total until reveal, hidden steps and parent guidance |
+| Add It Up | Starting dots, addend and added diamonds from the first tap | Draft answers, private guesses, total until reveal and parent guidance |
 
 The picture allowlist contains `p01` through `p20`. The receiver replaces the old DOM on every accepted change, so a delayed image cannot replace a new card. A reading hint sends only the start and end offsets of a sound group. Occupied cells use a bit mask in row order. The first frame uses bits 0–9 and the second uses bits 10–19. In addition, the locked prefix is implied by the starting number. The preview and receiver compute visual elements from the public message alone.
 
 ## Connections
 
-- **Phone only.** Opening the game and choosing a card never opens the TV picker. The phone saves the current game, optional sound flag, channel ID and Cast session under `little-sparks.tab.v1`. The offline cache uses a separate `little-sparks:` prefix.
+- **Phone only.** Opening the game and choosing a card never opens the TV picker. The phone saves the current game, optional sound flag, channel ID and Cast session under `little-sparks.tab.v1`. The chime defaults to on and remembers an explicit mute under `little-sparks.sound.v1` in local storage. The offline cache uses a separate `little-sparks:` prefix.
 - **Browser fallback.** If the [Cast web sender](https://developers.google.com/cast/docs/web_sender) is unavailable or the picker returns without a TV, choose **Use TV browser**. The phone creates a private room or keeps the current room. The [TV page](https://chrisawad.github.io/little-sparks/tv.html) joins as a read-only viewer using a code or QR link. One phone and a compatible second browser are enough. The [receiver](https://chrisawad.github.io/little-sparks/receiver.html) is reserved for Google Cast.
 - **Developer preview.** On loopback with no receiver ID, a random per-tab identifier joins the controller and `tv.html` on a Little Sparks BroadcastChannel.
 - **Two devices on Wi-Fi.** The optional [home preview](scripts/home.mjs) serves the built controller under a random per-process path on the selected private IP. The QR screen is at `127.0.0.1:4188` on the computer. A local WebSocket carries validated public snapshots only. The first controller holds the connection until it disconnects. If a phone vanishes from Wi-Fi without closing its connection, the TV clears the card after a missed connection check, within about 24 seconds. Use a trusted network. Neither preview needs a Google receiver ID.

@@ -1,0 +1,198 @@
+import { createServer } from 'node:http'
+import { once } from 'node:events'
+import { expect, test, type Page } from '@playwright/test'
+import { button, cell, choose, noOverflow, press, visibleCounters } from './helpers.ts'
+
+test('Install uses the browser prompt in the tap and permits a retry after dismissal', async ({page}) => {
+  await page.goto('/')
+  const install = button(page,'Install')
+  await expect(install).toBeVisible()
+  for (const outcome of ['dismissed','accepted'] as const) {
+    const captured = await page.evaluate(choice => {
+      const event = new Event('beforeinstallprompt', { cancelable: true })
+      Object.assign(event, {
+        prompt() {
+          document.body.dataset.activation = String(navigator.userActivation.isActive)
+          document.body.dataset.prompt = choice
+        },
+        userChoice: Promise.resolve({ outcome: choice }),
+      })
+      return !window.dispatchEvent(event)
+    }, outcome)
+    expect(captured).toBe(true)
+    await install.click()
+    await expect(page.locator('body')).toHaveAttribute('data-activation','true')
+    await expect(page.locator('body')).toHaveAttribute('data-prompt',outcome)
+    await expect(page.locator('dialog')).toHaveCount(0)
+    if (outcome === 'dismissed') await expect(install).toBeEnabled()
+  }
+  await expect(install).toHaveCount(0)
+})
+
+test('Safari gets Home Screen steps and an installed app hides Install', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone) Mobile Safari' })
+    window.addEventListener('beforeinstallprompt', e => e.stopImmediatePropagation())
+  })
+  await page.goto('/')
+  await press(page,'Install')
+  await expect(page.getByRole('dialog')).toContainText('Add to Home Screen')
+  await expect(page.getByRole('dialog')).toContainText('Open as Web App')
+  await noOverflow(page)
+  await press(page,'Back to games')
+  await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')))
+  await expect(button(page,'Install')).toHaveCount(0)
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+  await page.reload()
+  await expect(page.locator('.landing')).toBeVisible()
+  await expect(button(page,'Install')).toHaveCount(0)
+})
+
+test('Only this installed web app suppresses the install button in a regular tab', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'getInstalledRelatedApps', { value: async () => [{platform:'webapp'}] })
+    window.addEventListener('beforeinstallprompt', e => e.stopImmediatePropagation())
+  })
+  await page.goto('/')
+  await expect(page.locator('.landing')).toBeVisible()
+  await expect(button(page,'Install')).toHaveCount(0)
+})
+
+test('Old addition cards recover in one step and the previous silent default becomes sound on', async ({page}) => {
+  await page.goto('/')
+  await choose(page,'add','8 + 3')
+  await cell(page,9).click()
+  await page.evaluate(() => {
+    const key = 'little-sparks.tab.v1'
+    const save = JSON.parse(sessionStorage.getItem(key)!)
+    save.game.run.turn.phase = 'build'
+    save.sound = false
+    sessionStorage.setItem(key,JSON.stringify(save))
+  })
+  await page.reload()
+  await expect(button(page,'Sound')).toHaveAttribute('aria-pressed','true')
+  await visibleCounters(page,8,1)
+  await press(page,'1')
+  await cell(page,8).click()
+  await press(page,'1')
+  await expect(page.locator('.guess')).toHaveText('11')
+  await expect(button(page,'Check')).toBeVisible()
+  await page.evaluate(() => {
+    const key = 'little-sparks.tab.v1'
+    const save = JSON.parse(sessionStorage.getItem(key)!)
+    save.game.run.turn.phase = 'build'
+    save.game.run.turn.checked = false
+    sessionStorage.setItem(key,JSON.stringify(save))
+  })
+  await page.reload()
+  await expect(page.locator('.guess')).toHaveText('11')
+  await expect(button(page,'Show answer')).toBeVisible()
+  await cell(page,10).click()
+  await expect(page.locator('.sum-note')).toContainText('That’s right')
+})
+
+// Isolate each test on a fresh origin. Change the generated worker's version
+// and mark its cached HTML so the browser must actually activate a new cache.
+async function releaseServer() {
+  let version = 1
+  const server = createServer(async (request, response) => {
+    try {
+      const path = new URL(request.url!, 'http://localhost').pathname
+      const result = await fetch('http://127.0.0.1:4220' + path)
+      response.writeHead(result.status, {
+        'Content-Type': result.headers.get('content-type') ?? 'application/octet-stream',
+        'Cache-Control': 'no-store',
+      })
+      if (path === '/sw.js') {
+        response.end((await result.text()).replace(/const version = "[^"]+"/, 'const version = "test-' + version + '"'))
+      } else if (path === '/' || path === '/index.html') {
+        response.end((await result.text()).replace('<html ', '<html data-release="' + version + '" '))
+      } else response.end(Buffer.from(await result.arrayBuffer()))
+    } catch {
+      response.destroy()
+    }
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  const address = server.address()
+  if (!address || typeof address === 'string') throw Error('Missing test server address')
+  return {
+    url: 'http://127.0.0.1:' + address.port + '/',
+    async publish(page: Page) {
+      ++version
+      await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update() })
+      await expect(button(page,'Update now')).toBeVisible({timeout:15000})
+    },
+    close() { server.close(); server.closeAllConnections() },
+  }
+}
+
+test.describe('PWA release lifecycle', () => {
+  test.use({ serviceWorkers:'allow' })
+  test('The real manifest keeps its identity, scope and installable icons', async ({page,context}) => {
+    await page.goto('/')
+    await page.evaluate(async () => { await navigator.serviceWorker.ready })
+    const cdp = await context.newCDPSession(page)
+    const {errors, data} = await cdp.send('Page.getAppManifest')
+    expect(errors).toEqual([])
+    const manifest = JSON.parse(data!)
+    expect(manifest).toMatchObject({id:'./',start_url:'./',scope:'./',display:'standalone'})
+    expect(manifest.icons.map((icon:{sizes:string}) => icon.sizes)).toContain('512x512')
+    expect((await cdp.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([])
+    await expect(button(page,'Update now')).toHaveCount(0)
+  })
+
+  test('An update waits for consent, protects unsaved work and restores a partially answered card offline', async ({page,context}) => {
+    const releases = await releaseServer()
+    try {
+      await page.goto(releases.url)
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+      await expect(button(page,'Update now')).toHaveCount(0)
+      await choose(page,'add','8 + 3')
+      await cell(page,8).click()
+      await press(page,'1')
+      await releases.publish(page)
+      await expect(page.locator('html')).toHaveAttribute('data-release','1')
+      await noOverflow(page)
+      await press(page,'Later')
+      await expect(button(page,'Update now')).toHaveCount(0)
+      await cell(page,9).click()
+      await page.reload()
+      await expect(button(page,'Update now')).toBeVisible()
+      await page.evaluate(() => { Storage.prototype.setItem = () => { throw Error('blocked') } })
+      await press(page,'Update now')
+      await expect(page.locator('.warning')).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('data-release','1')
+      await visibleCounters(page,8,2)
+      await page.reload()
+      await expect(button(page,'Update now')).toBeVisible()
+      const other = await context.newPage()
+      await other.goto(releases.url)
+      await expect(button(other,'Update now')).toBeVisible()
+      await press(other,'Later')
+      await expect(other.locator('.update-notice')).toHaveCount(0)
+      await choose(other,'make','6')
+      await cell(other,4).click()
+      await context.setOffline(true)
+      await press(page,'Update now')
+      await expect(page.locator('html')).toHaveAttribute('data-release','2',{timeout:15000})
+      await expect(page.locator('.guess')).toHaveText('1')
+      await visibleCounters(page,8,2)
+      await expect(button(page,'Update now')).toHaveCount(0)
+      await cell(page,10).click()
+      await press(page,'1')
+      await press(page,'Check')
+      await press(page,'Show answer')
+      await expect(page.locator('.expression')).toHaveText('8 + 3 = 10 + 1 = 11')
+      await expect(other.locator('html')).toHaveAttribute('data-release','1')
+      await visibleCounters(other,1)
+      await press(other,'Games')
+      await press(other,'Update now')
+      await expect(other.locator('html')).toHaveAttribute('data-release','2')
+      await expect(other.locator('.landing')).toBeVisible()
+    } finally {
+      await context.setOffline(false)
+      releases.close()
+    }
+  })
+})

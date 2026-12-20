@@ -6,11 +6,18 @@
 
 ## Play at home
 
-Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s device. Choose a game and a set, or expand **Choose the first card** to try a specific example. The first load needs internet access. Once the game is cached you can use that same GitHub Pages address for offline play.
+Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s device. Tap a large picture to choose a game. Each set shows a picture, letter tile or miniature counting frame. Expand **Choose the first card** for a specific example. Reading choices keep the pictures hidden. The first load needs internet access. Once the game is cached you can use that same GitHub Pages address for offline play.
 
 - **Cast** shares just the puzzle with a Chromecast. In Chrome on Android, tap **Cast**, choose your TV and keep playing. Select **Connected** → **Stop casting** to return to phone-only play. The card stays in place. While [the receiver](CAST.md) is in private testing, the TV must be registered as a test device in the same Google Cast developer account.
 - **Cast** → **Use TV browser** appears when direct casting is unavailable or no TV was selected. On an iPhone or iPad, use this option to show the puzzle on a second screen. Open [littlesparks.chrisawad.com/tv](https://littlesparks.chrisawad.com/tv) in the TV’s browser, enter the six-character code from the phone and choose **Watch on TV**. The display needs a browser with WebRTC. A tablet can also scan the TV QR code. Your phone keeps the controls.
 - **Family** lets you [invite children](#add-a-childs-phone-or-tablet) to join from other devices. This works independently of casting.
+
+### Install, sound and updates
+
+- Tap **Install** next to **How to play** in the game menu and confirm the browser’s install prompt. On Android you can also choose **Add to Home screen** → **Install** in Chrome. On iPhone or iPad, open the game in Safari and choose **Share** → **Add to Home Screen**. Enable **Open as Web App** if offered, then tap **Add**.
+- The phone chime is on by default. Tap the speaker to mute it. The game remembers the choice on this device when browser storage is available. There’s no microphone or automatic speech grading.
+- A new release downloads in the background. When the update is ready, choose **Update now** to reload this tab with the current card, counters and answer, or **Later** to keep playing. The update button stays on the game menu. If the tab can’t save your round, finish the set first.
+- After the first successful online load, the installed game can play all four activities offline. Connecting to a family room or TV needs a connection.
 
 ### Add a child’s phone or tablet
 
@@ -51,14 +58,14 @@ To join the local Wi-Fi preview as a child, use `http://<computer Wi-Fi address>
 
 Run `node --run preview -- --host 127.0.0.1 --port 4186 --strictPort` and open [Little Sparks](http://127.0.0.1:4186/). Play directly or select **TV preview** → **Open TV preview** and move the second tab to another screen. This mode links tabs within the same browser. To simulate a tablet on the same computer, select **Family** → **Create private room** → **Open child screen**. Tap **Join room** there, then select its symbol in the parent tab.
 
-The standard production game caches its local cards, fonts and screens after the first successful load on localhost or HTTPS. Refreshing the same tab restores the round when tab storage is available. Closing a tab can discard its round. The optional phone chime starts muted. The game never uses the microphone.
+The standard production game caches its local cards, fonts and screens after the first successful load on localhost or HTTPS. Refreshing the same tab restores the round when tab storage is available. Closing a tab can discard its round.
 
 ## What to try first
 
 - **Name It** — Choose the dog. Ask the question and wait. **Give a choice** and **Model it** stay on the phone. **Show word** adds the name to the TV and offers something to do together.
 - **Read It** — Start with short **a** or **u**. Once **sh** is familiar, choose **fish**. Tap **Sound it out** and **Next sound** to highlight **f**, **i** and **sh**. Use **Got it** or **Read together** → **Show picture** to reveal the illustration.
 - **Make the Number** — Choose 6 and place three dots on each row. **Check** accepts the arrangement. **Show another way** and **See your way** let you compare without losing your work. Choose 0 and check an empty frame.
-- **Add It Up** — Pick **Cross 10**. Predict 8 + 3 out loud and tap **Answered aloud**, or enter a prediction and tap **Check**. Select **Build it**. Fill the two gaps, then put the last diamond in the second frame. The question mark stays until **Show answer**.
+- **Add It Up** — Pick **Cross 10**. Try **8 + 3**. Tap the two gaps in the first frame and put a diamond in the second frame. Enter a number at any time and tap **Check**, or use **Answered aloud**. The diamonds stay in place on a retry. Only **Show answer** reveals the total to the TV.
 
 Each set has three cards. **Again later** marks one for an optional review after the set. **Repeat** resets the same card. **Finish** ends the set early. **Games** returns to the menu. Selecting a different set starts a new round.
 
@@ -85,7 +92,7 @@ Imagine a red ball. In **Name It**, the two-year-old sees the picture and hears 
 | **Name It** | One clear picture on a quiet background. No printed answer until reveal. | The adult sees the word, a question, two choices if helpful and a real-world follow-up. Tap to name it together, see it again later or move on. |
 | **Read It** | One lowercase word with generous spacing. After success, keep the word visible and show the matching picture. | The adult can mark **Got it**, show the sound groups, **Read together** or skip. Keep picture hints and automatic pronunciation off until the attempt. |
 | **Make the Number** | A target numeral above a ten-frame, always five columns by two rows. | The child taps any cell to add or remove one dot. Both screens update immediately. **Check** compares the number of dots to the target. |
-| **Add It Up** | A ten-frame with a starting group of dots, then **+ 3 = ?**. The full equation appears with the answer. | The child predicts aloud or taps an answer. **Build it** lets them add three distinct counters while the starting dots remain fixed. |
+| **Add It Up** | A ten-frame with a starting group of dots, then **+ 3 = ?**. The full equation appears with the answer. | The keypad and frames work together from the first tap. Starting dots stay fixed. Tap to add or remove a diamond, type a number or answer aloud. |
 
 ## How a round could feel
 
@@ -107,7 +114,7 @@ If the target is seven and six are filled, try “You have six. What would make 
 **Add It Up** — Show the first frame below. Let the child try before offering help. The second frame shows what happens after three taps. Use shape as well as color to distinguish the new dots.
 
 ```text
-     What is it?                  Build it
+     What is it?                  After reveal
 
     ● ● ● ● ●                   ● ● ● ● ●
     ● ○ ○ ○ ○  + 3 = ?          ● ◆ ◆ ◆ ○    6 + 3 = 9

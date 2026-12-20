@@ -14,7 +14,7 @@
   .playing .bar .bubble:first-child svg { display:none }
 }
 .room-status, .room-status > button, .choose-player button, .player-tag, .child-head, .child-symbol,
-.child-guess, .exit-room { display:flex; align-items:center; justify-content:center; gap:.55rem }
+.exit-room { display:flex; align-items:center; justify-content:center; gap:.55rem }
 .room-status {
   flex-wrap:wrap;
   margin:1rem auto 0;
@@ -82,13 +82,11 @@
 .child-body .controls h2 { color:var(--deep); font-size:1.45rem; margin-bottom:.2rem }
 .child-body .live-card { min-height:clamp(14rem,35vh,23rem) }
 .child-body .board { min-height:auto }
-.child-body .math .ten-frame { max-width:25rem }
+.child-body .math:not(.double) .ten-frame { max-width:25rem }
 .child-wait,.child-join { text-align:center; padding:clamp(1rem,5vw,2rem) }
 .child-wait p,.child-join p { color:var(--shade); margin-block:.6rem }
 .child-join { width:min(100%,25rem) }
 .child-join h1 { font-size:2.2rem }
-.child-guess output { color:var(--deep); font:620 2.5rem/1 var(--round); min-width:4rem }
-.child-guess button { width:3.25rem; height:3.25rem }
 .exit-room { margin-top:.5rem }
 .exit-room .text-button { background:#fffefa }
 @media (min-width:52rem) {

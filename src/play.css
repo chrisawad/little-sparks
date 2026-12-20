@@ -65,19 +65,69 @@ dialog .text-button { width: 100%; margin-top: .35rem }
 .explain h2 { margin: 0 0 .2rem; font-size: 1.2rem }
 .levels { display: grid; gap: .7rem }
 .levels button {
+  display: grid;
+  grid-template-columns: 4.9rem minmax(0, 1fr) auto;
+  gap: .78rem;
   background: var(--pale);
   color: var(--deep);
   justify-content: space-between;
   text-align: left;
   box-shadow: 0 2px 0 var(--bottom);
-  padding: .8rem 1rem;
+  padding: .65rem .85rem;
+  min-height: 4.8rem;
 }
 .levels strong { font: 590 1.24rem/1.24 var(--round) }
 .levels small { display: block; font-size: .96rem; font-weight: 730; color: #455673; margin-top: .12rem }
+.set-pictures { position: relative; width: 100%; height: 3.75rem }
+.set-pictures img { position: absolute; top: 0; left: -4%; width: 78%; aspect-ratio: 1; object-fit: contain }
+.set-pictures img + img { inset: auto -6% -3% auto; width: 56%; filter: drop-shadow(0 2px 1px #71412225) }
+.letter-tiles { display: flex; position: relative; justify-content: center; align-items: center }
+.letter-tiles span {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.85rem;
+  padding-bottom: .2rem;
+  color: #50348d;
+  background: #d2c0ff;
+  border: 2px solid white;
+  box-shadow: 0 3px 0 #a590e2;
+  border-radius: .7rem;
+  font: 700 1.65rem/1 var(--reading);
+  transform: rotate(-7deg);
+}
+.letter-tiles span:nth-child(2) { transform: rotate(6deg); background: #ffe69c; box-shadow: 0 3px 0 #efbb62; color: #79411b }
+.letter-tiles svg { position: absolute; top: -.58rem; right: -.25rem; color: #8556c7; fill: #fff }
+.mini-frames { display: grid; gap: .22rem; width: 100%; max-width: 5rem }
+.mini-frame {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4%;
+  padding: 7% 6%;
+  aspect-ratio: 2.15;
+  border: 1.5px solid #a6b7c9;
+  border-radius: .45rem;
+  background: white;
+  align-items: center;
+  justify-items: center;
+}
+.mini-frame i { width: 90%; aspect-ratio: 1; border-radius: 50%; background: #e5edf2 }
+.mini-frame .blue-counter { background: #2971d5; box-shadow: inset 0 -2px #1753a8 }
+.mini-frame .gold-counter {
+  width: 77%;
+  border-radius: 22%;
+  transform: rotate(45deg);
+  background: #f5682d;
+  box-shadow: inset -1px -1px #bb451e;
+}
 details { margin-top: .9rem }
 summary { min-height: 44px; padding: .8rem 0; color: var(--deep) }
 .pick-card { display: flex; flex-wrap: wrap; gap: .55rem; padding: .2rem }
 .pick-card button { padding-inline: .8rem }
+dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(5.3rem,100%), 1fr)) }
+.pick-card button:has(img, .mini-frames) { flex-direction: column; padding: .6rem .3rem; gap: .34rem }
+.pick-card img { width: min(100%, 4.5rem); height: auto; aspect-ratio: 1; object-fit: contain }
+[data-game=read] .pick-card button { font: 700 1.2rem/1.25 var(--reading) }
 .cast-options { border-bottom: 2px solid #e5e9ee; padding-bottom: .85rem }
 .cast-options [role=status] p { margin-bottom: .45rem }
 
@@ -209,7 +259,42 @@ summary { min-height: 44px; padding: .8rem 0; color: var(--deep) }
   line-height: 1.12;
 }
 .expression.split { font-size: clamp(1.45rem, .6rem + 5.5cqw, 2.3rem); text-wrap: balance }
-.guess { color: var(--deep) }
+.guess {
+  display: inline-block;
+  color: var(--deep);
+  min-width: 1.44em;
+  padding: 0 .1em;
+  background: var(--pale);
+  border: 2px dashed var(--bottom);
+  border-radius: .3em;
+}
+.controls .prompt.sum-note {
+  flex-direction: row;
+  align-items: center;
+  padding: .7rem .8rem;
+  gap: .75rem;
+  flex: none;
+  justify-content: flex-start;
+}
+.tally {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex: none;
+  padding: .34rem .7rem;
+  font-weight: 900;
+  color: var(--deep);
+  background: white;
+  border-radius: 1.4rem;
+}
+.tally::before {
+  content: "";
+  width: .82rem;
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  border-radius: 22%;
+  background: linear-gradient(130deg, #ffab44, #f5602b 58%, #d23d19);
+}
 .math.double { gap: 1rem; padding-block: 1.25rem }
 .math.double .ten-frame { max-width: 24rem }
 .keypad { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: .58rem }
@@ -300,7 +385,10 @@ summary { min-height: 44px; padding: .8rem 0; color: var(--deep) }
   [data-game="make"] .tile-copy strong { font-size: 1.09rem }
   .tile-copy > span { font-size: .84rem }
   .go { width: 1.55rem }
-  .how { margin-top: 1rem }
+  .landing-actions { margin-top: 1rem }
+  .game-tile { grid-template-rows: auto; justify-items: start; text-align: left }
+  .game-tile img { width: 100% }
+  .game-tile .go { display: grid }
   .round { width: 100%; margin-block: .7rem 0 }
   .round-head { gap: .45rem; margin-bottom: .7rem }
   .round-title { display: flex; gap: .7rem }
@@ -358,7 +446,11 @@ summary { min-height: 44px; padding: .8rem 0; color: var(--deep) }
   .explain { grid-template-columns: 1fr }
   .explain > svg { display: none }
   dialog { width: calc(100% - 24px); padding: 14px; border-radius: 20px }
-  .levels button { padding: .5rem }
+  .levels button { padding: .5rem; grid-template-columns: minmax(0, 1fr) auto }
+  .levels button > :first-child { width: 4rem; grid-column: 1 / -1; justify-self: center }
+  .levels button .letter-tiles { width: 5rem }
+  .controls .prompt.sum-note { flex-direction: column }
+  .install-intro { flex-wrap: wrap }
   .levels button > span { min-width: 0 }
 }
 @container game (min-width: 18.01rem) and (max-width: 31rem) {
@@ -367,4 +459,44 @@ summary { min-height: 44px; padding: .8rem 0; color: var(--deep) }
   .actions.edit .secondary { flex-basis: 4.5rem }
   .play-area { grid-template-columns: minmax(0,1fr) }
   .board { position: static }
+}
+
+/* Let the keypad and both frames share a phone screen. Keep each cell
+   and action at least 44px even when a short phone needs to scroll. */
+@media (max-width: 53rem) and (orientation: portrait) {
+  [data-game=add] .round { margin-block: .65rem 0 }
+  [data-game=add] .round-head { margin-bottom: .55rem }
+  [data-game=add] .play-area { gap: .68rem }
+  [data-game=add] .controls { padding: .65rem; gap: .55rem }
+  [data-game=add] .prompt.sum-note { padding: .52rem .65rem; gap: .55rem }
+  [data-game=add] .turn-links { margin-top: .65rem }
+  .math.double { padding-block: .5rem; gap: .4rem }
+  .math.double .ten-frame { max-width: max(235px, min(16rem, 28svh)) }
+  .math.addition .expression:not(.split) { font-size: 2.28rem }
+}
+@container game (min-width: 18.01rem) and (max-width: 25rem) {
+  [data-game=add] .actions.edit { gap: .4rem }
+  [data-game=add] .actions.edit .secondary { flex: 1 1 0; flex-direction: row; gap: .26rem }
+  [data-game=add] .actions.edit .secondary:last-child { flex-grow: 1.32 }
+  [data-game=add] .entry { gap: .5rem; grid-template-columns: 3rem 1fr }
+  [data-game=add] .entry button { padding-inline: .45rem; font-size: 1.12rem }
+}
+@container game (min-width: 18.01rem) and (max-width: 21rem) {
+  [data-game=add] .round-head { gap: .35rem }
+  [data-game=add] .round-head .level-link { padding-inline: .48rem; font-size: .84rem }
+  [data-game=add] .progress { font-size: .8rem }
+  [data-game=add] .round-title h1 { font-size: 1.4rem }
+  [data-game=add] .actions.edit svg { display: none }
+  [data-game=add] .entry button { font-size: 1rem }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  .app.playing[data-game=add] { padding-top: max(.5rem,env(safe-area-inset-top)) }
+  [data-game=add] .round { margin-top: .35rem }
+  [data-game=add] .round-head { margin-bottom: .35rem }
+  [data-game=add] .controls { padding: .5rem; gap: .44rem }
+  [data-game=add] .entry button { min-height: 44px; padding-block: .44rem }
+  [data-game=add] .prompt.sum-note { padding: .32rem .52rem }
+  [data-game=add] .prompt.sum-note p { font-size: .9rem }
+  .math.double { padding-block: .32rem; gap: .3rem }
+  .math.addition .expression:not(.split) { font-size: 1.94rem }
 }

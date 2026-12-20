@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import {
-  ArrowRight, BookOpen, Check, ChevronRight, Eye, Hand, Image as Picture, Lightbulb, ListChecks,
-  MessageCircle, MessagesSquare, Repeat2, Sparkles, Undo2, Eraser, Delete, Plus,
+  ArrowRight, BookOpen, Check, ChevronRight, Eye, Hand, Image as Picture, Lightbulb,
+  MessageCircle, MessagesSquare, Repeat2, Sparkles, Undo2, Eraser, Plus,
 } from 'lucide-react'
 import { byWord, type Card } from './deck.ts'
 import { update } from './controller.ts'
@@ -11,7 +11,7 @@ import {
   play, predict, publicView, toggle, undo, type AddTurn, type Game, type MakeTurn,
   type NameTurn, type ReadTurn, type Run, type Turn,
 } from './game.ts'
-import { HandFrame, LiveCard } from './Board.tsx'
+import { HandFrame, LiveCard, NumberKeys } from './Board.tsx'
 
 type Props = { game: Game, run: Run, item: string }
 type Submit = (turn: Turn, celebrate?: boolean) => void
@@ -96,14 +96,13 @@ function Board({ turn, item, send }: { turn: MakeTurn | AddTurn, item: string, s
   }
   const [a, b] = operands(item)
   const revealed = turn.phase === 'answer'
-  const build = turn.phase === 'build'
-  const second = (build || revealed) && a + b > 10
+  const second = a + b > 10
   const text = equation(a, b, revealed ? a + b : undefined)
-  const change = build ? (index: number) => send(buildAt(turn, a, b, index)) : undefined
+  const change = !revealed ? (index: number) => send(buildAt(turn, a, b, index)) : undefined
   const allowed = (index: number) => canAddAt(turn, a, b, index)
   return <div className={'math addition' + (second ? ' double' : '')}>
     <div className={'expression' + (text.length > 13 ? ' split' : '')}>
-      {turn.phase === 'predict' && turn.guess ? <>{a} + {b} = <span className="guess">{turn.guess}</span></> : text}
+      {!revealed ? <>{a} + {b} = <output className="guess" aria-label="Your answer">{turn.guess || '?'}</output></> : text}
     </div>
     <HandFrame blue={filled(a)} added={turn.dots} allowed={allowed} onToggle={change} />
     {second && <HandFrame blue={0} added={turn.dots} offset={10} allowed={allowed} onToggle={change} />}
@@ -156,63 +155,42 @@ function MakeNumber({ turn, target, send }: { turn: MakeTurn, target: number, se
 }
 
 function AddItUp({ turn, item, send }: { turn: AddTurn, item: string, send: Submit }) {
-  const [a, b] = operands(item)
+  const [a,b] = operands(item)
   const n = count(turn.dots)
   const remaining = b - n
-  const build = () => send({ ...turn, phase: 'build', checked: false })
-  const tryNumber = () => send({ ...turn, phase: 'predict', guess: '', checked: false })
-  const show = <button className={turn.phase === 'build' && !remaining ? 'primary' : 'secondary'}
-    onClick={() => send(answer(turn, a, b), true)}><Eye aria-hidden="true" /> Show answer</button>
   if (turn.phase === 'answer') return <Note title="Count on together" icon={<Sparkles aria-hidden="true" />}>
     <h2>{a < 10 && a + b > 10 ? 'Make ten, then add ' + (a + b - 10) + '.' :
       a + b === 10 ? 'A full frame makes ten!' : a + ' and ' + b + ' make ' + (a + b) + '.'}</h2>
     <p>Start at {a}. Point to each diamond as you say “{Array.from({ length: b }, (_, i) => a + i + 1).join(', ')}.”</p>
   </Note>
-  if (turn.phase === 'build') return <>
-    <Note title={'Start at ' + a} icon={<Hand aria-hidden="true" />}>
-      <h2>{remaining === 0 ? 'You added ' + b + '!' : turn.checked ? 'You added ' + n + '. Can you add ' + b + ' in all?' :
-        a < 10 && a + b > 10 && a + n < 10 ? 'Fill the first frame.' :
-        a + n >= 10 ? 'Use the second frame.' : 'Add ' + b + (b === 1 ? ' diamond.' : ' diamonds.')}</h2>
-      <p>{remaining === 0 ? 'How many are there altogether?' : a + n === 10 && n > 0 ?
-        'That makes ten. How many diamonds are left to add?' : n > 0 ?
-        'Count on from ' + a + '. Say “' + Array.from({length:n}, (_,i) => a+i+1).join(', ') + '…” What comes next?' :
-        'Tap a space or count on one at a time. The blue dots stay put.'}</p>
-    </Note>
+  const tried = turn.checked || turn.phase === 'spoken' || turn.phase === 'tried'
+  const retry = turn.checked && turn.phase === 'predict'
+  const prompt = retry ? 'Try a different number. Your diamonds stay put.' :
+    remaining && n && a + n === 10 ? 'You made ten. How many diamonds are left?' :
+    turn.phase === 'tried' ? (remaining ? 'That’s right! Can you show it with diamonds?' : 'That’s right! Your diamonds match.') :
+    !remaining ? 'How many altogether?' :
+    n ? 'Count on from ' + a + '. Say “' + Array.from({length:n}, (_, i) => a+i+1).join(', ') + '…”' :
+    a === 10 ? 'Tap the second frame to add ' + b + (b === 1 ? ' diamond.' : ' diamonds.') :
+    'Tap spaces to add ' + b + (b === 1 ? ' diamond.' : ' diamonds.')
+  return <>
+    <div className="prompt sum-note" role="status">
+      <span className="tally">{n} of {b}</span>
+      <p>{prompt}</p>
+    </div>
     <EditBoard turn={turn} send={send} extra={
-      <button className="secondary" disabled={remaining === 0} onClick={() => send(countOn(turn,a,b))}>
+      <button className="secondary" disabled={!remaining || (!tried && !n)} onClick={() => send(countOn(turn,a,b))}>
         <Plus aria-hidden="true" /> Count on
       </button>
     } />
-    {remaining > 0 ? <div className="actions">
-      <button className="secondary" onClick={() => send({ ...turn, checked: true })}><Check aria-hidden="true" /> Check</button>
-      {show}
-    </div> : show}
-  </>
-
-  const guessing = turn.phase === 'predict'
-  const retry = guessing && turn.checked
-  return <>
-    <Note title={guessing ? 'Make a prediction' : 'Explore together'} icon={<MessageCircle aria-hidden="true" />}>
-      <h2>{retry ? 'Let’s count together.' : guessing ? 'How many altogether?' : 'Ready to see how?'}</h2>
-      <p>{retry ? 'Try a different number or build it one step at a time.' : guessing ?
-        'Say it out loud or tap your answer.' : 'Build it with counters or reveal the answer together.'}</p>
-    </Note>
-    {guessing && <>
-      <div className="keypad" role="group" aria-label="Enter a prediction">
-        {[1,2,3,4,5,6,7,8,9,0].map(d => <button key={d} onClick={() => send(predict(turn, String(d)))}>{d}</button>)}
-      </div>
-      {turn.guess ? <div className="entry">
-        <button aria-label="Erase digit" className="secondary" onClick={() => send(predict(turn,'erase'))}><Delete aria-hidden="true" /></button>
+    <NumberKeys value={turn.guess} onDigit={d => send(predict(turn,d))}>
+      {tried || (!turn.guess && !remaining) ?
+        <button className="primary" onClick={() => send(answer(turn,a,b),true)}><Eye aria-hidden="true" /> Show answer</button>
+        : turn.guess ?
         <button className="primary" onClick={() => send(checkGuess(turn,a,b))}><Check aria-hidden="true" /> Check</button>
-      </div> : <button className="primary" onClick={() => send({ ...turn, phase: 'spoken' })}>
-        <MessageCircle aria-hidden="true" /> Answered aloud
-      </button>}
-    </>}
-    {(!guessing || retry) && <>
-      <button className={retry ? 'secondary' : 'primary'} onClick={build}><ListChecks aria-hidden="true" /> Build it</button>
-      {show}
-      {!guessing && <button className="text-button" onClick={tryNumber}>Try a number</button>}
-    </>}
+        : <button className="primary" onClick={() => send({ ...turn, phase: 'spoken' })}>
+          <MessageCircle aria-hidden="true" /> Answered aloud
+        </button>}
+    </NumberKeys>
   </>
 }
 

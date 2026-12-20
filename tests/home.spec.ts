@@ -140,8 +140,6 @@ test('Optional Wi-Fi preview connects isolated browsers without sharing private 
     await expect(tv.locator('.print')).toHaveText('dog')
     await press(phone,'Games')
     await choose(phone,'add','8 + 3')
-    await press(phone,'Answered aloud')
-    await press(phone,'Build it')
     for (const i of [8,9]) await cell(phone,i).tap()
     await visibleCounters(tv,8,2)
     await tv.reload()
