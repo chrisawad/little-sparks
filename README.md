@@ -11,6 +11,21 @@ Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s 
 - **Cast** shares just the puzzle with a Chromecast. In Chrome on Android, tap **Cast**, choose your TV and keep playing. Select **Connected** → **Stop casting** to return to phone-only play. The card stays in place. While [the receiver](CAST.md) is in private testing, the TV must be registered as a test device in the same Google Cast developer account.
 - **Family** lets you [invite children](#add-a-childs-phone-or-tablet) to join from other devices. This works independently of casting.
 
+### Add a child’s phone or tablet
+
+1. On the grown-up’s phone, select **Family** → **Create private room**. This also works during a card.
+2. On each child’s device, scan the **QR code on the grown-up’s phone** and tap **Join room**. Children can also open [the child page](https://chrisawad.github.io/little-sparks/play.html) and enter the six-character code.
+3. Pick the symbol shown on the child’s screen, such as **Star**. The selected child can place counters, predict a number or signal that they’re ready. Everyone else follows the puzzle. Tap **Star’s turn** to pick another child, or **My phone** to take over. The counters stay in place.
+4. Only the grown-up gives hints, checks the number, reveals answers, changes cards and controls the TV. **Room** → **End room** → **End for everyone** disconnects the children and leaves the game on the parent’s phone.
+
+The room supports the grown-up and up to seven child devices. No accounts or player names are needed. [How rooms work and recover](FAMILY.md)
+
+### What’s public and what to keep private
+
+Share the [game link](https://littlesparks.chrisawad.com/) freely. The site, code and artwork are public. The phone uses the receiver’s [application ID](https://developers.google.com/cast/docs/web_sender/integrate) to request a Cast session, so the ID is visible in the downloaded app.
+
+Keep the room code, QR and invitation link within the family. Anyone with an active code can join and see the puzzle. If an unfamiliar symbol appears, end the room and start a new one. The phone saves the current game in the browser tab. [Family rooms](FAMILY.md#implementation) use an online connection service to link devices. [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) logs visitor IP addresses for security.
+
 ## Optional development previews
 
 Use Node.js 24 and npm with Git subdirectory support (verified with npm 11.21.3). From the project folder, run `npm ci` on a fresh checkout, then `npm run build`. Keep the preview process running while playing. With dependencies installed, `node --run build` also works without npm on the command path.
@@ -29,14 +44,7 @@ Use Node.js 24 and npm with Git subdirectory support (verified with npm 11.21.3)
 
 The Wi-Fi preview uses a local HTTP connection, so use it on a trusted home network. It serves the built game on the selected private address. Only the computer can open the join screen. It keeps the latest public puzzle in memory while a controller is connected. No account, external QR service, permanent server or Google Cast ID is needed for this preview.
 
-### Add a child’s phone or tablet
-
-1. On the grown-up’s phone, select **Family** → **Create private room**. This also works during a card.
-2. On each child’s device, scan the **QR code on the grown-up’s phone** and tap **Join room**. Children can also open [the child page](https://chrisawad.github.io/little-sparks/play.html) and enter the six-character code. For a local Wi-Fi preview only, use `http://<computer Wi-Fi address>:4188/play/`. Anyone with the code can request a seat, so share it only with family.
-3. Pick the symbol shown on the child’s screen, such as **Star**. The selected child can place counters, predict a number or signal that they’re ready. Everyone else follows the puzzle. Tap **Star’s turn** to pick another child, or **My phone** to take over. The counters stay in place.
-4. Only the grown-up gives hints, checks the number, reveals answers, changes cards and controls the TV. **Room** → **End room** → **End for everyone** disconnects the children and leaves the game on the parent’s phone.
-
-The room supports the grown-up and up to seven child devices. No accounts or player names are needed. Skip **Family** entirely for the original one-phone game. [How rooms work and recover](FAMILY.md)
+To join the local Wi-Fi preview as a child, use `http://<computer Wi-Fi address>:4188/play/`.
 
 ### One screen or two browser tabs
 

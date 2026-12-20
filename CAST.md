@@ -33,7 +33,7 @@ The picture allowlist contains `p01` through `p20`. The receiver replaces the ol
 ## Private Chromecast test
 
 1. Use [the Little Sparks game](https://chrisawad.github.io/little-sparks/) and its dedicated [receiver page](https://chrisawad.github.io/little-sparks/receiver.html). Keep its path and registration independent of Doodle Dash.
-2. The dedicated Custom Web Receiver is set up for private testing. Use a [registered test Chromecast](https://developers.google.com/cast/docs/registration#register-devices) in the same Google Cast developer account. Connect the phone and TV to the same Wi-Fi.
+2. The dedicated Custom Web Receiver is set up for private testing. Use a [registered test Chromecast](https://developers.google.com/cast/docs/registration#devices) in the same Google Cast developer account. Look for **Ready for Testing** in the console’s Devices list. Connect the phone and TV to the same Wi-Fi.
 3. Pages reads the repository Actions variable `CAST_APP_ID` at build time. Re-run the Pages workflow after any change. A configured build verifies that the phone bundle contains that ID. For a local build, copy `.env.example` to `.env.local` and set `VITE_CAST_APP_ID`. Verify the receiver document, script, fonts and pictures are reachable by the device.
 4. On a phone in Chrome on Android, start a game, tap **Cast** and choose the registered TV. Test all activities, sleep and wake, phone refresh, a second sender, explicit disconnect and reconnect. Confirm the answer stays hidden until the adult reveals it. Select **Connected** → **Stop casting** and confirm the phone keeps the current card and counters.
 
