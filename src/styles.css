@@ -325,6 +325,10 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
 .steps { margin: .4rem 0 0; padding-left: 1.25rem; color: var(--shade) }
 .steps li + li { margin-top: .5rem }
 .update-notice {
+  position: sticky;
+  top: max(.5rem, env(safe-area-inset-top));
+  z-index: 4;
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -336,6 +340,9 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
   border-radius: 1.5rem;
   background: #fff;
   box-shadow: var(--shadow);
+}
+@media (max-height: 28rem) {
+  .update-notice { position: relative; top: auto }
 }
 .update-notice span { padding: .28rem; font-weight: 850 }
 .update-now { background: #204c89; color: white; border-radius: 1.4rem }

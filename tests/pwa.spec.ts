@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
 import { once } from 'node:events'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 import { button, cell, choose, noOverflow, press, visibleCounters } from './helpers.ts'
 
 test('Install uses the browser prompt in the tap and permits a retry after dismissal', async ({page}) => {
@@ -118,11 +118,7 @@ async function releaseServer() {
   if (!address || typeof address === 'string') throw Error('Missing test server address')
   return {
     url: 'http://127.0.0.1:' + address.port + '/',
-    async publish(page: Page) {
-      ++version
-      await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update() })
-      await expect(button(page,'Update now')).toBeVisible({timeout:15000})
-    },
+    publish() { ++version },
     close() { server.close(); server.closeAllConnections() },
   }
 }
@@ -142,6 +138,82 @@ test.describe('PWA release lifecycle', () => {
     await expect(button(page,'Update now')).toHaveCount(0)
   })
 
+  test('Opening a cached game after a release offers Update now without any interaction', async ({page,context}) => {
+    const releases = await releaseServer()
+    try {
+      await page.goto(releases.url)
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+      await expect(button(page,'Update now')).toHaveCount(0)
+      await page.close()
+      releases.publish()
+      const reopened = await context.newPage()
+      await reopened.goto(releases.url)
+      await expect(button(reopened,'Update now')).toBeVisible({timeout:15000})
+      await expect(reopened.locator('html')).toHaveAttribute('data-release','1')
+      await press(reopened,'Update now')
+      await expect(reopened.locator('html')).toHaveAttribute('data-release','2',{timeout:15000})
+      await expect(button(reopened,'Update now')).toHaveCount(0)
+    } finally { releases.close() }
+  })
+
+  test('A game left open finds the next release on its own and restores picture four after Update now', async ({page}) => {
+    const releases = await releaseServer()
+    try {
+      await page.clock.install()
+      await page.goto(releases.url)
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+      await expect(page.locator('.update-notice')).toHaveCount(0)
+      await choose(page,'name','lion')
+      await press(page,'Again later')
+      for (let i = 0; i < 3; i++) await press(page,'Skip')
+      await press(page,'Give a choice')
+      const prompt = await page.locator('.prompt h2').innerText()
+      const image = await page.locator('.live-card img').getAttribute('src')
+      releases.publish()
+      // Advance only time. The test never calls ServiceWorkerRegistration.update().
+      await page.clock.fastForward(121_000)
+      await expect(button(page,'Update now')).toBeVisible({timeout:15000})
+      await expect(page.locator('.update-notice [role=status]')).toHaveText('A game update is ready.')
+      await expect(page.locator('html')).toHaveAttribute('data-release','1')
+      await page.evaluate(() => window.scrollTo(0,document.documentElement.scrollHeight))
+      await expect(button(page,'Update now')).toBeInViewport()
+      await press(page,'Update now')
+      await expect(page.locator('html')).toHaveAttribute('data-release','2',{timeout:15000})
+      await expect(page.locator('.progress')).toHaveText('Picture 4')
+      await expect(page.locator('.live-card img')).toHaveAttribute('src',image!)
+      await expect(page.locator('.prompt h2')).toHaveText(prompt)
+      await expect(page.locator('.update-notice')).toHaveCount(0)
+      await press(page,'Finish')
+      await expect(button(page,'Revisit 1 card')).toBeVisible()
+    } finally { releases.close() }
+  })
+
+  test('Returning to the game finds new releases, waits for the picker and honors Later for that release', async ({page}) => {
+    const releases = await releaseServer()
+    try {
+      await page.goto(releases.url)
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+      await page.locator('[data-game=name] .game-tile').click()
+      releases.publish()
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await page.waitForFunction(async () => !!(await navigator.serviceWorker.ready).waiting, null, {timeout:15000})
+      await expect(page.locator('.update-notice')).toHaveCount(0)
+      await press(page,'Close')
+      await expect(button(page,'Update now')).toBeVisible()
+      await press(page,'Later')
+      await expect(page.locator('.update-notice')).toHaveCount(0)
+      await expect(button(page,'Update now')).toBeVisible()
+      await choose(page,'name','truck')
+      await expect(button(page,'Update now')).toHaveCount(0)
+      releases.publish()
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await expect(button(page,'Update now')).toBeVisible({timeout:15000})
+      await press(page,'Update now')
+      await expect(page.locator('html')).toHaveAttribute('data-release','3',{timeout:15000})
+      await expect(page.locator('.live-card img')).toHaveAttribute('src','./art/p40.webp')
+    } finally { releases.close() }
+  })
+
   test('An update waits for consent, protects unsaved work and restores a partially answered card offline', async ({page,context}) => {
     const releases = await releaseServer()
     try {
@@ -151,7 +223,9 @@ test.describe('PWA release lifecycle', () => {
       await choose(page,'add','8 + 3')
       await cell(page,8).click()
       await press(page,'1')
-      await releases.publish(page)
+      releases.publish()
+      await page.evaluate(() => window.dispatchEvent(new Event('online')))
+      await expect(button(page,'Update now')).toBeVisible({timeout:15000})
       await expect(page.locator('html')).toHaveAttribute('data-release','1')
       await noOverflow(page)
       await press(page,'Later')

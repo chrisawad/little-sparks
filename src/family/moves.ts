@@ -1,6 +1,6 @@
 import { count } from '../display.ts'
 import {
-  buildAt, checkGuess, current, operands, play, toggle, undo,
+  buildAt, checkGuess, current, operands, play, selectSound, toggle, undo,
   type Game, type Turn,
 } from '../game.ts'
 import type { Input, Pad } from './protocol.ts'
@@ -28,6 +28,9 @@ export function childMove(game:Game, action:Input): Game | null {
     return game
   }
   let next: Turn = t
+  if (t.mode === 'read' && (action.kind === 'letter' || action.kind === 'nextSound')) {
+    next = selectSound(t,current(run),action.kind === 'letter' ? action.index : undefined)
+  }
   if (t.mode === 'make') {
     if (action.kind === 'cell') next = toggle(t,action.index)
     if (action.kind === 'undo') next = undo(t)

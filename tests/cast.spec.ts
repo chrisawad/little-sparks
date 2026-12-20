@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { namespace, validSnapshot, type Snapshot } from '../src/display.ts'
-import { button, cell, choose, noOverflow, press, visibleCounters } from './helpers.ts'
+import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, press, visibleCounters } from './helpers.ts'
 
 const origin = 'http://127.0.0.1:4217'
 const senderPath = '**/cv/js/sender/v1/cast_sender.js*'
@@ -155,7 +155,7 @@ test('Both production Cast endpoints pair and never send an early image or answe
   await press(page,'Model it')
   expect(await last(page)).toEqual(before)
   expect(await tv.locator('main').ariaSnapshot()).not.toMatch(/dog|woof|puppy/i)
-  await press(page,'Show word')
+  await clickPicture(page)
   await expect(tv.locator('.pair')).toContainText('dog')
   await tv.evaluate(old => window.receiver.inject('phone',old),before)
   await expect(tv.locator('.pair')).toContainText('dog')
@@ -163,9 +163,9 @@ test('Both production Cast endpoints pair and never send an early image or answe
   await choose(page,'read','fish')
   await expect(tv.locator('.word')).toHaveText('fish')
   expect((await last(page)).view).toEqual({kind:'word',word:'fish'})
-  await press(page,'Sound it out')
-  await press(page,'Next sound')
-  await press(page,'Next sound')
+  await letter(page,1).click()
+  await expect(tv.locator('mark')).toHaveText('i')
+  await nextSound(page)
   await expect(tv.locator('mark')).toHaveText('sh')
   expect((await last(page)).view).toEqual({kind:'word',word:'fish',highlight:[2,4]})
   await expect(tv.locator('img,audio')).toHaveCount(0)
@@ -179,7 +179,7 @@ test('Both production Cast endpoints pair and never send an early image or answe
   },before)
   expect(await tv.evaluate(() => window.receiver.replies.every(r => r.to === 'phone'))).toBe(true)
   await expect(tv.locator('.word')).toHaveText('fish')
-  await press(page,'Got it')
+  await press(page,'Show picture')
   await expect(tv.locator('.pair img')).toHaveAccessibleName('fish')
   await press(page,'Repeat')
   await expect(tv.locator('.word')).toHaveText('fish')
@@ -358,7 +358,7 @@ test('A phone without native Cast can add a browser TV to a private room and kee
     await press(page,'Back to game')
     await press(page,'Give a choice')
     await expect(tv.locator('body')).not.toContainText(/dog|woof|choice|Star|Moon/i)
-    await press(page,'Show word')
+    await clickPicture(page)
     await expect(tv.locator('.pair')).toContainText('dog')
     await press(page,'Games')
     await choose(page,'add','8 + 3')

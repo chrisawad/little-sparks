@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { byWord, cards, levels, type Activity } from '../src/deck.ts'
+import { byWord, cards, levels } from '../src/deck.ts'
 import {
   count, displayGate, equation, filled, has, validAdded, validSnapshot, type View,
 } from '../src/display.ts'
 import {
   advance, alternative, answer, buildAt, changeDots, checkGuess, countOn, current, home, initial,
-  markLater, operands, play, predict, publicView, review, snapshot, start, toggle, undo, validSave,
+  markLater, operands, cardNumber, play, predict, publicView, review, selectSound, snapshot, start, toggle, undo, validSave,
   type AddTurn, type Game, type MakeTurn,
 } from '../src/game.ts'
 
@@ -117,7 +117,19 @@ test('Each sound step uses only the intended letters, and TV views project only 
   assert.equal(byWord.size, cards.length)
   assert.equal(byWord.get('elephant')?.reading, undefined)
   assert.deepEqual(byWord.get('fish')?.reading?.sounds, ['f','i','sh'])
+  assert.equal(cards.length, 60)
+  const readers = cards.filter(c => c.reading)
+  assert.equal(readers.length, 40)
+  assert.deepEqual(new Set(levels.read.flatMap(level => level.items)), new Set(readers.map(c => c.word)))
+  assert.deepEqual(levels.read[2].items.filter(word => word.length !== 3), [])
+  assert.deepEqual(byWord.get('truck')?.reading?.sounds, ['t','r','u','ck'])
+  assert.deepEqual(byWord.get('shell')?.reading?.sounds, ['sh','e','ll'])
+  assert.deepEqual(byWord.get('egg')?.reading?.sounds, ['e','gg'])
+  assert.deepEqual(new Set(levels.name[2].items), new Set(byWord.keys()))
   for (const card of cards) {
+    assert.ok(card.choice.toLowerCase().includes(card.word))
+    assert.ok(card.model.toLowerCase().includes(card.word))
+    assert.ok(card.action && card.also.length)
     assert.ok(existsSync('public/art/' + card.image + '.webp'))
     assert.match(card.image, /^p\d{2}$/)
     const game = start(initial, 'name', 2, card.word)
@@ -136,39 +148,102 @@ test('Each sound step uses only the intended letters, and TV views project only 
     const reading = start(home(revealed), 'read', level, card.word)
     assert.deepEqual(publicView(reading), { kind: 'word', word: card.word })
     assert.equal(card.reading.sounds.join(''), card.word)
+    let turn = reading.run!.turn
+    assert.ok(turn.mode === 'read')
+    for (const invalid of [-1, 0.5, NaN, card.word.length]) {
+      assert.equal(selectSound(turn,card.word,invalid), turn)
+    }
     let from = 0
     for (const [sound, group] of card.reading.sounds.entries()) {
-      const stage = play(reading, { mode: 'read', sound, together: true, revealed: false })
+      turn = selectSound(turn, card.word)
+      assert.equal(turn.sound, sound)
+      for (let index = from; index < from + group.length; index++) {
+        const tapped = selectSound({ ...turn, sound: -1 }, card.word, index)
+        assert.equal(tapped.sound, sound)
+        assert.equal(selectSound(tapped, card.word, index), tapped)
+      }
+      const stage = play(reading, turn)
       assert.deepEqual(publicView(stage), { kind: 'word', word: card.word, highlight: [from, from+group.length] })
       assert.ok(validSnapshot(snapshot(stage)))
       from += group.length
     }
-    assert.deepEqual(publicView(play(reading, { mode: 'read', sound: -1, together: false, revealed: true })), pair)
+    turn = selectSound(turn, card.word)
+    assert.equal(turn.sound, -1)
+    assert.deepEqual(publicView(play(reading,turn)), {kind:'word',word:card.word})
+    const shown = { ...turn, revealed: true }
+    assert.equal(selectSound(shown, card.word), shown)
+    assert.equal(selectSound(shown, card.word, 0), shown)
+    assert.deepEqual(publicView(play(reading, shown)), pair)
     for (let n=0; n<10; ++n) assert.notEqual(current(start(home(revealed), 'read', level).run!), card.word)
   }
 })
 
-test('Three-card sets, repeat, optional review and one extra turn stay parent-paced', () => {
-  for (const mode of Object.keys(levels) as Activity[]) {
-    for (const index of levels[mode].keys()) {
-      let game = start(initial, mode, index)
-      assert.equal(new Set(game.run!.deck).size, 3)
-      assert.ok(validSave(game))
-      const first = current(game.run!)
-      game = advance(markLater(game), 'repeat')
+for (const mode of ['name','read','make','add'] as const) {
+  test(mode + ' deals every card once per pass, resets each turn and finishes only on request', () => {
+    for (const [level, {items}] of levels[mode].entries()) {
+      const first = items.at(-1)!
+      let game = start(initial, mode, level, first)
+      const clean = game.run!.turn
       assert.equal(current(game.run!), first)
-      assert.deepEqual(game.run!.revisit, [first])
+      game = markLater(game)
       assert.deepEqual(markLater(game).run!.revisit, [])
-      for (let i=0; i<3; i++) {
-        assert.equal(game.run!.index, i)
-        assert.equal(game.run!.done, false)
-        game = advance(game)
-        assert.ok(validSave(game))
+      let previous = ''
+      for (let pass = 0; pass < 3; pass++) {
+        const seen = new Set<string>()
+        for (let i = 0; i < items.length; ++i) {
+          const run = game.run!
+          assert.equal(run.done, false)
+          assert.equal(cardNumber(run), pass * items.length + i + 1)
+          assert.equal(run.deck.length, items.length)
+          assert.deepEqual(run.revisit, [first])
+          assert.deepEqual(run.turn, clean)
+          assert.notEqual(current(run), previous)
+          assert.ok(validSave(JSON.parse(JSON.stringify(game))))
+          assert.ok(validSnapshot(snapshot(game)))
+          previous = current(run)
+          seen.add(previous)
+          const t = run.turn
+          const played = play(game, t.mode === 'name' || t.mode === 'read' ? { ...t, revealed: true }
+            : t.mode === 'make' ? toggle(t, 2) : predict(t, '1'))
+          const repeated = advance(played, 'repeat')
+          assert.equal(current(repeated.run!), previous)
+          assert.equal(cardNumber(repeated.run!), cardNumber(run))
+          assert.deepEqual(repeated.run!.turn, clean)
+          game = advance(i % 2 ? played : repeated)
+        }
+        assert.deepEqual(seen, new Set(items))
       }
-      assert.deepEqual(publicView(game), { kind: 'finish' })
-      assert.deepEqual(review(game).run!.deck, [first])
-      assert.equal(start(game,mode,index,undefined,1).run!.deck.length, 1)
-      assert.deepEqual(publicView(home(game)), { kind: 'welcome' })
+      const finished = advance(game, 'finish')
+      assert.deepEqual(publicView(finished), { kind: 'finish' })
+      const revisit = review(finished)
+      assert.deepEqual(revisit.run!.deck, [first])
+      assert.deepEqual(publicView(advance(revisit)), { kind: 'finish' })
+      const extra = start(finished, mode, level, undefined, 1)
+      assert.deepEqual(publicView(advance(extra)), { kind: 'finish' })
+      assert.deepEqual(publicView(home(finished)), { kind: 'welcome' })
+    }
+  })
+}
+
+test('Old three-card saves finish the unseen cards, but an explicit three-card review stops', () => {
+  for (const [mode, level] of [['name',0],['read',0],['make',2],['add',0]] as const) {
+    const game = start(initial, mode, level)
+    const deck = game.run!.deck.slice(0,3)
+    const legacy = { ...game, previous: deck[2],
+      run: { ...game.run!, deck, index: 2, revisit: deck, cardNumber: undefined } }
+    assert.ok(validSave(legacy))
+    assert.equal(cardNumber(legacy.run), 3)
+    const fourth = advance(legacy)
+    assert.ok(validSave(fourth))
+    assert.equal(cardNumber(fourth.run!), 4)
+    assert.deepEqual(fourth.run!.deck.slice(0,3), deck)
+    assert.ok(!deck.includes(current(fourth.run!)))
+    const saved = review(advance(fourth, 'finish'))
+    assert.deepEqual(saved.run!.deck, deck)
+    assert.equal(cardNumber(saved.run!), 0)
+    assert.deepEqual(publicView(advance(advance(advance(saved)))), { kind: 'finish' })
+    for (const value of [-1, 1.5, '3', null]) {
+      assert.equal(validSave({ ...game, run: { ...game.run!, cardNumber: value } }), false)
     }
   }
 })
@@ -181,7 +256,7 @@ test('Invalid or stale messages cannot replace the current display or disclose a
   const invalid = [
     null, 'no', { ...base, version: 2 }, { ...base, revision: -1 }, { ...base, roundId: NaN },
     { ...base, deck: ['fish'] }, ...[
-      { kind: 'picture', image: '../bad' }, { kind: 'picture', image: 'p21' },
+      { kind: 'picture', image: '../bad' }, { kind: 'picture', image: 'p61' },
       { kind: 'picture', image: 'p02', word: 'dog' }, { kind: 'word', word: 'fish', image: 'p03' },
       { kind: 'word', word: 'x'.repeat(30) }, { kind: 'word', word: 'sun', highlight: [0,4] },
       { kind: 'make', target: 11, dots: 1, checked: true },
@@ -212,7 +287,7 @@ test('Invalid or stale messages cannot replace the current display or disclose a
 test('A broken save cannot restore an impossible game', () => {
   const game: Game = start(initial,'read',3,'fish')
   assert.ok(validSave(JSON.parse(JSON.stringify(game))))
-  for (const r of [{ level: -1 }, { deck: ['tree'] }, { index: 12 }, { turn: { mode: 'other' } },
+  for (const r of [{ level: -1 }, { deck: ['tree'] }, { index: 12 }, { index: 1, cardNumber: 1 }, { turn: { mode: 'other' } },
     { turn: { ...game.run!.turn, sound: 3 } }, { deck: ['fish','fish'] }, { revisit: ['dog'] }]) {
     assert.equal(validSave({ ...game, run: { ...game.run!, ...r } }), false)
   }

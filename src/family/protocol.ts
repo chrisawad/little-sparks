@@ -11,7 +11,8 @@ export const player = { edition: 1 } as const
 export const namespace = 'little-sparks-family'
 export type Pad = 'watch' | 'talk' | 'make' | 'build' | 'predict' | 'retry'
 export type Reply = 'ready' | 'help' | 'guess' | ''
-export type Input = {kind:'ready' | 'help' | 'undo'} | {kind:'cell', index:number} | {kind:'guess', number:number}
+export type Input = {kind:'ready' | 'help' | 'undo' | 'nextSound'} |
+  {kind:'cell' | 'letter', index:number} | {kind:'guess', number:number}
 export type Turn = { kind:'input', round:number, epoch:number, seq:number, input: Input }
 export type Command = Turn | {kind:'choose', who:Badge | null} | {kind:'refresh' | 'end'}
 
@@ -71,7 +72,8 @@ export function validChild(v: unknown, seat: number | 'tv'): v is ChildView {
 export function validInput(value: unknown): value is Input {
   if (!object(value)) return false
   const keys = Object.keys(value).length
+  if (value.kind === 'letter') return keys === 2 && integer(value.index,0,9)
   if (value.kind === 'cell') return keys === 2 && integer(value.index,0,19)
   if (value.kind === 'guess') return keys === 2 && integer(value.number,0,99)
-  return keys === 1 && (value.kind === 'ready' || value.kind === 'help' || value.kind === 'undo')
+  return keys === 1 && (value.kind === 'ready' || value.kind === 'help' || value.kind === 'undo' || value.kind === 'nextSound')
 }

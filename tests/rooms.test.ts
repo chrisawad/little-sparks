@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { advance, initial, snapshot, start } from '../src/game.ts'
+import { advance, initial, play, snapshot, start } from '../src/game.ts'
 import { childMove, padFor } from '../src/family/moves.ts'
-import { badges, player, validChild, type Command, type Input, type Turn } from '../src/family/protocol.ts'
+import { badges, player, validChild, validInput, type Command, type Input, type Turn } from '../src/family/protocol.ts'
 import { roomRules } from '../src/family/rules.ts'
 
 function createRoom() {
@@ -86,6 +86,31 @@ test('Each child keeps its badge, only the selected child has controls, and cred
   rules.remove(state,6)
   assert.equal(state.turn,null)
   assert.equal(run(event({kind:'cell',index:1}),6),false)
+})
+
+test('Child sound taps use the host’s groups only while a word is hidden', () => {
+  const game = start(initial,'read',4,'shell')
+  for (const index of [0,1,2,3,4]) {
+    const input = {kind:'letter',index} as const
+    assert.ok(validInput(input))
+    const changed = childMove(game,input)!
+    assert.deepEqual(snapshot(changed).view, {kind:'word',word:'shell',highlight:index<2 ? [0,2] : index===2 ? [2,3] : [3,5]})
+  }
+  let step = game
+  for (const highlight of [[0,2],[2,3],[3,5],null]) {
+    step = childMove(step,{kind:'nextSound'})!
+    assert.deepEqual(snapshot(step).view, {kind:'word',word:'shell',...(highlight && {highlight})})
+  }
+  for (const index of [-1,2.5,5]) assert.equal(childMove(game,{kind:'letter',index}), null)
+  for (const input of [{kind:'letter',index:0,reveal:true},{kind:'nextSound',index:1},
+    {kind:'letter',index:-1},{kind:'letter',index:10},{kind:'letter',index:'2'}]) {
+    assert.equal(validInput(input), false)
+  }
+  const shown=play(game,{mode:'read',sound:-1,revealed:true,together:false})
+  for (const other of [shown, start(initial,'name',0),start(initial,'make',0),start(initial,'add',0)]) {
+    assert.equal(childMove(other,{kind:'letter',index:0}),null)
+    assert.equal(childMove(other,{kind:'nextSound'}),null)
+  }
 })
 
 test('Child moves cannot reveal a word, a picture, or the answer to an addition',()=>{

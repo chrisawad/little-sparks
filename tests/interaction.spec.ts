@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { button, cell, choose, press, preview } from './helpers.ts'
+import { button, cell, choose, letter, nextSound, press, preview } from './helpers.ts'
 
 // A Gray-code walk changes exactly one cell at a time. Collect the board from
 // the actual preview DOM, independently of the phone reducer and bit counter.
@@ -52,13 +52,13 @@ test('Sound is optional, stays private, and never plays a pronunciation or recon
   await press(page,'Sound')
   await expect(button(page,'Sound')).toHaveAttribute('aria-pressed','false')
   await choose(page,'read','fish')
-  await press(page,'Got it')
+  await press(page,'Show picture')
   expect(await notes()).toBe(0)
   await press(page,'Sound')
   expect(await notes()).toBe(3)
   await press(page,'Repeat')
-  await press(page,'Sound it out')
-  await press(page,'Read together')
+  await nextSound(page)
+  await letter(page,3).click()
   expect(await notes()).toBe(3)
   await press(page,'Show picture')
   expect(await notes()).toBe(6)
@@ -69,7 +69,7 @@ test('Sound is optional, stays private, and never plays a pronunciation or recon
   expect(await tv.evaluate(() => sessionStorage.getItem('test.notes'))).toBeNull()
   await press(page,'Sound')
   await press(page,'Repeat')
-  await press(page,'Got it')
+  await press(page,'Show picture')
   expect(await notes()).toBe(6)
   const next = await page.context().newPage()
   await next.goto('/')

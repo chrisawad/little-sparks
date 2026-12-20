@@ -3,6 +3,9 @@ import type { Activity } from '../src/deck.ts'
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 export const press = (page: Page, name: string) => button(page, name).click()
+export const clickPicture = (page: Page) => page.locator('.name-card img').click()
+export const letter = (page: Page, index: number) => page.locator('.reading-card .letter').nth(index)
+export const nextSound = (page: Page) => page.locator('.reading-card').click({position:{x:22,y:24}})
 export const cell = (page: Page, index: number) => page.locator('.cell').nth(index)
 
 export async function choose(page: Page, mode: Activity, first: string) {

@@ -95,47 +95,80 @@ export function applyUpdate(saveRound: () => boolean) {
   }
 }
 
-async function watchUpdates() {
+function watchUpdates() {
   const sw = navigator.serviceWorker
+  const scope = new URL('./', location.href).href
   let controller = sw.controller
-  sw.addEventListener('controllerchange', () => {
+  let registration: ServiceWorkerRegistration | undefined
+  let installing: ServiceWorker | null = null
+  let checking = false
+
+  // Mobile browsers can suspend the page through an entire install. Read the
+  // current state on every wake, even if the device has since gone offline.
+  function inspect() {
     const previous = controller
     controller = sw.controller
-    // A first install takes control silently. Another tab can also accept an
-    // update, in which case this tab keeps playing until its own player agrees.
-    if (!previous || !controller || controller === previous) return
-    activated = true
-    if (state.update === 'applying') location.reload()
-    else if (state.update !== 'later') change({ update: 'ready' })
-  })
-  const registration = await sw.register('./sw.js', { scope: './', updateViaCache: 'none' })
-  function inspect() {
+    if (controller && controller !== previous) {
+      // Only reload the tab that chose the update. A first install is silent.
+      if (state.update === 'applying') return location.reload()
+      if (previous) {
+        const deferred = worker === controller && state.update === 'later'
+        worker = controller
+        activated = true
+        if (!deferred) change({ update: 'ready' })
+      }
+    }
+    if (!registration) return
+    if (registration.installing !== installing) {
+      installing?.removeEventListener('statechange', inspect)
+      installing = registration.installing
+      installing?.addEventListener('statechange', inspect)
+    }
     const waiting = registration.waiting
-    if (!waiting || !registration.active || worker === waiting) return
+    if (!registration.active || !waiting || waiting === worker || waiting.state !== 'installed') return
     worker = waiting
     activated = false
     change({ update: 'ready' })
   }
-  function watchInstall() {
-    const incoming = registration.installing
-    incoming?.addEventListener('statechange', inspect)
+
+  async function check() {
     inspect()
-  }
-  registration.addEventListener('updatefound', watchInstall)
-  watchInstall()
-  function check() {
-    if (!document.hidden && !registration.installing && navigator.onLine) {
-      void registration.update().catch(() => { /* The cached release still works offline. */ })
+    if (checking || document.hidden || state.update === 'applying') return
+    checking = true
+    try {
+      if (!registration) {
+        // Look for an already downloaded release before contacting the server.
+        const saved = await sw.getRegistration(scope)
+        const existing = saved?.scope === scope && saved.updateViaCache === 'none'
+        registration = existing ? saved : await sw.register('./sw.js', { scope, updateViaCache: 'none' })
+        registration.addEventListener('updatefound', inspect)
+        inspect()
+        if (!existing) return
+      }
+      if (navigator.onLine && !registration.installing) await registration.update()
+    } catch {
+      // Play the cached game and retry on the next wake or network connection.
+      if (registration && !registration.active && !registration.installing) {
+        registration.removeEventListener('updatefound', inspect)
+        registration = undefined
+      }
+    } finally {
+      checking = false
+      inspect()
     }
   }
+  sw.addEventListener('controllerchange', inspect)
   window.addEventListener('online', check)
+  window.addEventListener('focus', check)
+  window.addEventListener('pageshow', event => { if (event.persisted) void check() })
   document.addEventListener('visibilitychange', check)
-  window.setInterval(check, 30 * 60 * 1000)
+  window.setInterval(check, 2 * 60 * 1000)
+  void check()
 }
 
 export function startPwa() {
   listenForInstall()
   if (canInstall && import.meta.env.PROD && 'serviceWorker' in navigator) {
-    void watchUpdates().catch(() => { /* Play still works when caches are blocked. */ })
+    try { watchUpdates() } catch { /* This browser may restrict service workers. */ }
   }
 }

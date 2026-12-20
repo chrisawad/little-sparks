@@ -17,12 +17,17 @@ export type AddTurn = Board & {
 export type Turn = NameTurn | ReadTurn | MakeTurn | AddTurn
 export type Run = {
   turn: Turn, level: number, deck: string[], index: number, revisit: string[], done: boolean
+  // Count cards across shuffles. Zero marks a finite review or “One more”.
+  cardNumber?: number
 }
 export type Game = {
   roundId: number, revision: number, previous: string, run: Run | null
 }
 export const initial: Game = { roundId: 0, revision: 0, previous: '', run: null }
 export const current = (run: Run) => run.deck[run.index]
+// Earlier saves have three cards and no counter. Continue those sets in place.
+export const cardNumber = (run: Run) => run.cardNumber ??
+  (run.deck.length === 3 ? run.index + 1 : 0)
 export const operands = (item: string) => item.split('+').map(Number)
 
 function fresh(mode: Activity): Turn {
@@ -34,7 +39,7 @@ function fresh(mode: Activity): Turn {
   }
 }
 
-function deal(items: string[], previous: string, size: number, first?: string) {
+function deal(items: string[], previous: string, size = items.length, first?: string) {
   const pool = items.slice()
   for (let i = pool.length - 1; i > 0; --i) {
     const j = Math.floor(Math.random() * (i + 1))
@@ -52,26 +57,44 @@ function open(game: Game, run: Run | null): Game {
 }
 export const home = (game: Game) => open(game, null)
 
-export function start(game: Game, mode: Activity, level: number, first?: string, size = 3) {
+export function start(game: Game, mode: Activity, level: number, first?: string, size?: number) {
   const items = levels[mode][level].items
   // Use a worked example to open a new math level, then vary subsequent cards.
   const lead = mode === 'add' ? items[0] : mode === 'make' && level === 2 ? '6' : undefined
-  const deck = deal(items, game.previous, size, first ?? (game.previous === lead || size === 1 ? undefined : lead))
-  return open(game, { turn: fresh(mode), level, deck, index: 0, revisit: [], done: false })
+  const deck = deal(items, game.previous, size,
+    first ?? (game.previous === lead || size === 1 ? undefined : lead))
+  return open(game, {
+    turn: fresh(mode), level, deck, index: 0, revisit: [], done: false,
+    cardNumber: size === undefined ? 1 : 0,
+  })
 }
 
 export function review(game: Game): Game {
   const run = game.run
   if (!run?.done || !run.revisit.length) return game
-  return open(game, { ...run, turn: fresh(run.turn.mode), deck: run.revisit, revisit: [], index: 0, done: false })
+  return open(game, { ...run, turn: fresh(run.turn.mode), deck: run.revisit, revisit: [], index: 0, cardNumber: 0, done: false })
 }
 
 export function advance(game: Game, action: 'next' | 'repeat' | 'finish' = 'next') {
   const run = game.run
   if (!run || run.done) return game
-  const index = run.index + (action === 'next' ? 1 : 0)
-  if (action === 'finish' || index >= run.deck.length) return open(game, { ...run, done: true })
-  return open(game, { ...run, index, turn: fresh(run.turn.mode) })
+  if (action === 'finish') return open(game, { ...run, done: true })
+  const turn = fresh(run.turn.mode)
+  if (action === 'repeat') return open(game, { ...run, turn })
+  const index = run.index + 1
+  const number = cardNumber(run)
+  if (!number) {
+    if (index === run.deck.length) return open(game, { ...run, done: true })
+    return open(game, { ...run, index, turn })
+  }
+
+  const next = { ...run, index, turn, cardNumber: number + 1 }
+  if (index < run.deck.length) return open(game, next)
+  const items = levels[run.turn.mode][run.level].items
+  // Keep the order of a saved set and finish any unseen cards before shuffling.
+  const unseen = items.filter(item => !run.deck.includes(item))
+  if (unseen.length) return open(game, { ...next, deck: [...run.deck, ...deal(unseen, '')] })
+  return open(game, { ...next, index: 0, deck: deal(items, current(run)) })
 }
 
 export function markLater(game: Game) {
@@ -86,6 +109,24 @@ export function play(game: Game, turn: Turn): Game {
   const run = game.run
   if (!run || run.done || turn.mode !== run.turn.mode || turn === run.turn) return game
   return { ...game, revision: game.revision + 1, run: { ...run, turn } }
+}
+
+// The child sends a letter position, never an answer or a grouping. The
+// parent's deck determines which letters make a single sound in this word.
+function soundRange(groups: string[], index: number): [number, number] {
+  const from = groups.slice(0, index).join('').length
+  return [from, from + groups[index].length]
+}
+
+export function selectSound(turn: ReadTurn, item: string, letter?: number): ReadTurn {
+  if (turn.revealed || (letter !== undefined && !integer(letter, 0, item.length - 1))) return turn
+  const sounds = byWord.get(item)?.reading?.sounds
+  if (!sounds) return turn
+  // The step after the last sound clears the highlight for blending.
+  const sound = letter === undefined
+    ? (turn.sound + 1 === sounds.length ? -1 : turn.sound + 1)
+    : sounds.findIndex((_, i) => letter < soundRange(sounds, i)[1])
+  return sound === turn.sound ? turn : { ...turn, sound, together: true }
 }
 
 export function changeDots<T extends MakeTurn | AddTurn>(turn: T, dots: number): T {
@@ -163,9 +204,7 @@ export function publicView(game: Game): View {
       if (turn.revealed) return { kind: 'pair', image: card.image, word: card.word }
       if (turn.mode === 'name') return { kind: 'picture', image: card.image }
       if (turn.sound < 0) return { kind: 'word', word: card.word }
-      const groups = card.reading!.sounds
-      const from = groups.slice(0, turn.sound).join('').length
-      return { kind: 'word', word: card.word, highlight: [from, from + groups[turn.sound].length] }
+      return { kind: 'word', word: card.word, highlight: soundRange(card.reading!.sounds, turn.sound) }
     }
     case 'make':
       return { kind: 'make', target: Number(item), dots: turn.example ?? turn.dots, checked: turn.checked }
@@ -219,7 +258,9 @@ export function validSave(value: unknown): value is Game {
   const options = levels[r.turn.mode as Activity]
   if (!integer(r.level, 0, options.length - 1)) return false
   const items = options[r.level].items
-  return Array.isArray(r.deck) && integer(r.deck.length, 1, 3) && integer(r.index, 0, r.deck.length - 1) &&
+  if (r.cardNumber !== undefined && !integer(r.cardNumber, 0)) return false
+  return Array.isArray(r.deck) && integer(r.deck.length, 1, items.length) && integer(r.index, 0, r.deck.length - 1) &&
+    (!r.cardNumber || r.cardNumber > r.index) &&
     r.deck.every(key => items.includes(key)) && new Set(r.deck).size === r.deck.length &&
     Array.isArray(r.revisit) && r.revisit.length <= r.deck.length &&
     r.revisit.every(key => (r.deck as string[]).includes(key)) && new Set(r.revisit).size === r.revisit.length &&

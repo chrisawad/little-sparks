@@ -4,7 +4,7 @@ import {
   LayoutGrid, RefreshCw, RotateCcw, Smartphone, Sparkles, Tv, Volume2, VolumeX, X,
 } from 'lucide-react'
 import { activities, byWord, levels, type Activity } from './deck.ts'
-import { advance, current, home, operands, review, start, type Game, type Run } from './game.ts'
+import { advance, current, home, operands, cardNumber, review, start, type Game, type Run } from './game.ts'
 import {
   chooseTV, getState, loadCast, localTV, previewMode, previewURL, resetCast, saveForUpdate, stopCast, subscribe, toggleSound, update,
 } from './controller.ts'
@@ -105,20 +105,21 @@ function InstallHelp({ close }: { close: () => void }) {
   </Sheet>
 }
 
-function UpdateNotice() {
+function UpdateNotice({ modalOpen }: { modalOpen: boolean }) {
   const { update } = usePwa()
-  if (update === 'none' || update === 'later') return null
+  const visible = !modalOpen && update !== 'none' && update !== 'later'
   const busy = update === 'applying'
-  return <aside className="update-notice" aria-label="Game update">
-    <span role="status">{busy ? 'Updating Little Sparks…' :
-      update === 'failed' ? 'Update paused. Try again.' : 'A game update is ready.'}</span>
-    {!busy && <>
+  // Keep the live region mounted. A modal makes the page behind it inert.
+  return <div className={visible ? 'update-notice' : undefined}>
+    <span role="status">{visible && (busy ? 'Updating Little Sparks…' :
+      update === 'failed' ? 'Update paused. Try again.' : 'A game update is ready.')}</span>
+    {visible && !busy && <>
       <button className="update-now" onClick={() => applyUpdate(saveForUpdate)}>
         <RefreshCw aria-hidden="true" /> Update now
       </button>
       <button className="text-button" onClick={deferUpdate}>Later</button>
     </>}
-  </aside>
+  </div>
 }
 
 // Picture choices live on the phone. Reading sets use letters so children
@@ -138,15 +139,15 @@ function MiniFrame({ item }: { item: string }) {
 function SetPicture({ mode, index }: { mode: Activity, index: number }) {
   const items = levels[mode][index].items
   if (mode === 'name') {
-    const samples = [['elephant', 'cat'], ['cup', 'ball'], ['bus', 'fish']][index]
+    const samples = [['lion', 'duck'], ['book', 'teddy'], ['bus', 'fish'], ['apple', 'banana'], ['truck', 'car'], ['hill', 'sun']][index]
     return <span className="set-pictures" aria-hidden="true">
       {samples.map(word => <img key={word} src={'./art/' + byWord.get(word)!.image + '.webp'} alt="" />)}
     </span>
   }
   if (mode === 'read') {
-    const letters = ['a', 'u', 'ae', 'sh', 'sh'][index]
+    const letters = levels.read[index].letters!
     return <span className="letter-tiles" aria-hidden="true">
-      {[...letters].map(letter => <span key={letter}>{letter}</span>)}
+      {[...letters].map((letter, i) => <span key={i}>{letter}</span>)}
       {index === 4 && <Sparkles />}
     </span>
   }
@@ -158,25 +159,39 @@ function ChooseLevel({ mode, game, close }: { mode: Activity, game: Game, close:
     close()
     update(start(game, mode, level, first))
   }
-  const options = levels[mode]
-  const unique = [...new Set(options.flatMap(level => level.items))]
+  const options = levels[mode].map((level, index) => ({ ...level, index }))
+  const vowels = options.filter(level => level.vowel).sort((a, b) => a.vowel!.localeCompare(b.vowel!))
+  const groups = options.filter(level => !level.vowel)
+  // Level 2 is the original mixed picture group. Display it last while
+  // preserving its saved index and giving specific groups first choice.
+  if (mode === 'name') groups.push(...groups.splice(2, 1))
+  const firstCards = new Map<string, number>()
+  for (const {items,index} of [...vowels, ...groups]) {
+    for (const item of items) if (!firstCards.has(item)) firstCards.set(item, index)
+  }
   return <Sheet title={activities[mode].title} mode={mode} close={close}>
     <p>{activities[mode].prompt}</p>
-    <h2>Pick a set of 3</h2>
-    <div className="levels">
-      {options.map(({ label, hint }, index) =>
-        <button key={label} onClick={() => begin(index)}>
+    {(mode === 'make' || mode === 'add') && <h2>Choose a level</h2>}
+    <div className={mode === 'read' ? 'levels read-sets' : 'levels'}>
+      {vowels.length > 0 && <div className="vowels" role="group" aria-label="Short vowels">
+        <strong>Short vowels</strong>
+        {vowels.map(({index,label}) => <button key={index} aria-label={label} onClick={() => begin(index)}>
+          <SetPicture mode={mode} index={index} />
+        </button>)}
+      </div>}
+      {groups.map(({index,label,hint}) =>
+        <button key={index} onClick={() => begin(index)}>
           <SetPicture mode={mode} index={index} />
           <span className="set-copy"><strong>{label}</strong><small>{hint}</small></span>
-          <ChevronRight aria-hidden="true" />
+          {mode !== 'read' && <ChevronRight aria-hidden="true" />}
         </button>)}
     </div>
     <details>
       <summary>Choose the first card</summary>
       <div className="pick-card">
-        {unique.map(key => {
+        {[...firstCards].map(([key,index]) => {
           const label = key.replace('+', ' + ')
-          return <button key={key} onClick={() => begin(options.findIndex(l => l.items.includes(key)), key)}>
+          return <button key={key} onClick={() => begin(index, key)}>
             {mode === 'name' && <img width="64" height="64" src={'./art/' + byWord.get(key)!.image + '.webp'} alt="" />}
             {(mode === 'make' || mode === 'add') && <MiniFrame item={key} />}
             {label}
@@ -191,7 +206,7 @@ function Help({ close }: { close: () => void }) {
   return <Sheet title="How to play" close={close}>
     <div className="explain">
       <Smartphone aria-hidden="true" /><div><h2>Choose a game</h2>
-        <p>Play three cards at your own pace. Skip, repeat or switch games whenever you like.</p></div>
+        <p>Every game keeps going until you tap Finish. Skip or repeat any card. Tap Again later to save a favorite for the end.</p></div>
       <Cast aria-hidden="true" /><div><h2>Play on your phone</h2>
         <p>{localTV ? 'Keep the TV tab open on the computer. Look for “TV linked” on your phone.' :
           previewMode ? 'Open TV preview to check the puzzle on a second screen.' :
@@ -199,7 +214,7 @@ function Help({ close }: { close: () => void }) {
       <Smartphone aria-hidden="true" /><div><h2>Play on more devices</h2>
         <p>Open Family and create a private room. Invite children with the code, then tap a symbol to give one child a turn.</p></div>
       <BookOpen aria-hidden="true" /><div><h2>Take turns</h2>
-        <p>Give a little one time to point or make a sound. Let a reader try the word first. You choose when to reveal the answer.</p></div>
+        <p>Give little ones time to point or make a sound. Let readers try the word first. Tap a letter to highlight its sound or tap beside the word to move through the sounds. You choose when to show the picture.</p></div>
       <Hand aria-hidden="true" /><div><h2>Count together</h2>
         <p>Hand over the phone to place dots. For addition, place diamonds and enter a number in any order. You can also answer aloud.</p></div>
     </div>
@@ -279,7 +294,7 @@ function Finished({ game, run }: { game: Game, run: Run }) {
       <Sparkles aria-hidden="true" /> One more
     </button>
     <button className="secondary" onClick={() => update(start(game, run.turn.mode, run.level))}>
-      <RotateCcw aria-hidden="true" /> Play another set
+      <RotateCcw aria-hidden="true" /> Keep playing
     </button>
     <button className="text-button" onClick={() => update(home(game))}>Choose a game <ArrowRight aria-hidden="true" /></button>
   </div>
@@ -287,6 +302,8 @@ function Finished({ game, run }: { game: Game, run: Run }) {
 
 function Round({ game, run, open }: { game: Game, run: Run, open: (modal: Modal) => void }) {
   const mode = run.turn.mode
+  const number = cardNumber(run)
+  const unit = mode === 'name' ? 'Picture' : mode === 'read' ? 'Word' : 'Card'
   return <div className="round">
     <div className="round-head">
       <div className="round-title">
@@ -297,9 +314,11 @@ function Round({ game, run, open }: { game: Game, run: Run, open: (modal: Modal)
         </button>
       </div>
       <div className="progress">
-        <span>Card {run.index + 1} of {run.deck.length}</span>
-        <span className="pips" aria-hidden="true">{run.deck.map((item,i) =>
-          <i key={item} className={i <= run.index ? 'visited' : ''} />)}</span>
+        {number ? <span>{unit} {number}</span> : <>
+          <span>Card {run.index + 1} of {run.deck.length}</span>
+          {run.deck.length <= 3 && <span className="pips" aria-hidden="true">{run.deck.map((item,i) =>
+            <i key={item} className={i <= run.index ? 'visited' : ''} />)}</span>}
+        </>}
       </div>
     </div>
     <TurnPanel key={game.roundId} game={game} run={run} item={current(run)} />
@@ -353,7 +372,7 @@ export function App() {
           status === 'connected' ? 'Connected' : watching ? 'TV linked' : previewMode ? 'TV preview' : 'Cast'}
       </button>
     </header>
-    <UpdateNotice />
+    <UpdateNotice modalOpen={modal !== null} />
     <TurnPicker open={()=>setModal('family')} />
     {unsaved && <p className="warning" role="status">This tab can’t save. Keep it open to finish your game.</p>}
     <main>

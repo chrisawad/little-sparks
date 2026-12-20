@@ -64,7 +64,7 @@ dialog .text-button { width: 100%; margin-top: .35rem }
 .explain svg { color: var(--accent); margin-top: .1rem }
 .explain h2 { margin: 0 0 .2rem; font-size: 1.2rem }
 .levels { display: grid; gap: .7rem }
-.levels button {
+.levels > button {
   display: grid;
   grid-template-columns: 4.9rem minmax(0, 1fr) auto;
   gap: .78rem;
@@ -98,6 +98,29 @@ dialog .text-button { width: 100%; margin-top: .35rem }
 }
 .letter-tiles span:nth-child(2) { transform: rotate(6deg); background: #ffe69c; box-shadow: 0 3px 0 #efbb62; color: #79411b }
 .letter-tiles svg { position: absolute; top: -.58rem; right: -.25rem; color: #8556c7; fill: #fff }
+dialog[data-game=name] .levels, .read-sets { margin-block-start: .9rem; gap: .55rem }
+.read-sets { grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr)) }
+.read-sets .vowels {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: .38rem;
+  flex-wrap: wrap;
+  margin-block-end: .3rem;
+}
+.vowels strong { flex-basis: 100%; color: var(--deep) }
+.vowels button { flex: 1 0 max(44px, 2.75rem); padding: .3rem 0; background: var(--pale); border-radius: .9rem }
+.vowels button:nth-child(odd) .letter-tiles span { transform: rotate(6deg); background: #ffe69c; box-shadow: 0 3px 0 #efbb62; color: #79411b }
+.read-sets > button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: .55rem;
+  padding: .65rem .4rem;
+  text-align: center;
+}
+.read-sets > button:first-of-type { grid-column: 1 / -1; flex-direction: row; gap: .9rem }
+.read-sets > button strong { font-size: 1.08rem }
+.read-sets > button small { font-size: .86rem; line-height: 1.2 }
 .mini-frames { display: grid; gap: .22rem; width: 100%; max-width: 5rem }
 .mini-frame {
   display: grid;
@@ -171,9 +194,61 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
   background: var(--paper);
   min-height: 22rem;
 }
-.live-card { position: relative; width: 100%; height: 100%; min-height: 20rem }
+.live-card { display: block; position: relative; width: 100%; height: 100%; min-height: 20rem }
+.name-card {
+  flex-direction: column;
+  align-self: stretch;
+  inline-size: 100%;
+  padding: 0;
+  gap: 0;
+  border-radius: 1.75rem;
+  outline-offset: -5px;
+}
+.name-card .live-card { flex: 1 1 auto }
+.name-card:active:not(:disabled) { transform: none }
+.tap-cue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  color: var(--deep);
+  font-size: .97rem;
+  padding: .25rem .7rem .8rem;
+}
+.tap-cue svg { width: 1.15rem; height: 1.15rem }
 .live-card .screen { position: absolute; inset: 0; padding: 6% }
 .live-card .screen:not(.pair) .object { max-width: 22rem; max-height: 22rem }
+.reading-card .sound-step {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: 1.75rem;
+  outline-offset: -6px;
+}
+.reading-card .print {
+  position: relative;
+  display: flex;
+  pointer-events: none;
+  padding: 0;
+}
+.reading-card .letter {
+  font: inherit;
+  letter-spacing: normal;
+  padding: 0 .04em .06em;
+  border-radius: .16em;
+  pointer-events: auto;
+}
+.reading-card .letter:focus-visible { z-index: 1 }
+.reading-card button:active:not(:disabled) { transform: none }
+.reading-card .sound:has(+ .sound) { border-start-end-radius: 0; border-end-end-radius: 0 }
+.reading-card .sound + .sound { border-start-start-radius: 0; border-end-start-radius: 0 }
+@media (hover: hover) {
+  .reading-card .letter:not(.sound):hover { background-color: var(--pale) }
+}
+@media (forced-colors: active) {
+  .reading-card .sound { text-decoration: underline }
+}
 .live-card .pair { gap: 3cqmin }
 .live-card .pair .print { font-size: min(19cqmin, 12cqw) }
 .live-card .pair .print.long { font-size: 8cqw }
@@ -446,12 +521,13 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
   .explain { grid-template-columns: 1fr }
   .explain > svg { display: none }
   dialog { width: calc(100% - 24px); padding: 14px; border-radius: 20px }
-  .levels button { padding: .5rem; grid-template-columns: minmax(0, 1fr) auto }
-  .levels button > :first-child { width: 4rem; grid-column: 1 / -1; justify-self: center }
-  .levels button .letter-tiles { width: 5rem }
+  .levels > button { padding: .5rem; grid-template-columns: minmax(0, 1fr) auto }
+  .levels > button > :first-child { width: 4rem; grid-column: 1 / -1; justify-self: center }
+  .levels > button .letter-tiles { width: 5rem }
   .controls .prompt.sum-note { flex-direction: column }
   .install-intro { flex-wrap: wrap }
   .levels button > span { min-width: 0 }
+  .read-sets > button:first-of-type { flex-direction: column }
 }
 @container game (min-width: 18.01rem) and (max-width: 31rem) {
   .actions { flex-wrap: wrap }

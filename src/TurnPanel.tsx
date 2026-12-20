@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react'
 import {
   ArrowRight, BookOpen, Check, ChevronRight, Eye, Hand, Image as Picture, Lightbulb,
-  MessageCircle, MessagesSquare, Repeat2, Sparkles, Undo2, Eraser, Plus,
+  MessageCircle, MessagesSquare, Pointer, Repeat2, Sparkles, Undo2, Eraser, Plus,
 } from 'lucide-react'
 import { byWord, type Card } from './deck.ts'
 import { update } from './controller.ts'
 import { count, equation, filled } from './display.ts'
 import {
-  advance, alternative, answer, buildAt, canAddAt, changeDots, checkGuess, countOn, markLater, operands,
-  play, predict, publicView, toggle, undo, type AddTurn, type Game, type MakeTurn,
+  advance, alternative, answer, buildAt, canAddAt, changeDots, checkGuess, countOn, markLater, operands, cardNumber,
+  play, predict, publicView, selectSound, toggle, undo, type AddTurn, type Game, type MakeTurn,
   type NameTurn, type ReadTurn, type Run, type Turn,
 } from './game.ts'
 import { HandFrame, LiveCard, NumberKeys } from './Board.tsx'
@@ -37,20 +37,29 @@ function NameIt({ turn, card, send }: { turn: NameTurn, card: Card, send: Submit
         <p>{turn.prompt === 'model' ? card.action : turn.prompt === 'choice' ?
           'Pause for a word, a sound or a gesture.' : 'A point counts too. Listen for “' + card.also.join('” or “') + '.”'}</p>
       </Note>}
-    {!turn.revealed && <>
-      <div className="actions">
-        <button className="secondary" onClick={() => set('choice')} aria-pressed={turn.prompt === 'choice'}>
-          <MessagesSquare aria-hidden="true" /> Give a choice
-        </button>
-        <button className="secondary" onClick={() => set('model')} aria-pressed={turn.prompt === 'model'}>
-          <MessageCircle aria-hidden="true" /> Model it
-        </button>
-      </div>
-      <button className="primary" onClick={() => send({ ...turn, revealed: true }, true)}>
-        <Eye aria-hidden="true" /> Show word
+    {!turn.revealed && <div className="actions">
+      <button className="secondary" onClick={() => set('choice')} aria-pressed={turn.prompt === 'choice'}>
+        <MessagesSquare aria-hidden="true" /> Give a choice
       </button>
-    </>}
+      <button className="secondary" onClick={() => set('model')} aria-pressed={turn.prompt === 'model'}>
+        <MessageCircle aria-hidden="true" /> Model it
+      </button>
+    </div>}
   </>
+}
+
+function NamePicture({ game, turn, last, word, send }: {
+  game: Game, turn: NameTurn, last: boolean, word: string, send: Submit
+}) {
+  const cue = !turn.revealed ? 'Tap to show the word' : last ? 'Tap to finish' : 'Tap for the next picture'
+  function tap() {
+    if (turn.revealed) update(advance(game))
+    else send({ ...turn, revealed: true }, true)
+  }
+  return <button className="name-card" onClick={tap} aria-label={turn.revealed ? word + '. ' + cue : cue}>
+    <LiveCard view={publicView(game)} />
+    <span className="tap-cue"><Pointer aria-hidden="true" /> {cue}</span>
+  </button>
 }
 
 function ReadIt({ turn, card, send }: { turn: ReadTurn, card: Card, send: Submit }) {
@@ -61,26 +70,17 @@ function ReadIt({ turn, card, send }: { turn: ReadTurn, card: Card, send: Submit
     {turn.revealed ? <Note title="Talk about it" icon={<MessagesSquare aria-hidden="true" />}>
       <h2>{question}</h2><p>Try using “{card.word}” in a sentence together.</p>
     </Note> : <>
-      <Note title={turn.together ? 'Read together' : sounding ? 'Blend the sounds' : 'Your reader’s turn'}
+      <Note title={sounding ? 'Read together' : turn.together ? 'Blend the sounds' : 'Your reader’s turn'}
         icon={<BookOpen aria-hidden="true" />}>
-        {turn.together || sounding ?
-          <h2 className="sounds">{sounds.map((part, i) => <span key={i}>
-            {i > 0 && ' · '}<b className={turn.sound === i ? 'current' : ''}>{part}</b>
-          </span>)}</h2> : <h2>Can you read this word?</h2>}
-        <p>{turn.together ? 'Say each sound, blend the word, then give them another turn.' :
-          sounding ? 'Say the highlighted sound. Slide the sounds together.' : 'Let them try on their own before giving a hint.'}</p>
+        {sounding ? <h2 className="sounds">{sounds.map((part, i) => <span key={i}>
+          {i > 0 && ' · '}<b className={turn.sound === i ? 'current' : ''}>{part}</b>
+        </span>)}</h2> : <h2>{turn.together ? 'Now say the whole word.' : 'Can you read this word?'}</h2>}
+        <p>{sounding ? (last ? 'Say the last sound. Tap beside the word to blend it.' :
+          'Say the highlighted sound. Tap beside the word for the next one.') :
+          'Tap a letter to highlight its sound. Tap beside the word to go sound by sound.'}</p>
       </Note>
-      <div className="actions">
-        <button className="secondary" onClick={() => send({ ...turn, sound: last ? -1 : turn.sound + 1 })}>
-          <ChevronRight aria-hidden="true" /> {last ? 'Blend word' : sounding ? 'Next sound' : 'Sound it out'}
-        </button>
-        <button className="secondary" aria-pressed={turn.together}
-          onClick={() => send({ ...turn, together: !turn.together })}>
-          <BookOpen aria-hidden="true" /> Read together
-        </button>
-      </div>
       <button className="primary" onClick={() => send({ ...turn, revealed: true }, true)}>
-        <Picture aria-hidden="true" /> {turn.together ? 'Show picture' : 'Got it'}
+        <Picture aria-hidden="true" /> Show picture
       </button>
     </>}
   </>
@@ -197,21 +197,24 @@ function AddItUp({ turn, item, send }: { turn: AddTurn, item: string, send: Subm
 export function TurnPanel({ game, run, item }: Props) {
   const turn = run.turn
   const send: Submit = (next, celebrate) => update(play(game, next), celebrate)
-  const last = run.index === run.deck.length - 1
+  const last = !cardNumber(run) && run.index === run.deck.length - 1
   const verbal = turn.mode === 'name' || turn.mode === 'read'
   const complete = verbal ? turn.revealed : turn.mode === 'make' ?
     turn.checked && count(turn.dots) === Number(item) : turn.phase === 'answer'
   const later = run.revisit.includes(item)
   return <div className="play-area">
     <div className="board panel">
-      {verbal ? <LiveCard view={publicView(game)} /> : <Board turn={turn} item={item} send={send} />}
+      {turn.mode === 'name' ? <NamePicture game={game} turn={turn} last={last} word={item} send={send} /> :
+        turn.mode === 'read' ? <LiveCard view={publicView(game)}
+          onSound={turn.revealed ? undefined : index => send(selectSound(turn,item,index))} /> :
+          <Board turn={turn} item={item} send={send} />}
     </div>
     <div className="controls panel">
       {turn.mode === 'name' && <NameIt turn={turn} card={byWord.get(item)!} send={send} />}
       {turn.mode === 'read' && <ReadIt turn={turn} card={byWord.get(item)!} send={send} />}
       {turn.mode === 'make' && <MakeNumber turn={turn} target={Number(item)} send={send} />}
       {turn.mode === 'add' && <AddItUp turn={turn} item={item} send={send} />}
-      {complete && <button className="primary" onClick={() => update(advance(game))}>
+      {complete && turn.mode !== 'name' && <button className="primary" onClick={() => update(advance(game))}>
         {last ? 'Finish set' : 'Next card'} <ArrowRight aria-hidden="true" />
       </button>}
       <div className="card-links">

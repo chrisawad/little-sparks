@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { WebSocket } from 'ws'
-import { button, cell, choose, press, visibleCounters } from './helpers.ts'
+import { button, cell, choose, clickPicture, press, visibleCounters } from './helpers.ts'
 
 const host = 'http://127.0.0.1:4218'
 
@@ -67,7 +67,7 @@ test('Blocked WebSockets leave the game playable on the phone', async ({page,req
   await expect(page.getByRole('dialog')).toContainText('keep playing')
   await press(page,'Back to game')
   await choose(page,'name','cup')
-  await press(page,'Show word')
+  await clickPicture(page)
   await expect(page.locator('.pair .print')).toHaveText('cup')
 })
 
@@ -132,7 +132,7 @@ test('Optional Wi-Fi preview connects isolated browsers without sharing private 
     await expect(tv.locator('.picture img')).toHaveAccessibleName('Mystery picture')
     expect(sent.join('')).not.toContain('dog')
     expect(sent.join('')).not.toContain('choice')
-    await press(phone,'Show word')
+    await clickPicture(phone)
     await expect(tv.locator('.print')).toHaveText('dog')
     await other.goto(location)
     await expect(button(other,'TV in use')).toBeVisible()

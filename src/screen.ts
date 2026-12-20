@@ -15,12 +15,12 @@ function picture(id: ImageId, word?: string) {
   img.src = './art/' + id + '.webp'
   img.onerror = () => {
     // Only touch this instance, never the screen that may have moved on.
-    img.replaceWith(element('p', 'missing', 'Picture unavailable'))
+    img.replaceWith(element('span', 'missing', 'Picture unavailable'))
   }
   return img
 }
 function word(text: string, highlight?: [number, number]) {
-  const node = element('div', 'print' + (text.length > 5 ? ' long' : ''))
+  const node = element('span', 'print' + (text.length > 5 ? ' long' : ''))
   if (!highlight) node.textContent = text
   else {
     const [from, to] = highlight
@@ -47,7 +47,9 @@ function frame(blue: number, added: number, offset = 0) {
 // The phone's word and picture panel, the local preview, and the receiver
 // all consume this same public projection. No asynchronous paint can replace it.
 export function renderScreen(root: HTMLElement, view: View | null) {
-  const stage = element('div', 'screen ' + (view?.kind ?? 'waiting'))
+  // Picture and word displays can also be the contents of a native button.
+  const inline = view?.kind === 'picture' || view?.kind === 'word' || view?.kind === 'pair'
+  const stage = element(inline ? 'span' : 'div', 'screen ' + (view?.kind ?? 'waiting'))
   switch (view?.kind) {
     case 'picture': stage.append(picture(view.image)); break
     case 'word': stage.append(word(view.word, view.highlight)); break

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { button, cell, choose, noOverflow, press, preview, visibleCounters } from './helpers.ts'
+import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, press, preview, visibleCounters } from './helpers.ts'
 
 test('The picture menus let a child choose a game, a set, and a card without giving away reading pictures', async ({page}) => {
   await page.goto('/')
@@ -10,13 +10,24 @@ test('The picture menus let a child choose a game, a set, and a card without giv
     images.every(image => (image as HTMLImageElement).naturalWidth && image.getBoundingClientRect().width > 100)
   )).toBe(true)
   for (const [mode,selector,count] of [
-    ['name','.set-pictures',3],['read','.letter-tiles',5],['make','.mini-frames',3],['add','.mini-frames',5],
+    ['name','.set-pictures',6],['read','.letter-tiles',12],['make','.mini-frames',3],['add','.mini-frames',5],
   ] as const) {
     await page.locator('[data-game='+mode+'] .game-tile img').click()
     await expect(page.locator('.levels button > '+selector)).toHaveCount(count)
     await page.locator('summary').click()
-    if (mode === 'name') await expect(page.locator('.pick-card img')).toHaveCount(20)
-    if (mode === 'read') await expect(page.locator('dialog img')).toHaveCount(0)
+    if (mode === 'name') {
+      await expect(page.locator('.pick-card img')).toHaveCount(60)
+      await expect(page.locator('.levels strong')).toHaveText(['Animals','At home','Food','Things that go','Outside','All pictures'])
+      await expect(page.locator('.levels')).toContainText('Mix all 60 pictures')
+      await expect.poll(() => page.locator('.pick-card img').evaluateAll(images =>
+        images.every(image => (image as HTMLImageElement).naturalWidth > 250)
+      )).toBe(true)
+    }
+    if (mode === 'read') {
+      await expect(page.locator('dialog img')).toHaveCount(0)
+      await expect(page.locator('.pick-card button')).toHaveCount(40)
+      await expect(page.locator('.vowels button')).toHaveText(['a','e','i','o','u'])
+    }
     for (const [width,height,scale] of [[320,568,100],[568,320,100],[320,660,200],[390,844,100]]) {
       await page.setViewportSize({width,height})
       await page.evaluate(s => { document.documentElement.style.fontSize = s+'%' },scale)
@@ -35,7 +46,7 @@ test('The picture menus let a child choose a game, a set, and a card without giv
   await expect(page.locator('.keypad')).toBeVisible()
 })
 
-test('A parent can offer private clues, revisit a card and finish a set', async ({ page }) => {
+test('Name It keeps private clues on the phone and continues until the parent finishes', async ({ page }) => {
   await page.goto('/')
   const tv = await preview(page)
   await expect(tv.locator('.welcome')).toBeVisible()
@@ -49,23 +60,89 @@ test('A parent can offer private clues, revisit a card and finish a set', async 
   await expect(page.locator('.prompt')).toContainText('woof')
   expect(await tv.locator('main').ariaSnapshot()).not.toMatch(/dog|woof|fish|choice/i)
   await press(page,'Again later')
-  await press(page,'Show word')
+  await expect(page.locator('.tap-cue')).toHaveText('Tap to show the word')
+  await expect(button(page,'Show word')).toHaveCount(0)
+  await clickPicture(page)
+  await expect(page.locator('.progress')).toHaveText('Picture 1')
+  await expect(page.locator('.tap-cue')).toHaveText('Tap for the next picture')
+  await expect(button(page,'Next card')).toHaveCount(0)
   await expect(tv.locator('.print')).toHaveText('dog')
   await expect(page.locator('.prompt')).toContainText('tail')
-  await press(page,'Next card')
+  await clickPicture(page)
+  await expect(page.locator('.progress')).toHaveText('Picture 2')
   await expect(tv.locator('.print')).toHaveCount(0)
   await press(page,'Skip')
-  await press(page,'Skip')
+  await clickPicture(page)
+  await clickPicture(page)
+  await expect(page.locator('.progress')).toHaveText('Picture 4')
+  await expect(tv.locator('.picture img')).toHaveAccessibleName('Mystery picture')
+  await press(page,'Finish')
   await expect(tv.locator('.finish')).toBeVisible()
   await press(page,'Revisit 1 card')
   await expect(tv.locator('.picture img')).toHaveAttribute('src','./art/p02.webp')
-  await press(page,'Show word')
-  await press(page,'Finish set')
+  await clickPicture(page)
+  await expect(page.locator('.tap-cue')).toHaveText('Tap to finish')
+  await clickPicture(page)
   await press(page,'One more')
   await expect(page.locator('.progress')).toContainText('1 of 1')
   await expect(tv.locator('.picture img')).not.toHaveAttribute('src','./art/p02.webp')
   await press(page,'Games')
   await expect(tv.locator('.welcome')).toBeVisible()
+})
+
+test('On a shared phone the first picture tap reveals, and the second tap advances', async ({browser}) => {
+  const page = await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:390,height:844},serviceWorkers:'block'})
+  try {
+    await page.goto('/')
+    await choose(page,'name','lion')
+    const picture = page.locator('.name-card img')
+    await picture.tap()
+    await expect(page.locator('.pair .print')).toHaveText('lion')
+    await expect(page.locator('.progress')).toHaveText('Picture 1')
+    await page.reload()
+    await expect(page.locator('.pair .print')).toHaveText('lion')
+    await picture.tap()
+    await expect(page.locator('.progress')).toHaveText('Picture 2')
+    await expect(picture).toHaveAccessibleName('Mystery picture')
+    await expect(page.locator('.print')).toHaveCount(0)
+  } finally { await page.close() }
+})
+
+test('A whole Food deck, repeat, reload and a reshuffle stay in sync with the TV', async ({page}) => {
+  await page.goto('/')
+  const tv = await preview(page)
+  await choose(page,'name','strawberry')
+  await expect(button(page,'Food')).toBeVisible()
+  const images = new Set()
+  let previous = ''
+  for (let n = 1; n <= 10; n++) {
+    await expect(page.locator('.progress')).toHaveText('Picture ' + n)
+    const image = (await page.locator('.live-card img').getAttribute('src'))!
+    expect(image).not.toBe(previous)
+    previous = image
+    if (n <= 9) images.add(image)
+    await expect(tv.locator('.picture img')).toHaveAttribute('src',image)
+    if (n === 4) {
+      await press(page,'Again later')
+      await press(page,'Repeat')
+      await page.reload()
+      await expect(page.locator('.live-card img')).toHaveAttribute('src',image)
+      await expect(page.locator('.progress')).toHaveText('Picture 4')
+      await expect(button(page,'Saved for later')).toBeVisible()
+    }
+    await clickPicture(page)
+    if (n === 1) {
+      await expect(tv.locator('.print')).toHaveText('strawberry')
+      await noOverflow(tv)
+    }
+    await clickPicture(page)
+  }
+  expect(images.size).toBe(9)
+  await press(page,'Finish')
+  await expect(button(page,'Revisit 1 card')).toBeVisible()
+  await press(page,'Keep playing')
+  await expect(page.locator('.progress')).toHaveText('Picture 1')
+  await expect(button(page,'Food')).toBeVisible()
 })
 
 test('Read It withholds every picture through sound hints, then keeps the word on reveal', async ({ page }) => {
@@ -77,34 +154,120 @@ test('Read It withholds every picture through sound hints, then keeps the word o
   await expect(tv.locator('.print')).toHaveText('fish')
   await expect(tv.locator('main img')).toHaveCount(0)
   await expect(page.locator('main img')).toHaveCount(0)
-  await press(page,'Sound it out')
+  for (const name of ['Sound it out','Next sound','Read together','Blend word'])
+    await expect(button(page,name)).toHaveCount(0)
+  await nextSound(page)
   await expect(tv.locator('mark')).toHaveText('f')
-  await press(page,'Next sound')
+  await nextSound(page)
   await expect(tv.locator('mark')).toHaveText('i')
-  await press(page,'Next sound')
+  await nextSound(page)
   await expect(tv.locator('mark')).toHaveText('sh')
   await expect(tv.locator('.print')).toHaveText('fish')
-  await press(page,'Read together')
+  for (const index of [2,3]) {
+    await letter(page,0).click()
+    await expect(tv.locator('mark')).toHaveText('f')
+    await letter(page,index).click()
+    await expect(page.locator('.letter.sound')).toHaveText(['s','h'])
+    await expect(tv.locator('mark')).toHaveText('sh')
+  }
+  await nextSound(page)
+  await expect(tv.locator('mark')).toHaveCount(0)
+  await expect(page.locator('.prompt h2')).toHaveText('Now say the whole word.')
   await expect(tv.locator('main img')).toHaveCount(0)
   expect(pictures).toEqual([])
-  await press(page,'Blend word')
   await press(page,'Show picture')
   await expect(tv.locator('img')).toHaveAccessibleName('fish')
   await expect(tv.locator('.print')).toHaveText('fish')
   await press(page,'Repeat')
   await expect(tv.locator('img')).toHaveCount(0)
   await expect(tv.locator('mark')).toHaveCount(0)
-  await press(page,'Got it')
+  await press(page,'Show picture')
   await expect(tv.locator('img')).toHaveAccessibleName('fish')
   await press(page,'Games')
   await choose(page,'name','dog')
-  await press(page,'Show word')
+  await clickPicture(page)
   await press(page,'Games')
   await page.locator('[data-game="read"] .game-tile').click()
   await page.locator('.levels button').filter({hasText:'Mixed short vowels'}).click()
   await expect(tv.locator('.word')).toBeVisible()
   await expect(tv.locator('.print')).not.toHaveText('dog')
 })
+
+test('Paired letters stay together, blends stay separate and only the adult can show the picture', async ({browser}) => {
+  const page = await browser.newPage({viewport:{width:360,height:740},hasTouch:true,isMobile:true,serviceWorkers:'block'})
+  try {
+    await page.goto('/')
+    const selected = page.locator('.letter[aria-pressed=true]')
+    for (const [word, sounds] of [['truck',['t','r','u','ck','ck']],['shell',['sh','sh','e','ll','ll']],
+      ['bell',['b','e','ll','ll']],['egg',['e','gg','gg']]] as const) {
+      await choose(page,'read',word)
+      await expect(page.locator('.reading-card .print')).toHaveText(word)
+      await expect(selected).toHaveCount(0)
+      for (let i = sounds.length - 1; i >= 0; i--) {
+        await letter(page,i).tap()
+        await expect(selected).toHaveText([...sounds[i]])
+        await expect(page.locator('.sounds .current')).toHaveText(sounds[i])
+      }
+      const board = page.locator('.reading-card')
+      await board.tap({position:{x:280,y:125}})
+      await expect(selected).toHaveText([...sounds.find(s => s !== sounds[0])!])
+      await page.reload()
+      await expect(selected).toHaveText([...sounds.find(s => s !== sounds[0])!])
+      await expect(page.locator('main img')).toHaveCount(0)
+      await press(page,'Show picture')
+      await expect(page.locator('.pair .object')).toHaveAccessibleName(word)
+      await expect(page.locator('.reading-card')).toHaveCount(0)
+      await press(page,'Games')
+    }
+  } finally { await page.close() }
+})
+
+for (const [mode,first,count] of [['read','fish',3],['make','1',3],['add','8 + 3',4]] as const) {
+  test(mode + ' continues beyond three and through a complete shuffle on the phone and TV', async ({page}) => {
+    await page.goto('/')
+    const tv = await preview(page)
+    await choose(page,mode,first)
+    const seen = new Set()
+    let previous = ''
+    const unit = mode === 'read' ? 'Word' : 'Card'
+    for (let i = 1; i <= count + 1; ++i) {
+      await expect(page.locator('.progress')).toHaveText(unit + ' ' + i)
+      const item = await page.locator(mode === 'read' ? '.print' : mode === 'make' ? '.goal' : '.expression').textContent()
+      expect(item).not.toBe(previous)
+      if (i <= count) seen.add(item)
+      previous = item!
+      if (i === 1) await press(page,'Again later')
+      if (mode === 'read') {
+        await expect(tv.locator('.word .print')).toHaveText(item!)
+        await expect(page.locator('.letter.sound')).toHaveCount(0)
+        await letter(page,0).click()
+        await press(page,'Show picture')
+      } else if (mode === 'make') {
+        await expect(tv.locator('.target')).toHaveText(item!)
+        await expect(page.locator('.dot')).toHaveCount(0)
+        for (let j = 0; j < Number(item); ++j) await cell(page,j).click()
+        await press(page,'Check')
+      } else {
+        await expect(tv.locator('.sum')).toBeVisible()
+        await expect(page.locator('.diamond')).toHaveCount(0)
+        await press(page,'Answered aloud')
+        await press(page,'Show answer')
+      }
+      await press(page,'Next card')
+    }
+    expect(seen.size).toBe(count)
+    await page.reload()
+    await expect(page.locator('.progress')).toHaveText(unit + ' ' + (count + 2))
+    await expect(tv.locator('.finish')).toHaveCount(0)
+    await press(page,'Finish')
+    await expect(tv.locator('.finish')).toBeVisible()
+    await press(page,'Revisit 1 card')
+    await expect(page.locator('.progress')).toContainText('1 of 1')
+    await press(page,'Skip')
+    await press(page,'Keep playing')
+    await expect(page.locator('.progress')).toHaveText(unit + ' 1')
+  })
+}
 
 test('Make the Number mirrors individual taps, retry, zero, undo and two ways to make six', async ({ page }) => {
   await page.goto('/')
@@ -251,6 +414,16 @@ test('Keyboard interaction, reduced motion, and accessible labels', async ({ pag
     expect(violations.map(v => [v.id, v.nodes.map(n => n.target)])).toEqual([])
   }
   await audit()
+  await choose(page,'name','duck')
+  const picture = page.locator('.name-card')
+  await picture.focus()
+  await page.keyboard.press('Space')
+  await expect(picture).toBeFocused()
+  await expect(picture).toHaveAccessibleName('duck. Tap for the next picture')
+  await audit()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.progress')).toHaveText('Picture 2')
+  await press(page,'Games')
   await choose(page,'make','6')
   await cell(page,0).focus()
   await page.keyboard.press('Space')
@@ -259,7 +432,15 @@ test('Keyboard interaction, reduced motion, and accessible labels', async ({ pag
   await audit()
   await press(page,'Games')
   await choose(page,'read','fish')
-  await press(page,'Sound it out')
+  await letter(page,3).focus()
+  await page.keyboard.press('Space')
+  await expect(letter(page,3)).toBeFocused()
+  await expect(page.locator('.letter.sound')).toHaveText(['s','h'])
+  await button(page,'Advance sound').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.letter.sound')).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.letter.sound')).toHaveText('f')
   await audit()
   await press(page,'Games')
   await choose(page,'add','10 + 3')
@@ -275,15 +456,15 @@ for (const [width,height,scale] of [[320,568,100],[568,320,100],[390,844,100],[3
     await page.addStyleTag({content:'html{font-size:'+scale+'%}'})
     await page.evaluate(() => document.fonts.ready)
     await noOverflow(page)
-    for (const [mode,key] of [['read','brush'],['name','elephant'],['make','6'],['add','8 + 3']] as const) {
+    for (const [mode,key] of [['read','brush'],['name','strawberry'],['name','airplane'],['make','6'],['add','8 + 3']] as const) {
       await choose(page,mode,key)
       await noOverflow(page)
       if (mode === 'add') {
         await press(page,'Answered aloud')
         await noOverflow(page)
         await press(page,'Show answer')
-      } else if (mode === 'name') await press(page,'Show word')
-      else if (mode === 'read') await press(page,'Sound it out')
+      } else if (mode === 'name') await clickPicture(page)
+      else if (mode === 'read') await letter(page,4).click()
       else await cell(page,0).click()
       await noOverflow(page)
       await press(page,'Games')
@@ -299,8 +480,13 @@ test.describe('Offline', () => {
     await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
     await context.setOffline(true)
     await page.reload()
+    await choose(page,'name','teddy')
+    await expect.poll(() => page.locator('.object').evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(250)
+    await clickPicture(page)
+    await expect(page.locator('.print')).toHaveText('teddy')
+    await press(page,'Games')
     await choose(page,'read','ship')
-    await press(page,'Got it')
+    await press(page,'Show picture')
     await expect.poll(() => page.locator('.object').evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(500)
     await press(page,'Games')
     await choose(page,'make','0')

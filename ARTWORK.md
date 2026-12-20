@@ -2,7 +2,7 @@
 
 Little Sparks ships with original illustrations generated with the built-in image generation tool. There are no stock image links, external image calls or runtime generation. The star in `public/spark.svg` is an original vector mark.
 
-Each square sheet was unpacked in reading order into four transparent 627 × 627 WebP resources at quality 93 with lossless alpha. The separate meadow is a 1672 × 941 WebP at quality 90. All files used by the game are in [public/art](public/art). The original PNG sheets are kept locally in the ignored `.codex-attachments/art/` folder and are unnecessary to run the game. The mapping from opaque picture IDs to words and prompts lives only in [the phone deck](src/deck.ts).
+The menu and sheets 1–5 each supplied four transparent 627 × 627 WebP files. Sheets 6 and 7 each supplied twelve pictures in reading order. Sheet 8 supplied sixteen more for both picture naming and reading. Their square WebP files retain the native resolution of the individual illustrations with transparent padding. The picture files use quality 93 and lossless alpha. The separate meadow is a 1672 × 941 WebP at quality 90. All files used by the game are in [public/art](public/art). The original PNG sheets are kept locally in the ignored `.codex-attachments/art/` folder and are unnecessary to run the game. The mapping from opaque picture IDs to words and prompts lives only in [the phone deck](src/deck.ts).
 
 | Source | Files in public/art | Contents in order |
 | --- | --- | --- |
@@ -12,6 +12,9 @@ Each square sheet was unpacked in reading order into four transparent 627 × 627
 | sheet3.png | p09.webp through p12.webp | Sun, bus, pig, hen |
 | sheet4.png | p13.webp through p16.webp | Ship, shell, dish, brush |
 | sheet5.png | p17.webp through p20.webp | Bat, pot, pen, fan |
+| sheet6.png | p21.webp through p32.webp | Duck, cow, horse, rabbit, frog, turtle, monkey, lion, apple, banana, strawberry, carrot |
+| sheet7.png | p33.webp through p44.webp | Bread, egg, cheese, pizza, car, train, airplane, truck, shoe, sock, teddy, book |
+| sheet8.png | p45.webp through p60.webp | Bag, jam, bed, net, bib, pin, log, mop, bug, rug, tub, van, bell, hill, lock, rock |
 | scenery.png | meadow.webp | Sky and meadow |
 
 Fredoka and Nunito variable Latin fonts and Andika Bold Latin come from Fontsource 5.3.1. The WOFF2 files and their SIL Open Font License texts are in [public/fonts](public/fonts). Icons on the controller come from lucide-react.
@@ -53,6 +56,32 @@ Each of the following five calls used this first paragraph followed by the corre
 #### Sheet 5
 
     Top left at (25%,25%): a single cute small dark gray flying fruit bat with pointed ears and big friendly brown eyes, wings spread. Top right at (75%,25%): a single red metal cooking pot with two short handles, with its matching lid. Bottom left at (25%,75%): a single blue ballpoint pen, metal tip pointed diagonally down left. Bottom right at (75%,75%): a single green household electric desk fan with three rounded green blades, a circular safety grille, short stem and base. No faces except the bat.
+
+### Extra Name It pictures
+
+Both sheets used this opening paragraph followed by the corresponding rows.
+
+    Use case: scientific-educational. One high resolution landscape 4:3 transparent PNG sprite atlas for toddler picture flashcards. Exactly TWELVE independent cutouts in a perfectly regular grid of FOUR columns and THREE rows, no text anywhere. Each object entirely centered within its own square cell. The centers are at x=12.5%,37.5%,62.5%,87.5% and y=16.7%,50%,83.3% of the canvas. Each object shown ENTIRE, occupies about 76% of its cell. Generous empty transparent gutters on every side of each figure, including between the rows and columns. Each will be shown individually. No overlap, framing boxes, dividing lines, shadows on the ground, scenery or other props. True transparent alpha background. Beautifully art-directed contemporary children's picture book with a softly textured gouache and colored pencil finish. Simple bold forms, tactile painted shading, warm light on the upper left, bright natural colors, clean silhouettes, friendly recognizable anatomy. No harsh black outlines. Avoid letters, numerals, words, emojis, stickers, icons or watermarks. Animals are sweet and friendly with big warm eyes and natural poses. Food and objects have no faces.
+
+#### Sheet 6
+
+    Top row, from left to right: one yellow duck with orange beak and orange webbed feet, one black-and-white dairy cow with a pink nose standing on four legs, one chestnut horse with a dark flowing mane and tail standing on four legs, one soft cream-colored rabbit sitting with two long upright pink-lined ears.
+    Middle row, from left to right: one bright green frog crouching with webbed feet, one green turtle with domed patterned shell and four short legs, one brown monkey sitting with long curling tail, one golden lion sitting with a big fluffy russet mane around its face.
+    Bottom row, from left to right: one shiny red apple with a small green leaf, one single unpeeled curved yellow banana, one single ripe red strawberry with leafy green top, one orange carrot with fresh green tops leaning diagonally.
+
+#### Sheet 7
+
+    Top row, from left to right: one plump golden-brown loaf of bread with three diagonal cuts on top, one half of a hard-boiled egg standing at a slight angle with white oval and bright yellow round yolk facing us, one triangular wedge of golden Swiss cheese with holes, one triangular slice of tomato and cheese pizza with a few round pepperoni and a golden crust.
+    Middle row, from left to right: one compact friendly red passenger car with two visible wheels, one blue toy steam locomotive with a smokestack and red wheels (no extra cars), one blue and white passenger airplane with swept wings and tail in three-quarter view pointing diagonally up, one yellow dump truck with a chunky raised orange tipping bed, no cargo.
+    Bottom row, from left to right: one blue sneaker shoe with a white sole and white laces seen in profile, one single green and cream striped sock with coral heel and toe, one cuddly caramel brown stuffed teddy bear sitting with a red bow and stitched paws, one open book with a purple cover, cream pages with no writing and a small red ribbon bookmark. No letters, symbols, numbers or logos anywhere.
+
+### Sheet 8 for Read It and Name It
+
+    Use case: scientific-educational. ONE high-resolution SQUARE transparent PNG SPRITE SHEET for toddler picture cards in a reading game. This is a perfectly even 4 by 4 grid of SIXTEEN distinct cutout illustrations. Four rows and four columns of separate individual objects, each centered in one square with clear transparent margins at all edges. The objects will be separated and displayed individually. Each full silhouette fills approximately 76 percent of its own cell, each completely isolated on true transparent alpha. Keep generous horizontal and vertical gutters. No boxes, no lines between cells, no text anywhere. No ground shadows, scenery, decorative backgrounds, circles, props, logos or labels. Beautifully art-directed contemporary children's picture book with softly textured gouache and a colored pencil finish. Simple bold forms, tactile painted shading, warm light on the upper left, bright natural colors, clean edges. No harsh outlines. No faces except the ladybug. No letters, numerals, words, emojis, stickers, or watermarks.
+    First row, from left to right: one red school backpack with a blue front pocket and a carrying handle; one little clear glass jar of bright red strawberry jam with red gingham lid and one strawberry picture on the front; one small wooden child's bed with a puffy blue blanket and white pillow shown in three-quarter view; one butterfly net with a blue round hoop, open white mesh bag and a wooden handle shown diagonally.
+    Second row, from left to right: one mint green baby bib seen from the front with a yellow star on it and neck opening at top; one red round-headed sewing pin with a single straight silver shaft diagonally down to the left; one chunky brown cut tree log with bark and circular tree rings visible on one end; one classic string floor mop with a teal handle angled diagonally and a thick white cotton mop head, no bucket.
+    Third row, from left to right: one adorable red ladybug with black spots and antennae; one colorful rectangular woven floor rug with horizontal teal, orange and yellow stripes and short white fringe on the ends; one white clawfoot bathtub with a silver faucet and a few blue bubbles inside; one bright yellow delivery van with a tall boxy body, blue windshield and black wheels seen in three-quarter view.
+    Fourth row, from left to right: one golden handbell with a short red handle and little hanging clapper; one simple rounded grassy green hill with a winding tan path up the slope and a single tiny tree on top, no sky; one chunky closed blue padlock with a silver arched shackle and a single keyhole; one single irregular slate gray stone rock with a few broad softly shaded facets, no gems or crystals.
 
 ### Meadow
 

@@ -20,7 +20,7 @@ The React and TypeScript controller and the standalone TV receiver import [@chri
 | Make the Number | Target, ten cell states and visible feedback | Hints that have not been requested |
 | Add It Up | Starting dots, addend and added diamonds from the first tap | Draft answers, private guesses, total until reveal and parent guidance |
 
-The picture allowlist contains `p01` through `p20`. The receiver replaces the old DOM on every accepted change, so a delayed image cannot replace a new card. A reading hint sends only the start and end offsets of a sound group. Occupied cells use a bit mask in row order. The first frame uses bits 0–9 and the second uses bits 10–19. In addition, the locked prefix is implied by the starting number. The preview and receiver compute visual elements from the public message alone.
+The picture allowlist contains `p01` through `p60`. The receiver replaces the old DOM on every accepted change, so a delayed image cannot replace a new card. A reading hint sends only the start and end offsets of a sound group. Occupied cells use a bit mask in row order. The first frame uses bits 0–9 and the second uses bits 10–19. In addition, the locked prefix is implied by the starting number. The preview and receiver compute visual elements from the public message alone.
 
 ## Connections
 
@@ -42,6 +42,7 @@ The picture allowlist contains `p01` through `p20`. The receiver replaces the ol
 
 `npm test` covers the pure game logic. `npm run test:browser` uses isolated builds with a blank ID and a test-only ID. The fake SDKs in [tests](tests/) exercise the installed shared sender and receiver through their public APIs. A passing simulation leaves the physical device checks above open.
 
+- In **Read It**, tap either letter of **sh** in **fish** on the phone. Both letters should highlight on the TV. Tap beside the word to clear the final highlight. The picture stays hidden until the parent taps **Show picture**. In each game, check that the TV continues to show new cards past card three and after the first shuffle. Only the parent’s **Finish** action ends normal play.
 - Use a fake sender and receiver bridge in Chromium with the production bundles. Verify no word leaks before a picture reveal and no picture, filename, sound cue or accessible answer leaks during the reading attempt. Test slow loads, moving on early, switching modes and replaying a card.
 - Check all 1,024 ten-frame arrangements against their occupied-cell count. Verify toggle, undo, zero, ten, retry and correct counts in any layout. Ensure a single tap changes exactly one cell. Confirm phone and TV agree throughout.
 - Check sums within ten, exactly ten, a full ten plus three, and eight plus three. Preserve locked starting counters, prevent overfilling and show a second frame when needed. Just before an answer is checked, the answer must remain hidden.

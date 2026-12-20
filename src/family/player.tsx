@@ -47,7 +47,9 @@ function Puzzle({view,pad,send,draft}:{view:View,pad:ChildView['pad'],send:Send,
     <h2>{view.kind === 'welcome' ? 'You’re in!' : 'We did it together!'}</h2>
     <p>{view.kind === 'welcome' ? 'Your grown-up picks a game.' : 'Ready for another turn?'}</p>
   </div>
-  return <LiveCard view={view} />
+  return <LiveCard view={view} onSound={pad === 'talk' && view.kind === 'word'
+    ? index => send(index === undefined ? {kind:'nextSound'} : {kind:'letter',index})
+    : undefined} />
 }
 
 function tip({puzzle:{view},pad,reply}:ChildView, active:boolean) {
@@ -60,7 +62,7 @@ function tip({puzzle:{view},pad,reply}:ChildView, active:boolean) {
   }
   if (view.kind === 'pair' || (view.kind === 'sum' && view.total !== undefined)) return 'We did it together!'
   if (!active) return 'Let’s watch together.'
-  if (pad === 'talk') return view.kind === 'picture' ? 'What do you see?' : 'Try reading the word.'
+  if (pad === 'talk') return view.kind === 'picture' ? 'What do you see?' : 'Tap a letter or tap beside the word for the next sound.'
   if (pad === 'make') return 'Tap a space to add or take away a dot.'
   if (view.kind === 'sum') {
     if (reply === 'guess' && pad !== 'retry') return 'Your grown-up has your guess.'
