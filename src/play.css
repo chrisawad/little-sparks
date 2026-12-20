@@ -241,15 +241,11 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
 }
 .live-card { display: block; position: relative; width: 100%; height: 100%; min-height: 20rem }
 .name-card {
-  flex-direction: column;
-  align-self: stretch;
-  inline-size: 100%;
   padding: 0;
   gap: 0;
   border-radius: 1.75rem;
   outline-offset: -5px;
 }
-.name-card .live-card { flex: 1 1 auto }
 .name-card:active:not(:disabled) { transform: none }
 .tap-cue {
   display: inline-flex;
@@ -263,13 +259,58 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
 .tap-cue svg { width: 1.15rem; height: 1.15rem }
 .live-card .screen { position: absolute; inset: 0; padding: 6% }
 .live-card .screen:not(.pair) .object { max-width: 22rem; max-height: 22rem }
-.reading-card .sound-step {
-  position: absolute;
-  inset: 0;
+.read-board, .name-card {
+  position: relative;
+  container: card / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
+  align-self: stretch;
   inline-size: 100%;
-  block-size: 100%;
-  border-radius: 1.75rem;
-  outline-offset: -6px;
+}
+:is(.read-board, .name-card) .live-card { grid-area: 1 / 1 / 2 / -1 }
+:is(.read-board, .name-card) .tap-cue {
+  grid-area: 2 / 1;
+  padding: .35rem .35rem .85rem .75rem;
+  text-wrap: balance;
+  outline-offset: -4px;
+}
+/* Extend the cue over blank space. Letters and the picture button sit above it. */
+.reading-card .sound-step::before { content: ""; position: absolute; inset: 0; border-radius: 1.5rem }
+.reading-card .live-card { pointer-events: none }
+.board-action, .board-icon {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+  padding: 0;
+  flex: none;
+}
+.board-icon {
+  inline-size: clamp(48px, 3.25rem, 64px);
+  aspect-ratio: 1;
+  color: white;
+  background: var(--accent);
+  box-shadow: 0 3px 0 var(--deep);
+}
+.board-icon svg { width: 52%; height: 52%; stroke-width: 2.5 }
+.board-icon.check { background: #087963; box-shadow: 0 3px 0 #085f56 }
+.board-icon.next { background: #2664ab; box-shadow: 0 3px 0 #194886 }
+.board-icon:is(.check, .next) svg { stroke-width: 3.2 }
+.board-icon.compare { background: #6e4cbc; box-shadow: 0 3px 0 #553095 }
+.read-board .board-action, .name-card > .board-icon {
+  position: relative;
+  grid-area: 2 / 2;
+  align-self: start;
+  margin: 0 .8rem .85rem .25rem;
+}
+@container card (max-width: 20rem) {
+  :is(.read-board, .name-card) .tap-cue { font-size: .88rem; gap: .32rem; padding-inline: .4rem .1rem }
+  .board-icon { inline-size: clamp(48px, 3rem, 60px) }
+  .read-board .board-action, .name-card > .board-icon { margin-right: .65rem }
+}
+@container card (max-width: 13rem) {
+  :is(.read-board, .name-card) .tap-cue { flex-direction: column; padding-inline: 0; overflow-wrap: anywhere }
 }
 .reading-card .print {
   position: relative;
@@ -285,7 +326,7 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
   pointer-events: auto;
 }
 .reading-card .letter:focus-visible { z-index: 1 }
-.reading-card button:active:not(:disabled) { transform: none }
+.read-board button:active:not(:disabled) { transform: none }
 .reading-card .sound:has(+ .sound) { border-start-end-radius: 0; border-end-end-radius: 0 }
 .reading-card .sound + .sound { border-start-start-radius: 0; border-end-start-radius: 0 }
 @media (hover: hover) {
@@ -354,13 +395,18 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
   gap: 1.3rem;
   container: math / inline-size;
 }
-.make-board { position: relative }
-.make-action { padding: 0; min-block-size: 48px; min-inline-size: 48px }
-.make-action::after { content: ""; position: absolute; inset: 0; border-radius: 1.3rem }
-.make-action:active:not(:disabled) { transform: none }
-.make-action:focus-visible { outline-offset: 0 }
-.make-board:not(.correct) .ten-frame { position: relative; z-index: 1 }
-.make-board.correct:has(.make-action) .ten-frame { pointer-events: none }
+.math-head { width: 100%; display: flex; justify-content: center; align-items: center; gap: .5rem }
+.make-board .math-head { display: grid; grid-template-columns: 1fr auto 1fr }
+.make-board .goal { grid-area: 1 / 2 }
+.make-board .board-action { grid-area: 1 / 3; justify-self: end }
+.make-board .board-action.compare { grid-column: 1; justify-self: start }
+.make-board.correct .ten-frame { pointer-events: none }
+.math-head .expression { flex: 1; min-width: 0; text-wrap: balance }
+@container math (max-width: 23rem) {
+  .math-head .board-icon { inline-size: 46px }
+  .math-head:has(.board-action) .expression { font-size: min(2.2rem, 11.5cqw) }
+  .math-head:has(.board-action) .expression.split { font-size: min(1.7rem, 8.5cqw) }
+}
 .make-board .tap-cue { text-align: center; padding: 0; pointer-events: none; font-size: .96rem }
 .make-board .tap-cue svg { flex: none }
 @media (max-height: 33.75rem) and (orientation: landscape) {
@@ -392,14 +438,23 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
 }
 .expression.split { font-size: clamp(1.45rem, .6rem + 5.5cqw, 2.3rem); text-wrap: balance }
 .guess {
-  display: inline-block;
+  display: inline-flex;
+  font: inherit;
+  line-height: 1.08;
+  vertical-align: middle;
   color: var(--deep);
-  min-width: 1.44em;
+  min-width: max(44px, 1.44em);
   padding: 0 .1em;
   background: var(--pale);
   border: 2px dashed var(--bottom);
   border-radius: .3em;
 }
+.guess[aria-expanded=true] { border-style: solid; border-color: var(--accent) }
+.number-choice { display: flex; gap: .6rem; align-items: center; justify-content: center; flex-wrap: wrap }
+.number-choice .tap-cue { font-size: .95rem; padding: .3rem 0; text-align: center }
+.number-choice .primary { flex: 1 1 12rem; padding-block: .6rem; font-size: 1.05rem }
+.number-choice .number-hint { font-size: .95rem }
+.keypad { scroll-margin-block-end: 4rem }
 .controls .prompt.sum-note {
   flex-direction: row;
   align-items: center;
@@ -542,6 +597,7 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
   .play-area { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: .76rem; align-items: start }
   .board { min-height: 0; position: sticky; top: .75rem }
   .live-card { height: 60vh; min-height: 10rem }
+  .play-area :is(.read-board, .name-card) .live-card { height: max(7rem, 60dvh - 3.75rem); min-height: 0 }
   .controls { gap: .62rem; padding: .55rem }
   .controls .prompt { padding: .7rem; gap: .24rem }
   .prompt h2 { font-size: 1.25rem }

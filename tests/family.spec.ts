@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
-import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, press, preview, settingsOnRight, visibleCounters } from './helpers.ts'
+import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, openPad, press, preview, settingsOnRight, visibleCounters } from './helpers.ts'
 
 async function start(page:Page) {
   await press(page,'Family room')
@@ -20,6 +20,44 @@ async function pick(page:Page,name:string) {
   await page.getByRole('button',{name:/Choose whose turn it is/}).click()
   await press(page,name)
 }
+
+test('A TV allows Kids mode, a joined player restores host controls, and their departure restores solo play', async ({page,browser})=>{
+  await page.goto('/')
+  await press(page,'Settings')
+  await page.getByRole('switch',{name:'Kids mode'}).click()
+  await press(page,'Close')
+  const invite = await start(page)
+  const tv = await browser.newPage({viewport:{width:1280,height:720}})
+  const child = await browser.newPage({hasTouch:true,serviceWorkers:'block'})
+  try {
+    await tv.goto(invite.replace('play.html','tv.html'))
+    await press(page,'Back to game')
+    await choose(page,'read','fish')
+    await expect(tv.locator('.word')).toBeVisible()
+    await expect(page.locator('.kids .board')).toBeVisible()
+    await expect(page.locator('.prompt,.room-status')).toHaveCount(0)
+    await letter(page,3).click()
+    await child.goto(invite)
+    await press(child,'Join room')
+    await expect(page.locator('.room-status')).toContainText('Choose a player')
+    await expect(page.locator('.kids')).toHaveCount(0)
+    await expect(page.locator('.prompt')).toContainText('Read together')
+    await pick(page,'Star')
+    await expect(child.locator('.letter.sound')).toHaveCount(2)
+    await expect(button(child,'Show picture')).toHaveCount(0)
+    await press(page,'Show picture')
+    await expect(child.locator('.pair .print')).toHaveText('fish')
+    await expect(tv.locator('.pair .print')).toHaveText('fish')
+    await expect(button(child,'Next card')).toHaveCount(0)
+    await press(child,'Leave room')
+    await press(child,'Yes, leave')
+    // The last child's explicit departure ends the private room, including browser viewers.
+    await expect(tv.locator('.pair')).toHaveCount(0)
+    await expect(page.locator('.kids .pair .print')).toHaveText('fish')
+    await press(page,'Next card')
+    await expect(page.locator('.kids .reading-card')).toBeVisible()
+  } finally { await child.close(); await tv.close() }
+})
 
 test('Private room passes a live ten-frame between two children and the parent', async ({page,browser})=>{
   await page.goto('/')
@@ -149,6 +187,11 @@ test('The active reader points at a sound while the other child and TV only watc
     await choose(page,'read','truck')
     await expect(moon.locator('.print')).toHaveText('truck')
     await expect(moon.locator('.reading-card')).toHaveCount(0)
+    await expect(star.locator('.tap-cue')).toHaveText('Tap to highlight sounds')
+    for (const screen of [star,moon,tv]) await expect(screen.locator('.board-action')).toHaveCount(0)
+    await expect(moon.locator('.tap-cue')).toHaveCount(0)
+    await star.locator('.tap-cue').tap()
+    await expect(tv.locator('mark')).toHaveText('t')
     await letter(star,4).tap()
     await expect(page.locator('.letter.sound')).toHaveText(['c','k'])
     await expect(tv.locator('mark')).toHaveText('ck')
@@ -156,6 +199,8 @@ test('The active reader points at a sound while the other child and TV only watc
     await moon.locator('.print').tap()
     await pick(page,'Moon')
     await expect(star.locator('.reading-card')).toHaveCount(0)
+    await expect(star.locator('.tap-cue')).toHaveCount(0)
+    await expect(moon.locator('.tap-cue')).toBeVisible()
     await expect(letter(moon,3)).toHaveAttribute('aria-pressed','true')
     await letter(moon,0).tap()
     await expect(tv.locator('mark')).toHaveText('t')
@@ -166,7 +211,7 @@ test('The active reader points at a sound while the other child and TV only watc
     await press(page,'Show picture')
     for (const screen of [star,moon,tv]) {
       await expect(screen.locator('.pair img')).toHaveAccessibleName('truck')
-      await expect(screen.locator('.reading-card')).toHaveCount(0)
+      await expect(screen.locator('.reading-card, .board-action, .tap-cue')).toHaveCount(0)
     }
   } finally { await star.close(); await moon.close() }
 })
@@ -184,6 +229,13 @@ test('Only the active child can predict or build, with no guess sent to a specta
     await expect(cell(one,10)).toBeDisabled()
     await cell(one,9).tap()
     await visibleCounters(tv,8,1)
+    await openPad(one)
+    await expect(page.locator('.keypad')).toHaveCount(0)
+    await expect(two.locator('.guess,.keypad')).toHaveCount(0)
+    await expect(tv.locator('button')).toHaveCount(0)
+    await one.goBack()
+    await expect(one.locator('.keypad,dialog')).toHaveCount(0)
+    await openPad(one)
     await press(one,'9')
     await expect(page.locator('.room-status')).toContainText('Predicted 9')
     await expect(one.getByText('Count together or try another number.')).toBeVisible()
@@ -205,6 +257,8 @@ test('Only the active child can predict or build, with no guess sent to a specta
     await press(one,'Undo')
     await visibleCounters(tv,8,2)
     await pick(page,'Moon')
+    await expect(one.locator('.keypad,.guess')).toHaveCount(0)
+    await expect(two.locator('.guess')).toHaveText('?')
     await expect(cell(two,10)).toBeEnabled()
     await cell(two,10).tap()
     for(const p of [page,one,two,tv]) {
@@ -260,6 +314,7 @@ test('Family Back steps preserve the active child’s work and keep private subt
       await expect(p.locator('.crossed')).toHaveCount(3)
       await visibleCounters(p,8)
     }
+    await openPad(star)
     await press(star,'8')
     await expect(page.locator('.room-status')).toContainText('Predicted 8')
     await expect(star.getByRole('status').filter({hasText:'That’s right'})).toBeVisible()
@@ -324,6 +379,7 @@ test('Join errors stay recoverable and the parent and child controls fit small s
     await noOverflow(page)
     await press(page,'Star')
     await choose(page,'add','8 + 3')
+    await openPad(child)
     await expect(child.locator('.keypad')).toBeVisible()
     const audit = async (p:Page) => {
       const result=await new AxeBuilder({page:p}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()

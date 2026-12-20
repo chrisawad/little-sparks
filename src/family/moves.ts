@@ -1,4 +1,4 @@
-import { count } from '../display.ts'
+import { count, pairedRows } from '../display.ts'
 import {
   buildAt, checkGuess, checkOrCompare, current, operands, play, selectSound, toggle, undo,
   type Game, type Turn,
@@ -12,8 +12,8 @@ export function padFor(game:Game): Pad {
   const t = run.turn
   if (t.mode === 'name' || t.mode === 'read') return t.revealed ? 'watch' : 'talk'
   if (t.mode === 'make') {
-    const n = count(t.dots)
-    return t.checked && n === Number(current(run)) && (n === 0 || n === 10) ? 'watch' : 'make'
+    const solved = t.checked && count(t.dots) === Number(current(run))
+    return solved && pairedRows(t.example ?? t.dots) === null ? 'watch' : 'make'
   }
   if (t.phase === 'answer') return 'watch'
   return t.phase === 'predict' ? (t.checked ? 'retry' : 'predict') : 'build'

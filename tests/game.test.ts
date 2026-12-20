@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { byWord, cards, levels } from '../src/deck.ts'
 import {
-  count, displayGate, equation, filled, has, validMarkers, validSnapshot, type View,
+  count, displayGate, equation, filled, has, pairedRows, validMarkers, validSnapshot, type View,
 } from '../src/display.ts'
 import {
-  advance, alternative, answer, buildAt, changeDots, checkGuess, checkOrCompare, countOn, current, finishSum, home, initial,
+  advance, answer, buildAt, changeDots, checkGuess, checkOrCompare, countOn, current, finishSum, home, initial,
   markLater, operands, cardNumber, play, predict, publicView, review, selectSound, snapshot, start, toggle, typeNumber, undo, validSave,
   type AddTurn, type Game, type MakeTurn,
 } from '../src/game.ts'
@@ -30,26 +30,20 @@ test('All 1,024 arrangements can be made, checked by count, changed and undone',
     assert.deepEqual(publicView(checked), { kind: 'make', target: n, dots: mask, checked: true })
     assert.ok(validSnapshot(snapshot(checked)))
     assert.ok(validSave(checked))
-    const example = alternative(mask)
-    if (n > 0 && n < 10) {
-      assert.notEqual(example, null)
-      assert.notEqual(example, mask)
-      assert.equal(count(example!), n)
-      assert.ok(validSave(play(checked, { ...turn, example, checked: true })))
-    } else assert.equal(example, null)
-    const seen = new Set([mask])
-    let compare = checkOrCompare(turn,n)
-    do {
-      compare = checkOrCompare(compare,n)
-      assert.equal(compare.dots,mask)
-      if (compare.example === null) break
-      assert.equal(seen.has(compare.example),false)
-      assert.equal(count(compare.example),n)
-      seen.add(compare.example)
-      assert.ok(validSave(play(game,compare)))
-    } while (seen.size <= 7)
-    assert.equal(compare.example,null)
-    assert.equal(new Set(Array.from(seen,way => count(way & 31))).size,Math.min(n,10-n)+1)
+    const solved = checkOrCompare(turn,n)
+    const compare = checkOrCompare(solved,n)
+    const paired = [0,1,2,3,4].every(i => has(mask,i) === has(mask,i+5))
+    assert.equal(solved.example,null)
+    assert.equal(compare.dots,mask)
+    assert.equal(compare.example,pairedRows(mask))
+    if (n % 2 === 0 && !paired) {
+      assert.notEqual(compare.example,null)
+      assert.equal(count(compare.example!),n)
+      assert.equal(compare.example! & 31,compare.example! >> 5)
+      assert.equal(compare.example! & 31,filled(n / 2))
+    } else assert.equal(compare,solved)
+    assert.equal(checkOrCompare(compare,n),compare)
+    assert.ok(validSave(play(game,compare)))
     const retry = play(start(initial, 'make', 2, String((n+1)%11)), { ...turn, checked: true })
     assert.equal((retry.run!.turn as MakeTurn).dots, mask)
     assert.equal(undo(changeDots(turn, 0)).dots, mask)

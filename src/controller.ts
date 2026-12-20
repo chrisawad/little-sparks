@@ -1,5 +1,5 @@
 import { createCastSender } from '@chrisawad/cast/sender'
-import { namespace, needsDigit, object, previewPrefix, type Snapshot } from './display.ts'
+import { namespace, needsDigit, object, pairedRows, previewPrefix, type Snapshot } from './display.ts'
 import { checkGuess, current, initial, operands, snapshot, validSave, type Game } from './game.ts'
 import { homeLink, homeMode, type LinkState } from './home-link.ts'
 
@@ -22,6 +22,10 @@ function restore(): Save {
     // Keep unfinished cards from before counters and number entry shared a step.
     const run = object(data) && object(data.game) && data.game.run
     const turn = object(run) && object(run.turn) ? run.turn : null
+    // Earlier versions offered uneven row splits. Restore the child's own
+    // work if an old example can no longer be displayed.
+    if (turn?.mode === 'make' && typeof turn.dots === 'number' && typeof turn.example === 'number' &&
+      turn.example !== pairedRows(turn.dots)) turn.example = null
     const building = turn?.mode === 'add' && turn.phase === 'build'
     if (building) {
       turn.phase = turn.guess ? 'predict' : 'spoken'
@@ -44,7 +48,7 @@ function restore(): Save {
   return { game: initial, channel, fresh: false, sound: soundEnabled() }
 }
 const saved = restore()
-export const appId = homeMode ? undefined : import.meta.env.VITE_CAST_APP_ID?.trim()
+const appId = homeMode ? undefined : import.meta.env.VITE_CAST_APP_ID?.trim()
 const sender = appId && window.isSecureContext ? createCastSender<Snapshot>({ appId, namespace }) : undefined
 let preview: BroadcastChannel | undefined
 export const previewMode = import.meta.env.MODE !== 'pages' && !homeMode && !appId &&

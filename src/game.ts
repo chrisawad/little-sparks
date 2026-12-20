@@ -1,5 +1,5 @@
 import { byWord, levels, type Activity } from './deck.ts'
-import { count, filled, has, integer, needsDigit, object, validMarkers, type Snapshot, type View } from './display.ts'
+import { count, filled, has, integer, needsDigit, object, pairedRows, validMarkers, type Snapshot, type View } from './display.ts'
 
 export type NameTurn = {
   mode: 'name', prompt: 'ask' | 'choice' | 'model', revealed: boolean
@@ -157,27 +157,11 @@ export function toggle(turn: MakeTurn, index: number) {
   return changeDots(turn, turn.dots ^ (1 << index))
 }
 
-// Show each split between the two rows once, starting with a full top
-// row when possible. Returning null brings back the child's exact layout.
-function arrangements(mask: number) {
-  const n = count(mask)
-  const ways: number[] = []
-  for (let top = Math.min(n, 5); top >= Math.max(0, n - 5); top--) {
-    const candidate = filled(top) | (filled(n - top) << 5)
-    if (candidate !== mask) ways.push(candidate)
-  }
-  return ways
-}
-export function alternative(mask: number, shown: number | null = null) {
-  const ways = arrangements(mask)
-  const index = shown === null ? 0 : ways.indexOf(shown) + 1
-  return ways[index] ?? null
-}
 export function checkOrCompare(turn: MakeTurn, target: number): MakeTurn {
   if (!turn.checked) return { ...turn, checked: true }
-  if (count(turn.dots) !== target) return turn
-  const example = alternative(turn.dots, turn.example)
-  return example === turn.example ? turn : { ...turn, example }
+  if (count(turn.dots) !== target || turn.example !== null) return turn
+  const example = pairedRows(turn.dots)
+  return example === null ? turn : { ...turn, example }
 }
 
 export function canMark(turn: AddTurn, start: number, plus: number, index: number) {
@@ -278,7 +262,7 @@ function validTurn(turn: Record<string, unknown>, item: string) {
         !integer(turn.dots, 0, filled(20))) return false
       if (turn.mode === 'make') {
         return typeof turn.hint === 'boolean' && turn.dots <= 1023 && turn.undo.every(v => integer(v, 0, 1023)) &&
-          (turn.example === null || (turn.checked && count(turn.dots) === Number(item) && integer(turn.example, 0, 1023) && arrangements(turn.dots).includes(turn.example)))
+          (turn.example === null || (turn.checked && count(turn.dots) === Number(item) && turn.example === pairedRows(turn.dots)))
       }
       const [a,b] = operands(item)
       if (typeof turn.guess !== 'string' || !/^\d{0,2}$/.test(turn.guess) ||

@@ -5,6 +5,7 @@ import { startPwa } from './pwa.ts'
 import './styles.css'
 import './play.css'
 import './family/style.css'
+import './kids.css'
 import { startFamily } from './family/parent.ts'
 
 startPwa()

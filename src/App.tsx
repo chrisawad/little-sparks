@@ -1,22 +1,27 @@
-import { useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import {
   ArrowRight, BookOpen, Cast, Check, ChevronDown, ChevronRight, CircleHelp, Download, ExternalLink, Hand,
-  LayoutGrid, RefreshCw, RotateCcw, Smartphone, Sparkles, Tv, Volume2, VolumeX,
+  LayoutGrid, RefreshCw, RotateCcw, Smile, Smartphone, Sparkles, Tv, Volume2, VolumeX,
 } from 'lucide-react'
 import { activities, byWord, levels, operations, type Activity, type Operation } from './deck.ts'
 import { advance, current, operands, cardNumber, review, start, type Game, type Run } from './game.ts'
 import {
-  appId, chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resetCast, saveForUpdate, setVolume, stopCast, subscribe, toggleSound, update,
+  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resetCast, saveForUpdate, setVolume, stopCast, subscribe, toggleSound, update,
 } from './controller.ts'
 import { applyUpdate, deferUpdate, installApp, usePwa } from './pwa.ts'
 import { problem } from './display.ts'
 import { TurnPanel } from './TurnPanel.tsx'
 import { tapAroundFrame } from './Board.tsx'
 import { SettingsButton, SettingsSheet, Sheet } from './Settings.tsx'
-import { begin, dismiss, returnToGame, selectOperation, showPanel, toGames, usePanel, type Modal } from './navigation.ts'
-import { DisplayRoom, linkBrowser, RoomButton, RoomPanel, TurnPicker, useTVLinked } from './family/Room.tsx'
+import { begin, dismiss, returnToGame, selectOperation, showPanel, toGames, useGamePad, usePanel, type Modal } from './navigation.ts'
+import { DisplayRoom, linkBrowser, RoomButton, RoomPanel, TurnPicker, useHasPlayers, useTVLinked } from './family/Room.tsx'
 
 const games: Activity[] = ['name', 'read', 'make', 'add']
+const kidsKey = 'little-sparks.kids-mode.v1'
+
+function readKidsMode() {
+  try { return localStorage.getItem(kidsKey) === 'on' } catch { return false }
+}
 
 function Brand() {
   return <div className="brand">
@@ -228,7 +233,7 @@ function Help({ close }: { close: () => void }) {
   return <Sheet title="How to play" close={close}>
     <div className="explain">
       <Smartphone aria-hidden="true" /><div><h2>Choose a game</h2>
-        <p>Every game keeps going until you tap Finish. Skip or repeat any card. Tap Again later to save a favorite for the end.</p></div>
+        <p>Keep playing or tap Finish for a recap. For a bigger board, turn on Kids mode in Settings. Use the gear to switch back.</p></div>
       <Cast aria-hidden="true" /><div><h2>Play on your phone</h2>
         <p>{localTV ? 'Keep the TV tab open on the computer. Look for “TV linked” on your phone.' :
           previewMode ? 'Open TV preview to check the puzzle on a second screen.' :
@@ -236,9 +241,9 @@ function Help({ close }: { close: () => void }) {
       <Smartphone aria-hidden="true" /><div><h2>Play on more devices</h2>
         <p>Open Family and create a private room. Invite children with the code, then tap a symbol to give one child a turn.</p></div>
       <BookOpen aria-hidden="true" /><div><h2>Take turns</h2>
-        <p>Give little ones time to point or make a sound. Let readers try the word first. Tap a letter to highlight its sound or tap beside the word to move through the sounds. You choose when to show the picture.</p></div>
+        <p>Give little ones time to point or make a sound. Tap the picture to show its name. Let readers try the word first. Tap a letter to highlight a sound or tap beside the word for the next one. Use the picture icon to reveal the picture.</p></div>
       <Hand aria-hidden="true" /><div><h2>Count together</h2>
-        <p>Tap outside the boxes to check the dots. In Add It Up, place diamonds for plus or cross out dots for minus. Type an answer or say it aloud.</p></div>
+        <p>Tap the checkmark or tap outside the boxes to check the dots. The crossing arrows show two matching rows when possible. For plus, add diamonds. For minus, cross out dots. Tap ? to enter a number or say it aloud. Tap the blue arrow for the next card.</p></div>
     </div>
     <button className="primary" onClick={close}>Got it <Check aria-hidden="true" /></button>
   </Sheet>
@@ -298,8 +303,8 @@ function TVOptions({ watch, close }: { watch: boolean, close: () => void }) {
         <button className="secondary" onClick={() => { stopCast(); close() }}>Stop casting</button>}
       {(missing || (status === 'ready' && notice)) && <details className="cast-help">
         <summary>TV missing from the list?</summary>
-        <p>Use Chrome on Android with the phone and TV on the same Wi-Fi. Restart the Chromecast or TV, then try again.</p>
-        <p>If other games work, check that your TV is registered for the Little Sparks test app <strong>{appId}</strong>. Android TVs use a separate Cast serial number.</p>
+        <p>Wake your TV or smart display and make sure it’s on the same Wi-Fi as this device. Speakers can’t show the game.</p>
+        <p>Tap <strong>Reset Cast</strong>, then try Cast again in Chrome. If your TV has a browser, you can also choose <strong>Use TV browser</strong>.</p>
       </details>}
       {(missing || notice || status === 'picking' || status === 'connected') &&
         <button className="text-button" onClick={resetCast}><RefreshCw aria-hidden="true" /> Reset Cast</button>}
@@ -334,12 +339,13 @@ function roundTitle(run: Run) {
   return operation === 'subtraction' ? 'Take Away' : operation === 'mixed' ? 'Mixed' : activities[mode].title
 }
 
-function Round({ game, run, open }: { game: Game, run: Run, open: (modal: Modal) => void }) {
+function Round({ game, run, open, kids }: { game: Game, run: Run, open: (modal: Modal) => void, kids: boolean }) {
+  const pad = useGamePad(game)
   const mode = run.turn.mode
   const number = cardNumber(run)
   const unit = mode === 'name' ? 'Picture' : mode === 'read' ? 'Word' : 'Card'
   return <div className="round">
-    <div className="round-head">
+    {!kids && <div className="round-head">
       <div className="round-title">
         <h1 id="heading" tabIndex={-1}>{roundTitle(run)}</h1>
         <button className="level-link" aria-haspopup="dialog" onClick={() => {
@@ -357,14 +363,14 @@ function Round({ game, run, open }: { game: Game, run: Run, open: (modal: Modal)
             <i key={item} className={i <= run.index ? 'visited' : ''} />)}</span>}
         </>}
       </div>
-    </div>
-    <TurnPanel key={game.roundId} game={game} run={run} item={current(run)} />
-    <div className="turn-links">
+    </div>}
+    <TurnPanel key={game.roundId} game={game} run={run} item={current(run)} pad={pad} kids={kids} />
+    {!kids && <div className="turn-links">
       <button className="text-button" onClick={() => update(advance(game,'repeat'))}>
         <RotateCcw aria-hidden="true" /> Repeat
       </button>
       <button className="text-button" onClick={() => update(advance(game,'finish'))}>Finish</button>
-    </div>
+    </div>}
   </div>
 }
 
@@ -375,6 +381,13 @@ export function App() {
   const modal = usePanel()
   const { run } = game
   const mode = run?.turn.mode
+  const [kidsMode, setKidsMode] = useState(readKidsMode)
+  const hosting = useHasPlayers()
+  const kids = kidsMode && !hosting && !!run && !run.done
+  function changeKidsMode(on: boolean) {
+    setKidsMode(on)
+    try { localStorage.setItem(kidsKey, on ? 'on' : 'off') } catch { /* Keep this game's preference in memory. */ }
+  }
   const heading = useRef(game.roundId)
   function cast() {
     showPanel(watching ? 'browser' : status === 'connected' ? 'tv' : 'pair')
@@ -395,7 +408,7 @@ export function App() {
       window.scrollTo(0,0)
     }
   }, [game.roundId, run, modal])
-  return <div className={'app' + (run ? ' playing' : '')} data-game={mode}
+  return <div className={'app' + (run ? ' playing' : '') + (kids ? ' kids' : '')} data-game={mode}
     onClick={mode === 'make' && !modal ? tapAroundFrame : undefined}>
     <a className="skip" href="#heading" onClick={event => {
       event.preventDefault()
@@ -409,6 +422,7 @@ export function App() {
         onClick={() => void installApp(() => showPanel('install'))}>
         <Download aria-hidden="true" /> Install
       </button>}
+      {kids ? <h1 tabIndex={-1} id="heading">{roundTitle(run)}</h1> : <>
       <div className="family-slot">
         <RoomButton open={() => showPanel('family')} />
       </div>
@@ -417,16 +431,27 @@ export function App() {
         {localTV ? link === 'linked' ? 'TV linked' : link === 'busy' ? 'TV in use' : 'Wi-Fi preview' :
           status === 'connected' ? 'Connected' : watching ? 'TV linked' : previewMode ? 'TV preview' : 'Cast'}
       </button>
+      </>}
       <SettingsButton open={() => showPanel('settings')} />
     </header>
     <UpdateNotice modalOpen={modal !== null} />
-    <TurnPicker open={()=>showPanel('family')} />
+    {!kids && <TurnPicker open={()=>showPanel('family')} />}
     {unsaved && <p className="warning" role="status">This tab can’t save. Keep it open to finish your game.</p>}
     <main>
       {!run ? <Landing open={showPanel} /> : run.done ?
-        <Finished game={game} run={run} /> : <Round game={game} run={run} open={showPanel} />}
+        <Finished game={game} run={run} /> : <Round game={game} run={run} open={showPanel} kids={kids} />}
     </main>
-    {modal === 'settings' ? <SettingsSheet close={dismiss}><VolumeControl /></SettingsSheet> :
+    {modal === 'settings' ? <SettingsSheet close={dismiss}>
+      <label className="kids-setting">
+        <Smile aria-hidden="true" />
+        <span>Kids mode</span>
+        <input type="checkbox" role="switch" aria-describedby="kids-detail" checked={kidsMode}
+          onChange={event => changeKidsMode(event.currentTarget.checked)} />
+      </label>
+      <p id="kids-detail">{hosting ? 'While another player is here, this device keeps the grown-up controls.' :
+        'Fill the screen with the board and hide grown-up prompts. Use the gear to switch back.'}</p>
+      <VolumeControl />
+    </SettingsSheet> :
       modal === 'family' || modal === 'endRoom' ?
         <Sheet key={modal} title="Family room" close={dismiss}>
           <RoomPanel close={returnToGame} ending={modal === 'endRoom'} confirm={() => showPanel('endRoom')} cancel={dismiss} />

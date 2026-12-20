@@ -37,29 +37,31 @@ In the [Cast Developer Console](https://cast.google.com/publish/), open the exis
 
 | Field | Little Sparks value |
 | --- | --- |
-| Sender Details → Web → Website URL | `https://chrisawad.github.io/little-sparks/` |
+| Sender Details → Chrome → Website URL | `https://chrisawad.github.io/little-sparks/` |
 | Custom Receiver → Receiver Application URL | `https://chrisawad.github.io/little-sparks/receiver.html` |
 | Native Android, Android TV and iOS details | Leave blank. The installed game runs as a web app. |
 | Audio-only devices | Leave unchecked. Players need to see the puzzle. |
+| Listing Details | Yes, Games - Educational, all countries, Little Sparks, [512 × 512 game icon](public/icon-512.png) |
 
-Google asks for [sender information before publication](https://developers.google.com/cast/docs/registration). A GitHub Pages deployment only updates the website. Publishing the receiver separately allows compatible Cast devices worldwide to use it. Appearance in Google's app directory is a separate choice. If the console asks for an icon, use the [512 × 512 game icon](public/icon-512.png).
+The console confirmed **Published** on 20 December 2026. [Publishing the receiver](https://developers.google.com/cast/docs/registration#publish) makes it available to compatible Cast devices worldwide. The directory listing is enabled. GitHub Pages deployments update the game and receiver code at the existing URLs.
 
-## Private Chromecast test
+## Chromecast checks at home
 
 1. Use [the Little Sparks game](https://chrisawad.github.io/little-sparks/) and its dedicated [receiver page](https://chrisawad.github.io/little-sparks/receiver.html). Keep its path and registration independent of Doodle Dash.
-2. The dedicated Custom Web Receiver is in private testing. Use a [registered test Chromecast](https://developers.google.com/cast/docs/registration#devices) in the same Google Cast developer account. Android TV uses the **Cast software serial number**. After the console shows **Ready for Testing**, restart the Chromecast or TV itself. Connect the phone and TV to the same Wi-Fi.
+2. Wake your TV or smart display and connect it to the same Wi-Fi as your phone. The published receiver works without device registration.
 3. Pages reads the repository Actions variable `CAST_APP_ID` at build time. Re-run the Pages workflow after any change. A configured build verifies that the phone bundle contains that ID. For a local build, copy `.env.example` to `.env.local` and set `VITE_CAST_APP_ID`. Verify the receiver document, script, fonts and pictures are reachable by the device.
-4. In Chrome on Android, start a game and tap **Cast** → **Choose TV**. If there is no TV, open **TV missing from the list?** and compare the displayed app ID with the Little Sparks Custom Receiver entry in the console. Other applications can be published or registered differently. Keep device serials private.
-5. Choose the registered TV. Test all activities, sleep and wake, phone refresh, a second sender, explicit disconnect and reconnect. Check that a remote child’s prediction stays private until the adult reveals it. Select **Connected** → **Stop casting** and confirm the phone keeps the current card and counters.
+4. In Chrome on Android, start a game and tap **Cast**. Tap **Choose TV** if prompted. If only speakers appear, open **TV missing from the list?**. Try **Reset Cast** and reopen **Cast**. Check that **Use TV browser** is available as a fallback.
+5. Choose the TV. Try all activities, sleep and wake, phone refresh, a second sender, explicit disconnect and reconnect. Check that a remote child’s prediction stays private until the adult reveals it. Select **Connected** → **Stop casting** and confirm the phone keeps the current card and counters.
 
 ## Acceptance checks
 
 `npm test` covers the pure game logic. `npm run test:browser` uses isolated builds with a blank ID and a test-only ID. The fake SDKs in [tests](tests/) exercise the installed shared sender and receiver through their public APIs. A passing simulation leaves the physical device checks above open.
 
-- In **Read It**, tap either letter of **sh** in **fish** on the phone. Both letters should highlight on the TV. Tap beside the word to clear the final highlight. The picture stays hidden until the parent taps **Show picture**. In each game, check that the TV continues to show new cards past card three and after the first shuffle. Only the parent’s **Finish** action ends normal play.
+- In **Read It**, tap either letter of **sh** in **fish**. Both letters should highlight on the TV. Tap beside the word or on the hint to clear the final highlight. The hint, picture icon and next arrow stay on the phone. Only the main phone reveals the illustration. Confirm every game continues past card three and after the first shuffle.
 - Use a fake sender and receiver bridge in Chromium with the production bundles. Verify no word leaks before a picture reveal and no picture, filename, sound cue or accessible answer leaks during the reading attempt. Test slow loads, moving on early, switching modes and replaying a card.
-- Check all 1,024 ten-frame arrangements. Toggle one cell per tap and undo it. Check zero, ten, retries and correct counts by tapping outside the boxes. Cycle through row splits and return to the child’s exact layout. Confirm phone and TV agree throughout.
-- Check sums within ten, exactly ten, a full ten plus three and eight plus three. Try taking three from eleven and from three. Enter the number first and the markers first. Verify that the controller completes the card as soon as both are correct. Test **Mixed** through the next shuffle.
+- Check all 1,024 ten-frame arrangements. Toggle one cell per tap and undo it. Check zero, ten, retries and correct counts with the checkmark and by tapping outside the boxes. Keep the child’s dots until they request equal rows. Check four as two over two and six as three over three. Confirm the phone and TV agree, with no comparison for odd numbers or matching rows.
+- Check sums within ten, exactly ten, a full ten plus three and eight plus three. Try taking three from eleven and from three. Tap **?** to open the keypad. Try the number first and the markers first. A partial guess stays off the TV. Verify that the controller completes the card as soon as both are correct. Test **Mixed** through the next shuffle.
+- In **Kids mode**, a linked TV stays a spectator. Use the main phone to reveal, check and move on. Join a child to restore the host controls and confirm only the host can reveal or move on. After the last child leaves, check that the full board comes back on the same card.
 - Test no devices, a newly visible TV, cancel, retry and Back from the TV browser. Make sure the room code disappears from the viewer address and the game survives a canceled selection.
 - Test unsupported browsers, an unavailable TV, picker cancellation, wake, refresh, stale sessions, returning to the same mid-round state, a second phone, explicit stop and an offline phone-only round.
 - Check narrow and short landscape phones, reduced motion, large type, muted audio and TV legibility at 720p and 1080p. Capture both phone and TV screenshots for Chris when there is a working interface. Report a simulated connection and a physical Chromecast test separately.

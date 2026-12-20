@@ -21,10 +21,12 @@ Use the parent phone to choose which symbol has the turn. The other children fol
 | --- | --- | --- |
 | Name It | See the picture, point, make a sound, ask for help or signal readiness | Offer a choice or model the word. Tap the picture to reveal its name, then tap again to move on |
 | Read It | Tap a letter to select a sound, tap beside the word to advance, or ask for help | Read along, select a sound or reveal the picture |
-| Make the Number | Add and remove counters, undo, tap outside to check, then tap to compare | Help count, compare layouts or choose the next card |
-| Add It Up | Add diamonds or cross out dots and type a number in either order. Each completed guess goes to the grown-up automatically | Receive the guess privately, count on or back together and reveal the answer |
+| Make the Number | Add and remove counters, undo, check, then try matching rows when offered | Help count, show equal rows or choose the next card |
+| Add It Up | Tap **?** to enter a number before or after placing diamonds or crossing out dots. Completed guesses go to the grown-up automatically | Receive the guess privately, count on or back together and reveal the answer |
 
-On the child’s device, the gear changes the landscape board position. Back closes settings. Back from the game asks before leaving. Choose **Stay** to keep the same turn.
+On the child’s device, the gear changes the landscape board position. Back closes settings or the number pad first. Back from the game asks before leaving. Choose **Stay** to keep the same turn.
+
+**Kids mode** is a preference on the main phone. One child can use the full board, including reveals and next cards, even with a TV watching. When another player joins, the host’s prompts and turn controls return. The child’s device still needs the host to reveal a picture or answer and to choose the next card.
 
 If a child’s connection drops, the parent takes over. A returning child can reclaim their symbol by reopening the same tab. Tap the symbol to hand back control. If the parent refreshes, the game and room resume from tab storage when available. The parent selects the next child. If a device was put to sleep, give it a moment to reconnect before tapping **Try again**. Ending the room clears child screens and browser displays. The parent’s card and any direct Chromecast connection continue. The last child explicitly leaving also ends the room.
 

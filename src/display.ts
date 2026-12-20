@@ -27,6 +27,15 @@ export function count(mask: number) {
 }
 export const filled = (size: number) => (1 << size) - 1
 export const has = (mask: number, index: number) => (mask & (1 << index)) !== 0
+
+// A different way is a pair of equal rows. Keep a child's own matching
+// columns, even if the pairs are spread apart or start on the right.
+export function pairedRows(dots: number) {
+  const n = count(dots)
+  if (n % 2 || (dots & 31) === (dots >> 5)) return null
+  const row = filled(n / 2)
+  return row | (row << 5)
+}
 // Answers are at most 15. Leave the tens digit alone until the units arrive.
 export const needsDigit = (guess: string, a: number, b: number) => guess === '1' && a + b >= 10
 

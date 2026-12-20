@@ -21,7 +21,7 @@ The [What Works Clearinghouse reading guide for K–3](https://ies.ed.gov/ncee/w
 
 - Start with real words using sound patterns she knows from school. Keep the word in normal lowercase type. Withhold pictures, silhouettes, revealing sounds, category hints and pronunciation until she has tried. Avoid cycling through predictable pairs that let her guess by memory.
 - Tap a letter to highlight the whole spelling for its sound. Tap beside the word to move from left to right. Keep **sh** together in **fish** and **ck** together in **duck**. In **truck**, highlight **t** and **r** separately. The parent can say the sounds clearly and smoothly blend them into the whole word. Avoid teaching letter names as the sounds or adding a vowel after each consonant.
-- **Show picture** reveals the matching image while the word remains visible. Ask a meaning question such as “Where would a fish live?” For a difficult word, model it, blend it together, try once more and show the picture. Let the adult decide when to move on.
+- The picture icon reveals the matching image while the word remains visible. Ask a meaning question such as “Where would a fish live?” For a difficult word, model it, blend it together, try once more and show the picture. The adult taps the checkmark to move on.
 - After an easy word, occasionally offer a sentence built from known patterns, or find the word in a book. Cards are one part of learning to read. Include shared stories outside the game.
 
 ### Example starter deck
@@ -62,7 +62,7 @@ The [NSW Department of Education ten-frame investigation](https://education.nsw.
 
 - Does the toddler look back at the adult, name or gesture, or find a similar object in the room? If the controls attract more interest than the picture, keep the phone with the adult.
 - Can the reader sound out a new word with the same spelling pattern before the picture appears? If she relies on pictures or memorized order, change the sequence and revisit an easier pattern.
-- Can the child make six in a different way, or explain why the last number counted is the total? Ask them to count, then tap outside the boxes to check. Tap again to compare arrangements.
+- Can the child explain why the last number counted is the total? Count six dots, then tap outside the boxes to check. If the crossing arrows appear, try the two equal rows. Ask “What changed? How many dots are there now?”
 - Can the child explain why eight plus three is eleven with two frames? If the symbols get in the way, return to a story with real objects.
 
 These are observations for the parent. The app does not need a score, diagnostic label or data collection to support them.

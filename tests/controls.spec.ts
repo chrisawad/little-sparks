@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { button, cell, choose, noOverflow, press, preview, visibleCounters } from './helpers.ts'
+import { button, cell, choose, noOverflow, openPad, press, preview, visibleCounters } from './helpers.ts'
 
 test.use({ hasTouch:true })
 
@@ -68,6 +68,131 @@ test('Settings controls game volume, retains the last audible level, and default
   await expect(cell(page,7)).toHaveAttribute('aria-pressed','true')
 })
 
+test('Kids mode keeps the full board and solo reveals while a TV only watches', async ({page}) => {
+  await page.goto('/')
+  const tv = await preview(page)
+  await choose(page,'name','dog')
+  await press(page,'Settings')
+  const kids = page.getByRole('switch',{name:'Kids mode'})
+  await expect(kids).not.toBeChecked()
+  await kids.tap()
+  await press(page,'Close')
+  const board = page.locator('.kids .board')
+  await expect(board).toBeVisible()
+  await expect(page.locator('.round-head,.controls,.turn-links,.card-links,.tv-link,.family-link')).toHaveCount(0)
+  expect((await board.boundingBox())!.height).toBeGreaterThan(740)
+  await page.locator('.name-card .board-icon.check').tap()
+  await expect(tv.locator('.pair .print')).toHaveText('dog')
+  await page.reload()
+  await expect(board.locator('.pair .print')).toHaveText('dog')
+  await board.locator('.board-icon.next').tap()
+  await expect(board.locator('.picture img')).toBeVisible()
+  await press(page,'Games')
+  await choose(page,'read','fish')
+  await board.locator('.letter').last().tap()
+  await expect(board.locator('.sound')).toHaveCount(2)
+  await expect(tv.locator('img')).toHaveCount(0)
+  await press(page,'Show picture')
+  await expect(tv.locator('.pair .print')).toHaveText('fish')
+  await press(page,'Next card')
+  await expect(board.locator('.word')).toBeVisible()
+  await press(page,'Games')
+  await choose(page,'make','4')
+  await cell(page,0).tap()
+  await press(page,'Check 4')
+  await expect(board.getByRole('status')).toContainText('adding')
+  for (const pos of [1,2,3]) await cell(page,pos).tap()
+  await press(page,'Check 4')
+  await expect(board.getByRole('status')).toContainText('equal rows')
+  await press(page,'Show another way to make 4')
+  await expect(board.getByRole('status')).toHaveText('2 + 2 = 4')
+  await audit(page)
+  await press(page,'Settings')
+  await expect(kids).toBeChecked()
+  await kids.tap()
+  await press(page,'Close')
+  await expect(page.locator('.prompt')).toContainText('2 and 2 make 4')
+  await expect(button(page,'Finish')).toBeVisible()
+  await expect(button(page,'Next card')).toBeVisible()
+  await visibleCounters(page,4)
+})
+
+test('Kids mode fits two frames and the open keys in either orientation and checks both input orders', async ({page}) => {
+  await page.goto('/')
+  await press(page,'Settings')
+  await page.getByRole('switch',{name:'Kids mode'}).tap()
+  await press(page,'Close')
+  await choose(page,'add','8 + 3')
+  await expect(page.locator('.controls,.prompt,.card-links')).toHaveCount(0)
+  await openPad(page)
+  await press(page,'1')
+  for (const [width,height] of [[320,568],[568,320],[844,390],[1024,768],[768,1024],[390,844]]) {
+    await page.setViewportSize({width,height})
+    await expectSide(page,width>height?'right':'top')
+    await noOverflow(page)
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollHeight)).toBeLessThanOrEqual(height+1)
+    await expect(page.locator('.guess')).toHaveText('1')
+  }
+  await page.setViewportSize({width:844,height:390})
+  await press(page,'Settings')
+  await radio(page,'Left').tap()
+  await page.goBack()
+  await expectSide(page,'left')
+  await press(page,'Hide numbers')
+  await expect(page.locator('.controls')).toHaveCount(0)
+  await openPad(page)
+  await press(page,'1')
+  await expect(page.locator('.kid-feedback')).toContainText('Add 3 more')
+  for (const pos of [9,8,10]) await cell(page,pos).tap()
+  await expect(page.locator('.expression')).toHaveText('8 + 3 = 10 + 1 = 11')
+  await expect(page.locator('.keypad,.guess')).toHaveCount(0)
+  await press(page,'Next card')
+  await expect(button(page,'Enter answer')).toBeVisible()
+  await press(page,'Games')
+  await math(page,'Subtraction','11 − 3')
+  for (const pos of [10,9,8]) await cell(page,pos).tap()
+  await openPad(page)
+  await press(page,'8')
+  await expect(button(page,'Next card')).toBeVisible()
+  await noOverflow(page)
+})
+
+test('Number keys only open on request and Back closes one layer without losing a digit', async ({page}) => {
+  await page.goto('/')
+  await choose(page,'add','10 + 3')
+  const question = page.locator('.guess')
+  await expect(page.locator('.keypad,.entry')).toHaveCount(0)
+  await question.press('Space')
+  await expect(page.locator('.keypad')).toBeVisible()
+  await expect(button(page,'1')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(question).toBeFocused()
+  await openPad(page)
+  await press(page,'Settings')
+  await page.goBack()
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await expect(page.locator('.keypad')).toBeVisible()
+  await page.goBack()
+  await expect(question).toHaveAccessibleName('Your answer, 1')
+  await expect(page.locator('.keypad')).toHaveCount(0)
+  await openPad(page)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.keypad')).toHaveCount(0)
+  await openPad(page)
+  await press(page,'3')
+  await press(page,'Show answer')
+  await expect(page.locator('.keypad,.guess')).toHaveCount(0)
+  await expect.poll(()=>page.evaluate(()=>history.state.path)).toEqual(['add','play'])
+  await press(page,'Next card')
+  await expect(question).toHaveText('?')
+  await openPad(page)
+  await press(page,'Skip')
+  await expect(question).toHaveAttribute('aria-expanded','false')
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Add It Up')
+})
+
 test('Back unwinds one screen and keeps the current work when revisiting or switching levels', async ({page}) => {
   await page.goto('/')
   for (const title of ['How to play','Settings','TV preview','Family room']) {
@@ -94,7 +219,12 @@ test('Back unwinds one screen and keeps the current work when revisiting or swit
   await page.locator('summary').tap()
   await press(page,'8 + 3')
   await cell(page,9).tap()
+  await openPad(page)
   await press(page,'1')
+  await page.goBack()
+  await expect(page.locator('.keypad')).toHaveCount(0)
+  await expect(page.locator('.guess')).toHaveText('1')
+  await visibleCounters(page,8,1)
   await page.goBack()
   await expect(radio(page,'Addition')).toBeChecked()
   await page.goBack()
@@ -118,7 +248,7 @@ test('Back unwinds one screen and keeps the current work when revisiting or swit
   expect(await publicPath()).toEqual([])
 })
 
-test('Make the Number checks outside, keeps retries, and taps on the solved frame cycle back to the exact original', async ({page}) => {
+test('Make the Number keeps retries and only shows a matching pair of rows on a second tap', async ({page}) => {
   await page.goto('/')
   const tv=await preview(page)
   await choose(page,'make','2')
@@ -131,20 +261,67 @@ test('Make the Number checks outside, keeps retries, and taps on the solved fram
   await expect(tv.locator('.result')).toContainText('You made 2')
   await expect(button(page,'Check')).toHaveCount(0)
   await expect(button(page,'Undo')).toHaveCount(0)
-  for (const [i,positions] of [[0,[0,1]],[1,[0,5]],[2,[5,6]],[3,[4,8]]] as const) {
-    if (i===1) await page.locator('.prompt').tap()
-    else {
-      const box = (await cell(page,i).boundingBox())!
-      await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
-    }
-    for (const p of [page,tv]) {
-      await visibleCounters(p,2)
-      for (const pos of positions) await expect(cell(p,pos).locator('.dot')).toHaveCount(1)
-    }
+  await expect(button(page,'Show another way to make 2')).toBeVisible()
+  const box = (await cell(page,8).boundingBox())!
+  await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2)
+  for (const screen of [page,tv]) {
+    await visibleCounters(screen,2)
+    for (const pos of [0,5]) await expect(cell(screen,pos).locator('.dot')).toHaveCount(1)
   }
+  await expect(page.locator('.board-action.compare')).toHaveCount(0)
+  await page.locator('.prompt').tap()
+  await expect(cell(page,5).locator('.dot')).toHaveCount(1)
   await press(page,'Next card')
   await visibleCounters(page,0)
   await expect(page.locator('.progress')).toContainText('Card 2')
+})
+
+test('The checkmark keeps the child’s work and shuffle offers only distinct equal rows', async ({page}) => {
+  await page.goto('/')
+  const tv = await preview(page)
+  for (const [n,positions] of [[4,[0,1,2,3]],[6,[0,1,2,3,4,5]],[3,[1,2,3]],[4,[1,4,6,9]]] as const) {
+    await choose(page,'make',String(n))
+    for (const pos of positions) await cell(page,pos).tap()
+    await expect(page.locator('.board-action.check svg.lucide-check')).toBeVisible()
+    await press(page,'Check '+n)
+    await expect(page.locator('.board-action.next svg.lucide-arrow-right')).toBeVisible()
+    for (const p of [page,tv]) {
+      await visibleCounters(p,n)
+      for (const pos of positions) await expect(cell(p,pos).locator('.dot')).toHaveCount(1)
+    }
+    if (n % 2 === 0 && positions[0] === 0) {
+      await expect(page.locator('.board-action.compare svg.lucide-shuffle')).toBeVisible()
+      await press(page,'Show another way to make '+n)
+      await expect(page.locator('.prompt h2')).toHaveText(n/2+' and '+n/2+' make '+n+'.')
+      for (const p of [page,tv]) {
+        await visibleCounters(p,n)
+        for(let i=0;i<n/2;i++) for (const pos of [i,5+i]) await expect(cell(p,pos).locator('.dot')).toHaveCount(1)
+      }
+    }
+    await expect(page.locator('.board-action.compare')).toHaveCount(0)
+    await press(page,'Games')
+  }
+})
+
+test('Resuming a retired row example keeps the child’s original dots and offers equal rows', async ({page}) => {
+  await page.goto('/')
+  await choose(page,'make','6')
+  const original = [1,2,4,5,7,9]
+  for (const i of original) await cell(page,i).tap()
+  await press(page,'Check 6')
+  await page.evaluate(()=>{
+    const key = 'little-sparks.tab.v1'
+    const save = JSON.parse(sessionStorage.getItem(key)!)
+    save.game.run.turn.example = 63 // Five and one, a previously offered split.
+    sessionStorage.setItem(key,JSON.stringify(save))
+  })
+  await page.reload()
+  for(const i of original) await expect(cell(page,i)).toHaveAttribute('aria-pressed','true')
+  await press(page,'Show another way to make 6')
+  await expect(page.locator('.prompt h2')).toHaveText('3 and 3 make 6.')
+  await page.reload()
+  await expect(page.locator('.board-action.compare')).toHaveCount(0)
+  await expect(page.locator('.prompt h2')).toHaveText('3 and 3 make 6.')
 })
 
 test('Add It Up completes with the final digit or the last marker, retries stay editable', async ({page}) => {
@@ -152,6 +329,7 @@ test('Add It Up completes with the final digit or the last marker, retries stay 
   const tv = await preview(page)
   await choose(page,'add','8 + 3')
   for (const pos of [9,8,15]) await cell(page,pos).tap()
+  await openPad(page)
   await press(page,'1')
   await expect(page.locator('.number-hint')).toHaveText('Type the next digit.')
   await expect(tv.locator('.question')).toHaveText('8 + 3 = ?')
@@ -164,6 +342,7 @@ test('Add It Up completes with the final digit or the last marker, retries stay 
   await expect(cell(tv,15).locator('.diamond')).toBeVisible()
   await expect(button(page,'Show answer')).toHaveCount(0)
   await press(page,'Repeat')
+  await openPad(page)
   for (const key of ['1','1']) await press(page,key)
   await expect(page.locator('.prompt')).toContainText('That’s right')
   await expect(tv.locator('.question')).toHaveText('+ 3 = ?')
@@ -181,6 +360,7 @@ test('Take Away counts down across ten, supports zero and models a spoken answer
   await cell(page,10).tap()
   await visibleCounters(tv,11)
   await cell(page,7).tap()
+  await openPad(page)
   await press(page,'9')
   await expect(page.locator('.prompt')).toContainText('Try another number')
   await expect(tv.locator('.question')).toHaveText('11 − 3 = ?')
@@ -203,6 +383,7 @@ test('Take Away counts down across ten, supports zero and models a spoken answer
   await press(page,'Games')
   await math(page,'Subtraction','3 − 3')
   for (let i=0;i<3;i++) await cell(page,i).tap()
+  await openPad(page)
   await press(page,'0')
   await expect(tv.locator('.question')).toHaveText('3 − 3 = 0')
   await expect(tv.locator('.crossed')).toHaveCount(3)
@@ -250,6 +431,7 @@ test('Settings, operation choices and subtraction fit phone, tablet and enlarged
     await press(page,'11 − 3')
     await expectSide(page,width>height?'right':'top')
     await noOverflow(page)
+    await openPad(page)
     if (width === 844) {
       for (const selector of ['.board','.keypad','.entry']) {
         const area = (await page.locator(selector).boundingBox())!

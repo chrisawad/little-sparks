@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { namespace, validSnapshot, type Snapshot } from '../src/display.ts'
-import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, press, settingsOnRight, visibleCounters } from './helpers.ts'
+import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, openPad, press, settingsOnRight, visibleCounters } from './helpers.ts'
 
 const origin = 'http://127.0.0.1:4217'
 const senderPath = '**/cv/js/sender/v1/cast_sender.js*'
@@ -128,6 +128,7 @@ test('Two WebRTC children share one parent-controlled Cast receiver', async ({ c
     expect(signal.every(v=>v.startsWith('ws://127.0.0.1:4219/peerjs'))).toBe(true)
     await press(page,'Star')
     await choose(page,'add','10 + 3')
+    await openPad(first)
     await press(first,'1')
     await press(first,'3')
     await expect(page.locator('.room-status')).toContainText('Predicted 13')
@@ -346,7 +347,12 @@ test('The Cast sheet observes real availability separately from SDK load and kee
   await expect(button(page,'Use TV browser')).toBeVisible()
   expect(await page.evaluate(() => window.fake.gestures)).toEqual([])
   await page.locator('dialog summary').click()
-  await expect(page.locator('dialog details')).toContainText(await page.evaluate(() => String(window.fake.options.receiverApplicationId)))
+  const help = page.locator('dialog details')
+  await expect(help).toContainText('same Wi-Fi')
+  await expect(help).toContainText('Speakers can’t show the game')
+  await expect(help).toContainText('Reset Cast')
+  await expect(help).toContainText('Use TV browser')
+  await expect(help).not.toContainText(/test|serial|register|developer|DEADBEEF/i)
   await noOverflow(page)
   await page.evaluate(() => {window.fake.picker='receiver_unavailable'})
   await press(page,'Choose TV')
@@ -430,6 +436,7 @@ test('A phone without native Cast can add a browser TV to a private room and kee
     await expect(tv.locator('.pair')).toContainText('dog')
     await press(page,'Games')
     await choose(page,'add','8 + 3')
+    await openPad(child)
     await press(child,'1')
     await press(child,'1')
     await expect(page.locator('.room-status')).toContainText('Predicted 11')
@@ -471,6 +478,7 @@ test('Take Away mirrors removals to the built Cast receiver without sending a pr
   await page.locator('summary').click()
   await press(page,'11 − 3')
   await visibleCounters(tv,11)
+  await openPad(page)
   await press(page,'8')
   for (const i of [10,4]) await cell(page,i).click()
   await expect(tv.locator('.crossed')).toHaveCount(2)
@@ -494,6 +502,7 @@ test('Two-frame addition, prediction privacy, 720p and 1080p on the built receiv
     await visibleCounters(tv,a)
     const blank = (await last(page)).view
     expect(blank).toEqual({kind:'sum',start:a,plus:b,added:0,building:false})
+    await openPad(page)
     for (const digit of String(a+b)) await press(page,digit)
     await expect(button(page,'Check')).toHaveCount(0)
     expect((await last(page)).view).toEqual(blank)

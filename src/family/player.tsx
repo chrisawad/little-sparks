@@ -1,9 +1,9 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Hand, LogOut, MessageCircle, Undo2 } from 'lucide-react'
-import { CalculationBoard, LiveCard, MakeBoard, NumberKeys, tapAroundFrame } from '../Board.tsx'
+import { CalculationBoard, LiveCard, MakeBoard, NumberKeys, ReadingBoard, tapAroundFrame } from '../Board.tsx'
 import { PlayArea, SettingsButton, SettingsSheet, Sheet } from '../Settings.tsx'
-import { screenHistory } from '../history.ts'
+import { screenHistory, useNumberPad, type NumberPad } from '../history.ts'
 import { count, needsDigit, type View } from '../display.ts'
 import { codePattern, type ChildView, type Input } from './protocol.ts'
 import { roomRules } from './rules.ts'
@@ -19,7 +19,7 @@ const fragment = new URLSearchParams(location.hash.slice(1))
 const invite = fragment.get('room')?.toUpperCase() ?? ''
 const initial = codePattern.test(invite) ? invite : ''
 if (location.hash) history.replaceState(null,'',location.pathname)
-const pages = screenHistory('child', ['room', 'leave', 'settings'] as const)
+const pages = screenHistory('child', ['room', 'leave', 'settings', 'keypad'] as const)
 function join(code: string) {
   if (!pages.get().length) pages.push('room')
   family.join(code)
@@ -43,7 +43,7 @@ if (initial && fragment.get('join') === '1' && family.get().phase === 'off') joi
 
 type Send = (action:Input)=>void
 
-function Puzzle({view,pad,send,draft}:{view:View,pad:ChildView['pad'],send:Send,draft:string}) {
+function Puzzle({view,pad,send,draft,keys}:{view:View,pad:ChildView['pad'],send:Send,draft:string,keys:NumberPad}) {
   const toggle = (index:number) => send({kind:'cell',index})
   if (view.kind === 'make') {
     const solved = view.checked && count(view.dots) === view.target
@@ -53,17 +53,18 @@ function Puzzle({view,pad,send,draft}:{view:View,pad:ChildView['pad'],send:Send,
   }
   if (view.kind === 'sum') {
     const {start,plus,added,total} = view
+    const playing = pad !== 'watch' && total === undefined
     return <CalculationBoard start={start} change={plus} markers={added} total={total} guess={draft}
-      toggle={pad !== 'watch' && total === undefined ? toggle : undefined} />
+      pad={playing ? keys : undefined} toggle={playing ? toggle : undefined} />
   }
   if (view.kind === 'welcome' || view.kind === 'finish') return <div className="child-wait">
     <img src="./spark.svg" width="124" height="124" alt="" />
     <h2>{view.kind === 'welcome' ? 'You’re in!' : 'We did it together!'}</h2>
     <p>{view.kind === 'welcome' ? 'Your grown-up picks a game.' : 'Ready for another turn?'}</p>
   </div>
-  return <LiveCard view={view} onSound={pad === 'talk' && view.kind === 'word'
-    ? index => send(index === undefined ? {kind:'nextSound'} : {kind:'letter',index})
-    : undefined} />
+  if (pad === 'talk' && view.kind === 'word') return <ReadingBoard view={view}
+    onSound={index => send(index === undefined ? {kind:'nextSound'} : {kind:'letter',index})} />
+  return <LiveCard view={view} />
 }
 
 function tip({puzzle:{view},pad,reply}:ChildView, active:boolean) {
@@ -94,7 +95,7 @@ function tip({puzzle:{view},pad,reply}:ChildView, active:boolean) {
   return 'Talk to your grown-up.'
 }
 
-function Play({screen,seat}:{screen:ChildView,seat:number}) {
+function Play({screen,seat,keys}:{screen:ChildView,seat:number,keys:NumberPad}) {
   const {puzzle,pad,reply,members,turn,epoch,seq} = screen
   const who = members[seat-1]
   const active = who === turn
@@ -125,10 +126,10 @@ function Play({screen,seat}:{screen:ChildView,seat:number}) {
       <h1 aria-live="polite">{active ? 'Your turn!' : turn ? turn + '’s turn' : 'Let’s play'}</h1>
       <SettingsButton open={() => pages.push('settings')} />
     </header>
-    <PlayArea child board={<Puzzle view={view} pad={pad} send={send} draft={draft} />}>
+    <PlayArea child board={<Puzzle view={view} pad={pad} send={send} draft={draft} keys={keys} />}>
       {note && <>
         <h2 role="status">{note}</h2>
-        {guess && <NumberKeys value={draft} onDigit={digit}>
+        {guess && <NumberKeys value={draft} open={keys.open} onDigit={digit}>
           {draft && view.kind === 'sum' ? <p className="number-hint">
             {needsDigit(draft, view.start, view.plus) ? 'Type the next digit.' : 'Guess sent'}
           </p> :
@@ -155,6 +156,8 @@ function Play({screen,seat}:{screen:ChildView,seat:number}) {
 function ChildApp() {
   const {phase,message,screen,seat,code} = useSyncExternalStore(family.subscribe,family.get)
   const path = useSyncExternalStore(pages.subscribe, pages.get)
+  const card = screen && screen.puzzle.roundId + '-' + screen.epoch
+  const keys = useNumberPad(pages, screen?.puzzle.view.kind === 'sum' && screen.pad !== 'watch' ? card ?? undefined : undefined)
   const top = path.at(-1)
   const entering = phase === 'connecting' || phase === 'reconnecting' || phase === 'paused'
   const settings = top === 'settings'
@@ -164,7 +167,7 @@ function ChildApp() {
   const stay = () => pages.back()
   return <div className="app child-app" onClick={!leaving && !settings ? tapAroundFrame : undefined}>
     <main>
-      {screen ? <Play key={screen.puzzle.roundId+'-'+screen.epoch} screen={screen} seat={seat} /> :
+      {screen ? <Play key={card} screen={screen} seat={seat} keys={keys} /> :
         <section className="panel child-join">
           <img width="85" height="85" src="./spark.svg" alt="" />
           <h1>{entering ? 'Connecting…' : phase === 'ended' ? 'All done!' : 'Play together'}</h1>

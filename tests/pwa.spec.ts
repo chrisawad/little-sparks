@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { expect, test } from '@playwright/test'
-import { button, cell, choose, noOverflow, press, settingsOnRight, visibleCounters } from './helpers.ts'
+import { button, cell, choose, noOverflow, openPad, press, settingsOnRight, visibleCounters } from './helpers.ts'
 
 test('Install starts the menu header and Settings stays on the right in a game and after installation', async ({page}) => {
   await page.goto('http://127.0.0.1:4220/')
@@ -104,6 +104,7 @@ test('Old addition cards recover in one step and the previous silent default bec
   await expect(page.getByRole('slider',{name:'Volume'})).toHaveValue('100')
   await press(page,'Close')
   await visibleCounters(page,8,1)
+  await openPad(page)
   await press(page,'1')
   await cell(page,8).click()
   await press(page,'1')
@@ -254,6 +255,7 @@ test.describe('PWA release lifecycle', () => {
       await expect(button(page,'Update now')).toHaveCount(0)
       await choose(page,'add','8 + 3')
       await cell(page,8).click()
+      await openPad(page)
       await press(page,'1')
       releases.publish()
       await page.evaluate(() => window.dispatchEvent(new Event('online')))

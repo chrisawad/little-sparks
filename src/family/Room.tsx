@@ -9,6 +9,11 @@ import type { Badge } from './protocol.ts'
 
 const useRoom = () => useSyncExternalStore(family.subscribe,family.get)
 export const useTVLinked = () => useSyncExternalStore(family.subscribe, () => family.get().viewers > 0)
+// A passive TV isn't a player. Keep the host's turn controls when a child joins.
+export const useHasPlayers = () => useSyncExternalStore(family.subscribe, () => {
+  const { screen, present } = family.get()
+  return !!screen?.members.some((_, index) => present[index + 1])
+})
 
 export function linkBrowser() {
   const {phase} = family.get()

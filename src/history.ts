@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
+
 // Only screen names go in browser history. No private room codes, player
 // tickets, puzzle answers or invite URLs need to travel with a Back step.
 export function screenHistory<T extends string>(name: string, screens: readonly T[]) {
@@ -48,3 +50,35 @@ export function screenHistory<T extends string>(name: string, screens: readonly 
     push, replace, back,
   }
 }
+
+// Opening the inline number pad is a Back step on this device only.
+// A new card or a change of player closes it without discarding a guess.
+type PadHistory = {
+  get: () => string[]
+  subscribe: (listener: () => void) => () => void
+  push: (screen: 'keypad') => void
+  back: () => void
+}
+export function useNumberPad(pages: PadHistory, card: string | number | undefined) {
+  const path = useSyncExternalStore(pages.subscribe, pages.get)
+  const owner = useRef(card)
+  const present = path.includes('keypad')
+  const open = present && card !== undefined && owner.current === card
+  useLayoutEffect(() => {
+    if (!present) owner.current = card
+    if (path.at(-1) !== 'keypad') return
+    if (!open) return pages.back()
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') pages.back()
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [path, pages, open, present, card])
+  function toggle() {
+    if (open) return pages.back()
+    owner.current = card
+    pages.push('keypad')
+  }
+  return { open, toggle }
+}
+export type NumberPad = ReturnType<typeof useNumberPad>

@@ -2,18 +2,22 @@ import { useSyncExternalStore } from 'react'
 import { getState, stopCast, subscribe, update } from './controller.ts'
 import { levels, type Operation } from './deck.ts'
 import { home, open, type Game, type Run } from './game.ts'
-import { screenHistory } from './history.ts'
+import { screenHistory, useNumberPad } from './history.ts'
 
 const dialogs = ['name','read','make','add','subtraction','mixed','help','install','settings','family','endRoom','pair','tv','browser'] as const
 export type Modal = typeof dialogs[number]
-type Screen = Modal | 'play' | 'finish'
-const pages = screenHistory<Screen>('phone', [...dialogs, 'play', 'finish'])
+type Screen = Modal | 'play' | 'finish' | 'keypad'
+const pages = screenHistory<Screen>('phone', [...dialogs, 'play', 'finish', 'keypad'])
+export function useGamePad(game: Game) {
+  const turn = game.run?.turn
+  return useNumberPad(pages, turn?.mode === 'add' && turn.phase !== 'answer' ? game.roundId : undefined)
+}
 function base(path: Screen[]) {
   return Math.max(path.lastIndexOf('play'), path.lastIndexOf('finish')) + 1
 }
 function panel(path: Screen[]) {
   const top = path.at(-1)
-  return top && top !== 'play' && top !== 'finish' ? top : null
+  return top && top !== 'play' && top !== 'finish' && top !== 'keypad' ? top : null
 }
 export function usePanel() {
   return panel(useSyncExternalStore(pages.subscribe, pages.get))
@@ -46,11 +50,14 @@ if (saved) {
 let entering = false
 function enter(game: Game) {
   const next = game.run!
-  const depth = path.length + 1
+  const replacePad = path.at(-1) === 'keypad'
+  const depth = replacePad ? path.length : path.length + 1
   for (const key of rounds.keys()) if (key >= depth) rounds.delete(key)
   rounds.set(depth, next)
   entering = true
-  pages.push(next.done ? 'finish' : 'play')
+  const screen = next.done ? 'finish' : 'play'
+  if (replacePad) pages.replace([...path.slice(0, -1), screen])
+  else pages.push(screen)
   entering = false
 }
 export function begin(game: Game) {
