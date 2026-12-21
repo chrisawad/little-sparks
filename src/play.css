@@ -524,15 +524,12 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
   min-width: max(44px, 1.44em);
   padding: 0 .1em;
   background: var(--pale);
-  border: 2px dashed var(--bottom);
   border-radius: .3em;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 -.065em var(--bottom);
 }
-.guess[aria-expanded=true] { border-style: solid; border-color: var(--accent) }
-.number-choice { display: flex; gap: .6rem; align-items: center; justify-content: center; flex-wrap: wrap }
-.number-choice .tap-cue { font-size: .95rem; padding: .3rem 0; text-align: center }
-.number-choice .primary { flex: 1 1 12rem; padding-block: .6rem; font-size: 1.05rem }
-.number-choice .number-hint { font-size: .95rem }
-.keypad { scroll-margin-block-end: 4rem }
 .controls .prompt.sum-note {
   flex-direction: row;
   align-items: center;
@@ -811,4 +808,51 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
     .playing:not(.kids)[data-game=add] .keypad { gap: 3px }
     .playing:not(.kids) .math.addition { padding-inline: 4px; gap: 4px }
   }
+}
+
+/* Solo and family parents use the same always-visible keypad. Keep both
+   rows and the equation together even on short phones. */
+@media (max-height: 540px) and (orientation: landscape) and (min-width: 480px) {
+  .playing:not(.kids)[data-game=add] {
+    padding-block: max(5px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom));
+    & .bar { padding-bottom: 0 }
+    & .round { margin-block: 5px 0 }
+    & .round-head { margin-block: 0 5px }
+    & .controls { gap: 5px; padding: 6px; justify-content: start }
+    & .controls .entry { min-height: 44px }
+    & .controls .entry .number-hint { font-size: .9rem; line-height: 1.2 }
+    & .math.addition { padding: 3px 4px; gap: 4px }
+    & .math .ten-frame { max-width: clamp(230px, 100dvh - 156px, 330px) }
+    & .math .expression:not(.split) { font-size: min(10.5cqw, 10.5dvh) }
+  }
+}
+@media (max-height: 355px) and (orientation: landscape) and (min-width: 480px) {
+  .playing:not(.kids)[data-game=add] .round { display: flex; flex-direction: column }
+  .playing:not(.kids)[data-game=add] .round-head { order: 1; margin-block: 8px }
+}
+/* At 480px, leave 232px for five cells and 228px for five keys.
+   Fall back to stacking when large type or safe areas need more room. */
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 567px) {
+  .playing:not(.kids)[data-game=add] { --gutter: 2px }
+  @container game (min-width: 476px) and (min-width: 28rem) {
+    .playing:not(.kids)[data-game=add] .play-area {
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 4px;
+      align-items: start;
+    }
+    .playing:not(.kids)[data-game=add] .play-area[data-board=right] .board { grid-row: 1; grid-column: 2 }
+    .playing:not(.kids)[data-game=add] .play-area .panel { border-width: 2px; border-radius: 1rem }
+    .playing:not(.kids)[data-game=add] .controls { padding-inline: 2px }
+    .playing:not(.kids)[data-game=add] .math.addition { padding-inline: 0 }
+    .playing:not(.kids)[data-game=add] .play-area .keypad { column-gap: 2px }
+    .playing:not(.kids)[data-game=add] .play-area .entry { grid-template-columns: 44px minmax(0,1fr); gap: 4px }
+    .playing:not(.kids)[data-game=add] .play-area .entry button { padding-inline: .25rem; font-size: 1rem }
+  }
+}
+@media (orientation: portrait) and (max-width: 53rem) {
+  .playing:not(.kids)[data-game=add] .round { margin-block: 5px 0 }
+  .playing:not(.kids)[data-game=add] .round-head { margin-block-end: 6px }
+  .playing:not(.kids)[data-game=add] .play-area { gap: 8px }
+  .playing:not(.kids)[data-game=add] .controls { gap: 6px; padding: 7px }
+  .playing:not(.kids) .math.addition { padding-block: 4px; gap: 4px }
 }

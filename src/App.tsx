@@ -14,7 +14,7 @@ import { problem } from './display.ts'
 import { TurnPanel } from './TurnPanel.tsx'
 import { tapAroundFrame } from './Board.tsx'
 import { SettingsButton, SettingsSheet, Sheet, Wordmark } from './Settings.tsx'
-import { begin, dismiss, returnToGame, selectOperation, showPanel, toGames, useGamePad, usePanel, type Modal } from './navigation.ts'
+import { begin, dismiss, returnToGame, selectOperation, showPanel, toGames, usePanel, type Modal } from './navigation.ts'
 import { DisplayRoom, linkBrowser, RoomButton, RoomPanel, RoomStatus, useHasPlayers, useTVLinked } from './family/Room.tsx'
 
 const games: Activity[] = ['name', 'read', 'make', 'add']
@@ -329,10 +329,9 @@ function roundTitle(run: Run) {
   return operation === 'subtraction' ? 'Take Away' : operation === 'mixed' ? 'Mixed' : activities[mode].title
 }
 
-function Round({ game, run, open, kids, hosting }: {
-  game: Game, run: Run, open: (modal: Modal) => void, kids: boolean, hosting: boolean
+function Round({ game, run, open, kids }: {
+  game: Game, run: Run, open: (modal: Modal) => void, kids: boolean
 }) {
-  const pad = useGamePad(game,kids || hosting)
   const mode = run.turn.mode
   const number = cardNumber(run)
   const unit = mode === 'name' ? 'Picture' : mode === 'read' ? 'Word' : 'Card'
@@ -356,7 +355,7 @@ function Round({ game, run, open, kids, hosting }: {
         </>}
       </div>
     </div>}
-    <TurnPanel key={game.roundId} game={game} run={run} item={current(run)} pad={hosting ? undefined : pad} kids={kids} />
+    <TurnPanel key={game.roundId} game={game} run={run} item={current(run)} kids={kids} />
   </div>
 }
 
@@ -370,7 +369,6 @@ export function App() {
   const [kidsMode, setKidsMode] = useState(readKidsMode)
   const hosting = useHasPlayers()
   const kids = kidsMode && !!run && !run.done
-  const familyMath = hosting && !kids && mode === 'add' && !run?.done
   const switchLabel = kidsMode ? 'Switch to grown-up mode' : 'Switch to Kids mode'
   const tvLabel = localTV ? link === 'linked' ? 'TV linked' : link === 'busy' ? 'TV in use' : 'Wi-Fi preview' :
     status === 'connected' ? (delivery === 'shown' ? 'Connected' : delivery === 'sending' ? 'Linking TV' :
@@ -401,7 +399,6 @@ export function App() {
     }
   }, [game.roundId, run, modal])
   return <div className={'app' + (run ? ' playing' : '') + (kids ? ' kids' : '')} data-game={mode}
-    data-family-math={familyMath || undefined}
     onClick={mode === 'make' && !modal ? tapAroundFrame : undefined}>
     <a className="skip" href="#heading" onClick={event => {
       event.preventDefault()
@@ -463,7 +460,7 @@ export function App() {
     {unsaved && <p className="warning" role="status">This tab can’t save. Keep it open to finish your game.</p>}
     <main>
       {!run ? <Landing open={showPanel} kids={kidsMode} /> : run.done ?
-        <Finished game={game} run={run} /> : <Round game={game} run={run} open={showPanel} kids={kids} hosting={hosting} />}
+        <Finished game={game} run={run} /> : <Round game={game} run={run} open={showPanel} kids={kids} />}
     </main>
     {modal === 'settings' ? <SettingsSheet close={dismiss}>
       <div className="settings-toggles">

@@ -2,7 +2,6 @@ import { Fragment, useLayoutEffect, useRef, type MouseEvent, type ReactNode } fr
 import { ArrowRight, Check, Delete, Image as Picture, Pointer, Shuffle } from 'lucide-react'
 import { count, equation, filled, has, pairedRows, problem, readingParts, validMarkers, type View } from './display.ts'
 import { renderScreen } from './screen.ts'
-import type { NumberPad } from './history.ts'
 import { useFrameDrag, type FillCells } from './useFrameDrag.ts'
 
 type SoundTap = (letter?: number) => void
@@ -73,19 +72,11 @@ export function LiveCard({ view }: { view: View }) {
 }
 
 // A partial number stays on the device entering it.
-export function NumberKeys({value,open,onDigit,children,disabled = false}:{
-  value:string, open?:boolean, onDigit:(digit:string)=>void, children:ReactNode, disabled?:boolean
+export function NumberKeys({value,onDigit,children,disabled = false}:{
+  value:string, onDigit:(digit:string)=>void, children:ReactNode, disabled?:boolean
 }) {
-  const keys = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    if (open) keys.current?.scrollIntoView({block:'nearest'})
-  }, [open])
-  if (open === false) return <div className="number-choice">
-    {!value && <span className="tap-cue"><Pointer aria-hidden="true" /> Tap ? to enter a number</span>}
-    {children}
-  </div>
   return <>
-    <div className="keypad" id="number-pad" role="group" aria-label="Enter a number" ref={keys}>
+    <div className="keypad" role="group" aria-label="Enter a number">
       {[1,2,3,4,5,6,7,8,9,0].map(d=><button key={d} disabled={disabled} onClick={()=>onDigit(String(d))}>{d}</button>)}
     </div>
     <div className="entry">
@@ -133,22 +124,13 @@ export function MakeBoard({ target, dots, checked, onToggle, onFill, onAction, c
 
 // Both interactive devices draw the same problem. A negative change marks
 // blue dots as taken away. A positive change fills empty spaces with diamonds.
-export function CalculationBoard({start, change, markers, total, guess, toggle, onFill, pad, children}: {
+export function CalculationBoard({start, change, markers, total, guess, toggle, onFill, children}: {
   start: number, change: number, markers: number, total?: number, guess: string, toggle?: (index: number) => void
-  pad?: NumberPad, children?: ReactNode, onFill?: FillCells
+  children?: ReactNode, onFill?: FillCells
 }) {
   const drag = useFrameDrag(markers,toggle ? onFill : undefined,mask => validMarkers(start,change,mask))
   const double = Math.max(start, start + change) > 10
   const text = equation(start, change, total)
-  const entry = useRef<HTMLButtonElement>(null)
-  const open = pad?.open
-  useLayoutEffect(() => {
-    const trigger = entry.current
-    // In landscape the number keys can precede the question in tab order.
-    if (!open || !trigger?.matches(':focus-visible')) return
-    document.getElementById('number-pad')?.querySelector('button')?.focus({preventScroll:true})
-    return () => { if (trigger.isConnected) trigger.focus({preventScroll:true}) }
-  }, [open])
   const allowed = (index: number) => validMarkers(start, change, markers ^ (1 << index))
   const frame = (offset: number) => <HandFrame offset={offset} blue={filled(start)}
     added={change > 0 ? markers : 0} removed={change < 0 ? markers : undefined}
@@ -156,11 +138,7 @@ export function CalculationBoard({start, change, markers, total, guess, toggle, 
   return <div className={'math addition' + (double ? ' double' : '')} {...drag}>
     <div className="math-head">
       <div className={'expression' + (text.length > 13 ? ' split' : '')}>
-        {toggle ? <>{problem(start,change)} = {pad ?
-          <button ref={entry} className="guess" aria-label={guess ? 'Your answer, ' + guess : 'Enter answer'}
-            aria-expanded={pad.open} aria-controls={pad.open ? 'number-pad' : undefined}
-            title={pad.open ? 'Hide number pad' : 'Enter answer'} onClick={pad.toggle}>{guess || '?'}</button> :
-          <output className="guess" aria-label="Your answer">{guess || '?'}</output>}</> : text}
+        {toggle ? <>{problem(start,change)} = <output className="guess" aria-label="Your answer">{guess || '?'}</output></> : text}
       </div>
       {total === undefined && children}
     </div>

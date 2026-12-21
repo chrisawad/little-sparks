@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { namespace, validSnapshot, type Snapshot } from '../src/display.ts'
-import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, openPad, press, settingsOnRight, visibleCounters } from './helpers.ts'
+import { button, cell, choose, clickPicture, expectNumberKeys, letter, nextSound, noOverflow, press, settingsOnRight, visibleCounters } from './helpers.ts'
 
 const origin = 'http://127.0.0.1:4217'
 const senderPath = '**/cv/js/sender/v1/cast_sender.js*'
@@ -801,7 +801,7 @@ test('Take Away mirrors removals to the built Cast receiver without sending a pr
   await page.locator('summary').click()
   await press(page,'11 − 3')
   await visibleCounters(tv,11)
-  await openPad(page)
+  await expectNumberKeys(page)
   await press(page,'7')
   for (const i of [10,4]) await cell(page,i).click()
   await expect(tv.locator('.crossed')).toHaveCount(2)
@@ -827,7 +827,7 @@ test('Two-frame addition, prediction privacy, 720p and 1080p on the built receiv
     await visibleCounters(tv,a)
     const blank = (await last(page)).view
     expect(blank).toEqual({kind:'sum',start:a,plus:b,added:0,building:false})
-    await openPad(page)
+    await expectNumberKeys(page)
     await press(page,'0')
     await expect(button(page,'Check')).toHaveCount(0)
     expect((await last(page)).view).toEqual(blank)

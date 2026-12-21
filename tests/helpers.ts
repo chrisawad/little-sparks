@@ -3,13 +3,11 @@ import type { Activity } from '../src/deck.ts'
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 export const press = (page: Page, name: string) => button(page, name).click()
-export async function openPad(page: Page) {
-  const question = page.locator('.guess')
-  await expect(page.locator('.keypad')).toHaveCount(0)
-  await expect(question).toHaveAttribute('aria-expanded','false')
-  await question.click()
-  await expect(question).toHaveAttribute('aria-expanded','true')
-  await expect(page.getByRole('group',{name:'Enter a number'})).toBeVisible()
+export async function expectNumberKeys(page: Page) {
+  const keys = page.getByRole('group',{name:'Enter a number'})
+  await expect(keys).toBeVisible()
+  await expect(keys.locator('button:enabled:visible')).toHaveText(['1','2','3','4','5','6','7','8','9','0'])
+  await expect(page.locator('output.guess')).toHaveAccessibleName('Your answer')
 }
 export const clickPicture = (page: Page) => page.locator('.name-card img').click()
 export const letter = (page: Page, index: number) => page.locator('.reading-card .letter').nth(index)

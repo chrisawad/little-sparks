@@ -57,10 +57,11 @@ export function PlayArea({ board, boardRef, children, child = false }: {
   board: ReactNode, boardRef?: Ref<HTMLDivElement>, children: ReactNode, child?: boolean
 }) {
   const wide = useSyncExternalStore(onRotate, () => landscape.matches)
-  const right = useSide() === 'right' && wide && !!children
+  const side = useSide()
+  const right = side === 'right' && wide && !!children
   const puzzle = <div key="board" ref={boardRef} className="board panel">{board}</div>
   const controls = children && <div key="controls" className="controls panel">{children}</div>
-  return <div className={child ? 'child-body' : 'play-area'} data-board={right ? 'right' : 'left'}>
+  return <div className={child ? 'child-body' : 'play-area'} data-board={side}>
     {right ? [controls, puzzle] : [puzzle, controls]}
   </div>
 }

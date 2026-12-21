@@ -182,39 +182,3 @@
    message change without moving the ten-frame under a finger. */
 .child-body .entry { min-height:3.2rem; align-items:center }
 .child-body .number-hint { line-height:1.16 }
-.child-body output.guess, [data-family-math] output.guess {
-  justify-content:center; align-items:center; min-height:44px;
-  border:0; box-shadow:inset 0 -.065em var(--bottom)
-}
-@media (max-height:540px) and (orientation:landscape) and (min-width:550px) {
-  [data-family-math].app { padding-block: max(5px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-bottom)) }
-  [data-family-math] .bar { padding-bottom:0 }
-  [data-family-math] .round { margin-block:5px 0 }
-  [data-family-math] .round-head { margin-block:0 5px }
-  [data-family-math] .controls { gap:5px; padding:6px; justify-content:start }
-  [data-family-math] .controls .entry { min-height:44px }
-  [data-family-math] .controls .entry .number-hint { font-size:.9rem; line-height:1.2 }
-  [data-family-math] .math.addition { padding:3px 6px; gap:4px }
-  [data-family-math] .math .ten-frame { max-width:clamp(230px, 100dvh - 156px, 330px) }
-  [data-family-math] .math .expression:not(.split) { font-size:min(10.5cqw, 10.5dvh) }
-}
-@media (max-height:355px) and (orientation:landscape) and (min-width:550px) {
-  [data-family-math] .round { display:flex; flex-direction:column }
-  [data-family-math] .round-head { order:1; margin-block:8px }
-  [data-family-math] .actions.edit { order:1 }
-  [data-family-math] .card-links { order:2 }
-  [data-family-math] .turn-links { order:3 }
-}
-@media (orientation:portrait) and (max-width:53rem) {
-  [data-family-math] .round { margin-block:5px 0 }
-  [data-family-math] .round-head { margin-block-end:6px }
-  [data-family-math] .play-area { gap:8px }
-  [data-family-math] .controls { gap:6px; padding:7px }
-  [data-family-math] .math.addition { padding-block:4px; gap:4px }
-}
-@media (orientation:portrait) and (max-height:680px) {
-  [data-family-math] .controls .keypad { order:-2 }
-  [data-family-math] .controls .entry { order:-1 }
-  [data-family-math] .round-head { margin-bottom:4px }
-  [data-family-math] .actions.edit .secondary { flex-direction:row }
-}

@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
-import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, observeRetries, press, preview, settingsOnRight, visibleCounters } from './helpers.ts'
+import { button, cell, choose, clickPicture, expectNumberKeys, letter, nextSound, noOverflow, observeRetries, press, preview, settingsOnRight, visibleCounters } from './helpers.ts'
 
 async function start(page:Page) {
   await press(page,'Family room')
@@ -337,7 +337,7 @@ test('Children build and guess independently until a correct answer solves the c
     await expect(cell(one,10)).toBeDisabled()
     await cell(one,9).tap()
     await visibleCounters(tv,8,1)
-    for (const p of [one,page]) await expect(p.locator('.keypad button')).toHaveCount(10)
+    for (const p of [one,two,page]) await expectNumberKeys(p)
     await expect(two.locator('.guess')).toHaveText('?')
     await expect(tv.locator('button')).toHaveCount(0)
     await one.goBack()
@@ -393,6 +393,7 @@ test('Children build and guess independently until a correct answer solves the c
     await expect(page.locator('.room-guesses,.room-status')).toHaveCount(0)
     await expect(page.locator('.guess')).toHaveText('?')
     await press(page,'Switch to grown-up mode')
+    await expectNumberKeys(page)
     await expect(page.locator('.room-guesses .report')).toHaveText(['Star12','Moon8'])
     await press(one,'1')
     await expect(page.locator('.room-guesses .report')).toHaveText(['Moon8'])
@@ -414,6 +415,7 @@ test('Children build and guess independently until a correct answer solves the c
     await expect(button(two,'I said it aloud')).toHaveCount(0)
     await expect(two.locator('.keypad')).toBeVisible()
     await press(page,'Answered aloud')
+    await expectNumberKeys(page)
     await expect(button(page,'Show answer')).toBeVisible()
     await expect(tv.locator('.question')).toHaveText('+ 3 = ?')
     await expect(button(two,'Show answer')).toHaveCount(0)
@@ -446,8 +448,7 @@ test('Family Back preserves subtraction and the correct child answer completes t
     await page.locator('summary').click()
     await press(page,'11 − 3')
     await star.setViewportSize({width:844,height:390})
-    for (const p of [star,page]) await expect(p.locator('.keypad button')).toHaveCount(10)
-    await expect(moon.locator('.keypad button')).toHaveCount(10)
+    for (const p of [star,moon,page]) await expectNumberKeys(p)
     await expect(star.locator('.child-body')).toHaveAttribute('data-board','right')
     await cell(star,10).tap()
     await press(star,'Settings')

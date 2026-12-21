@@ -93,13 +93,7 @@
 .kids .math .math-head .expression { font-size: min(12.5cqw, 14vmin, 6rem) }
 .kids .math .math-head:has(.board-action) .expression { font-size: min(11cqw, 13vmin, 5.8rem) }
 .kids .math .math-head .expression.split { font-size: min(8cqw, 10vmin, 4rem) }
-.kids output.guess {
-  min-block-size: max(44px, 1.32em);
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  box-shadow: inset 0 -.065em var(--bottom);
-}
+.kids output.guess { min-block-size: max(44px, 1.32em) }
 .kid-feedback {
   text-align: center;
   color: var(--deep);

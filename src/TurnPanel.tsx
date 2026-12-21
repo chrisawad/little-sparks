@@ -14,9 +14,8 @@ import {
 import { BoardAction, BoardIcon, CalculationBoard, LiveCard, MakeBoard, NumberKeys, ReadingBoard } from './Board.tsx'
 import { PlayArea, useRetryFeedback } from './Settings.tsx'
 import { FamilyGuesses } from './family/Room.tsx'
-import type { NumberPad } from './history.ts'
 
-type Props = { game: Game, run: Run, item: string, kids: boolean, pad?: NumberPad }
+type Props = { game: Game, run: Run, item: string, kids: boolean }
 type Submit = (turn: Turn, celebrate?: boolean) => void
 
 function Note({ title, children, icon = <Lightbulb aria-hidden="true" /> }: {
@@ -115,8 +114,8 @@ function numberHint(turn: AddTurn, change: number) {
   return change < 0 ? 'Tap or drag to cross out dots.' : 'Tap or drag to add diamonds.'
 }
 
-function Board({ turn, item, send, next, pad, kids }: {
-  turn: MakeTurn | AddTurn, item: string, send: Submit, next: ReactNode, pad?: NumberPad, kids: boolean
+function Board({ turn, item, send, next, kids }: {
+  turn: MakeTurn | AddTurn, item: string, send: Submit, next: ReactNode, kids: boolean
 }) {
   function fill(indices: number[]) {
     // Apply a fast sweep together, retaining the same one-dot Undo as taps.
@@ -139,7 +138,7 @@ function Board({ turn, item, send, next, pad, kids }: {
   const [a, b] = operands(item)
   const revealed = turn.phase === 'answer'
   return <CalculationBoard start={a} change={b} markers={turn.dots} total={revealed ? a + b : undefined}
-    guess={turn.guess} pad={kids || revealed ? undefined : pad} onFill={fill}
+    guess={turn.guess} onFill={fill}
     toggle={revealed ? undefined : index => send(buildAt(turn, a, b, index))}>
     {revealed ? next : canReveal(turn,b) &&
       <BoardAction kind="check" label="Show answer" onClick={() => send(answer(turn,a,b),true)} />}
@@ -187,8 +186,8 @@ function MakeNumber({ turn, target, send }: { turn: MakeTurn, target: number, se
   </>
 }
 
-function AddItUp({ turn, item, send, pad, onDigit }: {
-  turn: AddTurn, item: string, send: Submit, pad?: NumberPad, onDigit: (digit:string) => void
+function AddItUp({ turn, item, send, onDigit }: {
+  turn: AddTurn, item: string, send: Submit, onDigit: (digit:string) => void
 }) {
   const [a,b] = operands(item)
   const subtract = b < 0
@@ -218,6 +217,15 @@ function AddItUp({ turn, item, send, pad, onDigit }: {
     a === 10 ? 'Add ' + b + (b === 1 ? ' diamond' : ' diamonds') + ' in the second frame.' :
     'Tap or drag to add ' + b + (b === 1 ? ' diamond.' : ' diamonds.')
   return <>
+    <NumberKeys value={turn.guess} onDigit={onDigit}>
+      <FamilyGuesses fallback={showAnswer ?
+        <p className="number-hint">Tap the checkmark to show the answer.</p>
+        : turn.guess ?
+        <p className="number-hint" role="status">Type the next digit.</p>
+        : <button className="primary" onClick={() => send({ ...turn, phase: 'spoken' })}>
+          <MessageCircle aria-hidden="true" /> Answered aloud
+        </button>} />
+    </NumberKeys>
     <div className="prompt sum-note" role="status">
       <span className={'tally' + (subtract ? ' taken' : '')}>{n} of {needed}</span>
       <p>{prompt}</p>
@@ -227,19 +235,10 @@ function AddItUp({ turn, item, send, pad, onDigit }: {
         {subtract ? <><Minus aria-hidden="true" /> Count back</> : <><Plus aria-hidden="true" /> Count on</>}
       </button>
     } />
-    <NumberKeys value={turn.guess} open={pad?.open} onDigit={onDigit}>
-      <FamilyGuesses fallback={showAnswer ?
-        <p className="number-hint">Tap the checkmark to show the answer.</p>
-        : turn.guess ?
-        <p className="number-hint" role="status">{pad?.open === false ? 'Tap your number to keep typing.' : 'Type the next digit.'}</p>
-        : <button className="primary" onClick={() => send({ ...turn, phase: 'spoken' })}>
-          <MessageCircle aria-hidden="true" /> Answered aloud
-        </button>} />
-    </NumberKeys>
   </>
 }
 
-export function TurnPanel({ game, run, item, kids, pad }: Props) {
+export function TurnPanel({ game, run, item, kids }: Props) {
   const turn = run.turn
   const { boardRef, retry } = useRetryFeedback()
   const send: Submit = (next, celebrate) => {
@@ -261,7 +260,7 @@ export function TurnPanel({ game, run, item, kids, pad }: Props) {
     onClick={() => update(advance(game))} />
   const board = turn.mode === 'name' ? <NamePicture game={game} turn={turn} last={last} word={item} send={send} /> :
     turn.mode === 'read' ? <ReadWord game={game} turn={turn} last={last} word={item} send={send} kids={kids} /> :
-      <Board turn={turn} item={item} send={send} next={next} pad={pad} kids={kids} />
+      <Board turn={turn} item={item} send={send} next={next} kids={kids} />
   if (kids) return <PlayArea board={board} boardRef={boardRef}>
     {turn.mode === 'add' &&
       <NumberKeys value={turn.guess} disabled={complete} onDigit={onDigit}>
@@ -272,7 +271,7 @@ export function TurnPanel({ game, run, item, kids, pad }: Props) {
     {turn.mode === 'name' && <NameIt turn={turn} card={byWord.get(item)!} send={send} />}
     {turn.mode === 'read' && <ReadIt turn={turn} card={byWord.get(item)!} />}
     {turn.mode === 'make' && <MakeNumber turn={turn} target={Number(item)} send={send} />}
-    {turn.mode === 'add' && <AddItUp turn={turn} item={item} send={send} pad={pad} onDigit={onDigit} />}
+    {turn.mode === 'add' && <AddItUp turn={turn} item={item} send={send} onDigit={onDigit} />}
     {turn.mode === 'add' && turn.phase === 'answer' && <FamilyGuesses />}
     <div className="card-links">
       <button className="text-button" onClick={() => update(markLater(game))} aria-pressed={later}>

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { button, cell, choose, clickPicture, letter, nextSound, noOverflow, openPad, press, preview, visibleCounters } from './helpers.ts'
+import { button, cell, choose, clickPicture, expectNumberKeys, letter, nextSound, noOverflow, press, preview, visibleCounters } from './helpers.ts'
 
 test('The picture menus let a child choose a game, a set, and a card without giving away reading pictures', async ({page}) => {
   await page.goto('/')
@@ -44,8 +44,7 @@ test('The picture menus let a child choose a game, a set, and a card without giv
   await page.locator('[data-game=add] .game-tile').click()
   await page.locator('.levels button').last().locator('.mini-frame').last().click()
   await expect(button(page,'Cross 10')).toBeVisible()
-  await openPad(page)
-  await expect(page.locator('.keypad')).toBeVisible()
+  await expectNumberKeys(page)
 })
 
 test('Name It shows the word from the start and keeps private clues on the phone', async ({ page }) => {
@@ -367,7 +366,7 @@ test('Incomplete and wrong answers stay private until a correct number completes
   await expect(cell(page,10)).toBeDisabled()
   await cell(page,9).click()
   await visibleCounters(tv,8,1)
-  await openPad(page)
+  await expectNumberKeys(page)
   await press(page,'9')
   await cell(page,8).click()
   await press(page,'Undo')
@@ -382,6 +381,7 @@ test('Incomplete and wrong answers stay private until a correct number completes
   await expect(button(page,'Show answer')).toBeEnabled()
   await visibleCounters(tv,8,1)
   await press(page,'Count on')
+  await expectNumberKeys(page)
   await expect(cell(page,10)).toBeEnabled()
   await visibleCounters(tv,8,2)
   await press(page,'Undo')
@@ -401,11 +401,16 @@ test('Incomplete and wrong answers stay private until a correct number completes
   await press(page,'Games')
   for (const [a,b] of [[6,3],[7,3],[10,3]]) {
     await choose(page,'add',a+' + '+b)
+    await expectNumberKeys(page)
     await press(page,'Answered aloud')
+    await expectNumberKeys(page)
     await expect(tv.locator('.question')).toHaveText('+ '+b+' = ?')
     await press(page,'Count on')
+    await expectNumberKeys(page)
     await visibleCounters(tv,a,1)
     await press(page,'Show answer')
+    await expect(page.locator('.keypad,.guess')).toHaveCount(0)
+    await expect(button(page,'Next card')).toBeVisible()
     await expect(tv.locator('.question')).toHaveText(a+' + '+b+' = '+(a+b))
     await expect(tv.locator('.ten-frame')).toHaveCount(a+b > 10 ? 2 : 1)
     await visibleCounters(tv,a,b)
@@ -487,7 +492,7 @@ test('Keyboard interaction, reduced motion, and accessible labels', async ({ pag
   await press(page,'Games')
   await choose(page,'add','10 + 3')
   await cell(page,10).click()
-  await openPad(page)
+  await expectNumberKeys(page)
   await press(page,'1')
   await audit()
 })
