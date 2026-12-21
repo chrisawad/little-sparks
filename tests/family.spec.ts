@@ -17,6 +17,20 @@ async function join(browser:Browser,invite:string,who:string) {
   return tab
 }
 
+async function dragCells(p:Page, path:number[], whileDown:()=>Promise<void>) {
+  const [start,...moves] = await Promise.all(path.map(i => cell(p,i).evaluate(el=>{
+    const rect = el.getBoundingClientRect()
+    return {x:rect.x+rect.width/2,y:rect.y+rect.height/2}
+  })))
+  await p.mouse.move(start.x,start.y)
+  await p.mouse.down()
+  try {
+    // Fast swipes can skip several boxes between pointer events.
+    for (const point of moves) await p.mouse.move(point.x,point.y,{steps:1})
+    await whileDown()
+  } finally { await p.mouse.up() }
+}
+
 test('Kids mode stays available with a TV and family, without giving children the reveal controls', async ({page,browser})=>{
   await page.goto('/')
   await press(page,'Settings')
@@ -116,8 +130,74 @@ test('Private room passes a live ten-frame between two children and the parent',
   } finally { await star.context().close(); await moon.context().close() }
 })
 
-test('Private clues, reading hints and answer reveals stay under parent control', async ({page,browser})=>{
+test('A child and the host can drag across shared ten-frame rows without erasing dots or checking on release', async ({page,browser})=>{
   await page.goto('/')
+  const tv = await preview(page)
+  const invite = await start(page)
+  const star = await join(browser,invite,'Star')
+  const moon = await join(browser,invite,'Moon')
+  try {
+    await press(page,'Back to game')
+    await choose(page,'make','10')
+    await cell(moon,2).tap()
+    await cell(moon,7).tap()
+    await visibleCounters(star,2)
+
+    const dragRow = async (p:Page, from:number, to:number, total:number) => {
+      await dragCells(p,[from,to],()=>visibleCounters(tv,total))
+      for (const screen of [page,star,moon,tv]) await visibleCounters(screen,total)
+      for (const screen of [page,star,moon]) await expect(button(screen,'Check 10')).toBeVisible()
+      await expect(star.locator('.child-note')).toHaveCount(0)
+    }
+    await dragRow(star,0,4,6)
+    await dragRow(page,9,5,10)
+    await press(star,'Check 10')
+    await expect(button(page,'Next card')).toBeVisible()
+    for (const screen of [star,moon,tv]) await expect(screen.getByText('You made 10!',{exact:true})).toBeVisible()
+  } finally { await star.context().close(); await moon.context().close() }
+})
+
+test('Joined children can drag diamonds and cross out dots across ten-frames without overshooting', async ({page,browser})=>{
+  await page.goto('/')
+  const tv = await preview(page)
+  const invite = await start(page)
+  const star = await join(browser,invite,'Star')
+  try {
+    await press(page,'Back to game')
+    await choose(page,'add','8 + 3')
+    await expect(cell(star,10)).toBeDisabled()
+    await dragCells(star,[8,9],()=>visibleCounters(tv,8,2))
+    await expect(cell(star,10)).toBeEnabled()
+    await dragCells(star,[10,14],()=>visibleCounters(tv,8,3))
+    for (const screen of [page,star,tv]) {
+      await visibleCounters(screen,8,3)
+      await expect(cell(screen,10).locator('.diamond')).toHaveCount(1)
+    }
+    await expect(tv.locator('.question')).toHaveText('8 + 3 = ?')
+
+    await press(page,'Games')
+    await page.locator('[data-game=add] .game-tile').click()
+    await page.getByRole('radio',{name:'Subtraction'}).click()
+    await page.locator('summary').click()
+    await press(page,'11 − 3')
+    await expect(star.locator('h1')).toHaveText('Take Away')
+    // Move up from the lone dot in frame two and across the first frame.
+    await dragCells(star,[10,5,9],()=>visibleCounters(tv,8))
+    for (const screen of [page,star,tv]) {
+      await visibleCounters(screen,8)
+      await expect(screen.locator('.crossed')).toHaveCount(3)
+      for (const i of [10,5,6]) await expect(cell(screen,i).locator('.crossed')).toHaveCount(1)
+    }
+    await expect(tv.locator('.question')).toHaveText('11 − 3 = ?')
+    await press(star,'8')
+    await expect(button(page,'Next card')).toBeVisible()
+    await expect(tv.locator('.question')).toHaveText('11 − 3 = 10 − 2 = 8')
+  } finally { await star.context().close() }
+})
+
+test('Name It shares the word immediately while private clues, approval and Read It reveals stay with the host', async ({page,browser})=>{
+  await page.goto('/')
+  const tv = await preview(page)
   const invite = await start(page)
   const child = await browser.newPage({serviceWorkers:'block'})
   const requests:string[] = []
@@ -130,35 +210,47 @@ test('Private clues, reading hints and answer reveals stay under parent control'
     await expect(page.locator('.room-people')).toContainText('Star')
     await press(page,'Back to game')
     await choose(page,'name','dog')
+    for (const screen of [page,child,tv]) {
+      await expect(screen.locator('.pair .print')).toHaveText('dog')
+      await expect(screen.locator('.pair img')).toHaveAccessibleName('dog')
+    }
+    await expect(child.locator('h1')).toHaveText('Name It')
+    await expect(button(child,'Help')).toBeEnabled()
+    await expect(child.locator('.board button,.name-card,.controls')).toHaveCount(0)
     await press(page,'Give a choice')
     await press(page,'Model it')
-    await expect(child.locator('.picture img')).toHaveAccessibleName('Mystery picture')
-    await expect(child.locator('.controls')).toHaveCount(0)
-    await expect(child.locator('body')).not.toContainText(/dog|woof|show word/i)
-    expect(packets.join('')).not.toMatch(/"dog"|woof|word":"dog|card.also|choice|host-|revisit|deck/)
+    for (const screen of [child,tv]) await expect(screen.locator('body')).not.toContainText(/woof|give a choice|model it/i)
+    expect(packets.join('')).not.toMatch(/woof|card.also|choice|host-|revisit|deck/i)
     await press(child,'Help')
     await expect(page.locator('.room-status')).toContainText('Star would like help')
-    await expect(child.locator('.picture')).toBeVisible()
-    await child.locator('.picture img').click()
-    await expect(child.locator('.name-card')).toHaveCount(0)
-    await expect(page.locator('.pair')).toHaveCount(0)
+    await child.locator('.pair img').click()
+    await expect(child.locator('h1')).toHaveText('Name It')
+    await expect(page.locator('.name-card .board-icon.check')).toBeVisible()
     await clickPicture(page)
+    await expect(child.locator('h1')).toHaveText('We did it!')
+    await expect(button(child,'Help')).toHaveCount(0)
+    await expect(button(child,'Next card')).toHaveCount(0)
     await expect(child.locator('.pair .print')).toHaveText('dog')
+    await expect(tv.locator('.pair .print')).toHaveText('dog')
     await child.locator('.pair img').click()
     await expect(page.locator('.progress')).toHaveText('Picture 1')
     await clickPicture(page)
+    await expect(page.locator('.progress')).toHaveText('Picture 2')
+    await expect(child.locator('h1')).toHaveText('Name It')
     await press(page,'Skip')
     await press(page,'Skip')
     await expect(page.locator('.progress')).toHaveText('Picture 4')
     const fourth = await page.locator('.live-card img').getAttribute('src')
-    await expect(child.locator('.picture img')).toHaveAttribute('src', fourth!)
+    await expect(child.locator('.pair img')).toHaveAttribute('src', fourth!)
     await expect(button(child,'Next card')).toHaveCount(0)
     await press(page,'Animals')
     await page.locator('summary').click()
     await press(page,'strawberry')
-    await expect(child.locator('.picture img')).toHaveAttribute('src','./art/p31.webp')
-    await expect(child.locator('body')).not.toContainText('strawberry')
+    await expect(child.locator('.pair img')).toHaveAttribute('src','./art/p31.webp')
+    await expect(child.locator('.pair .print')).toHaveText('strawberry')
+    await expect(child.locator('h1')).toHaveText('Name It')
     await clickPicture(page)
+    await expect(child.locator('h1')).toHaveText('We did it!')
     await expect(child.locator('.pair .print')).toHaveText('strawberry')
     await press(page,'Games')
     await expect(child.locator('.child-wait')).toBeVisible()

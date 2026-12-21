@@ -110,21 +110,21 @@ test('Old addition cards recover in one step and the previous silent default bec
   await openPad(page)
   await press(page,'1')
   await cell(page,8).click()
-  await press(page,'1')
-  await expect(page.locator('.guess')).toHaveText('11')
-  await expect(button(page,'Show answer')).toBeVisible()
-  await page.evaluate(() => {
-    const key = 'little-sparks.tab.v1'
-    const save = JSON.parse(sessionStorage.getItem(key)!)
-    save.game.run.turn.phase = 'build'
-    save.game.run.turn.checked = false
-    sessionStorage.setItem(key,JSON.stringify(save))
-  })
-  await page.reload()
-  await expect(page.locator('.guess')).toHaveText('11')
-  await expect(button(page,'Show answer')).toBeVisible()
-  await cell(page,10).click()
-  await expect(page.locator('.expression')).toHaveText('8 + 3 = 10 + 1 = 11')
+  await expect(page.locator('.guess')).toHaveText('1')
+  await visibleCounters(page,8,2)
+  const draft = await page.evaluate(() => sessionStorage.getItem('little-sparks.tab.v1')!)
+  for (const phase of ['build','predict','tried']) {
+    await page.evaluate(({draft,phase}) => {
+      const save = JSON.parse(draft)
+      Object.assign(save.game.run.turn,{guess:'11',phase,checked:phase === 'tried'})
+      sessionStorage.setItem('little-sparks.tab.v1',JSON.stringify(save))
+    },{draft,phase})
+    await page.reload()
+    await expect(page.locator('.expression')).toHaveText('8 + 3 = 10 + 1 = 11')
+    await visibleCounters(page,8,3)
+    await expect(button(page,'Show answer')).toHaveCount(0)
+    await expect(button(page,'Next card')).toBeVisible()
+  }
 })
 
 // Isolate each test on a fresh origin. Change the generated worker's version
@@ -238,6 +238,7 @@ test.describe('PWA release lifecycle', () => {
       await press(page,'Give a choice')
       const prompt = await page.locator('.prompt h2').innerText()
       const image = await page.locator('.live-card img').getAttribute('src')
+      const word = await page.locator('.pair .print').innerText()
       releases.publish()
       // Advance only time. The test never calls ServiceWorkerRegistration.update().
       await page.clock.fastForward(121_000)
@@ -250,6 +251,8 @@ test.describe('PWA release lifecycle', () => {
       await expect(page.locator('html')).toHaveAttribute('data-release','2',{timeout:15000})
       await expect(page.locator('.progress')).toHaveText('Picture 4')
       await expect(page.locator('.live-card img')).toHaveAttribute('src',image!)
+      await expect(page.locator('.pair .print')).toHaveText(word)
+      await expect(page.locator('.name-card')).toHaveAccessibleName(word + '. Tap to confirm')
       await expect(page.locator('.prompt h2')).toHaveText(prompt)
       await expect(page.locator('.update-notice')).toHaveCount(0)
       await press(page,'Finish')
@@ -280,6 +283,7 @@ test.describe('PWA release lifecycle', () => {
       await press(page,'Update now')
       await expect(page.locator('html')).toHaveAttribute('data-release','3',{timeout:15000})
       await expect(page.locator('.live-card img')).toHaveAttribute('src','./art/p40.webp')
+      await expect(page.locator('.pair .print')).toHaveText('truck')
     } finally { releases.close() }
   })
 
@@ -323,9 +327,9 @@ test.describe('PWA release lifecycle', () => {
       await expect(page.locator('.guess')).toHaveText('1')
       await visibleCounters(page,8,2)
       await expect(button(page,'Update now')).toHaveCount(0)
-      await cell(page,10).click()
       await press(page,'1')
       await expect(page.locator('.expression')).toHaveText('8 + 3 = 10 + 1 = 11')
+      await visibleCounters(page,8,3)
       await expect(other.locator('html')).toHaveAttribute('data-release','1')
       await visibleCounters(other,1)
       await press(other,'Games')

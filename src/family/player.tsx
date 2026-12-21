@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Hand, LogOut, Undo2 } from 'lucide-react'
 import { CalculationBoard, LiveCard, MakeBoard, NumberKeys, ReadingBoard, tapAroundFrame } from '../Board.tsx'
@@ -46,20 +46,27 @@ if (initial && fragment.get('join') === '1' && family.get().phase === 'off') joi
 
 type Send = (action:Input)=>void
 
-function Puzzle({view,pad,send,draft}:{view:View,pad:ChildView['pad'],send:Send,draft:string}) {
+function Puzzle({view,pad,send,draft,feedback}:{
+  view:View, pad:ChildView['pad'], send:Send, draft:string, feedback:ReactNode
+}) {
   const marks = view.kind === 'make' ? view.dots : view.kind === 'sum' ? view.added : 0
   const toggle = (index:number) => send({kind:'cell',index,marked:!has(marks,index)})
+  const fill = (indices:number[]) => {
+    for (const index of indices) send({kind:'cell',index,marked:true})
+  }
   if (view.kind === 'make') {
     const solved = view.checked && count(view.dots) === view.target
     return <MakeBoard target={view.target} dots={view.dots} checked={view.checked}
-      onToggle={pad === 'make' ? toggle : undefined}
-      onAction={pad === 'make' ? () => send({kind:solved ? 'compare' : 'check'}) : undefined} />
+      onToggle={pad === 'make' ? toggle : undefined} onFill={pad === 'make' ? fill : undefined}
+      onAction={pad === 'make' ? () => send({kind:solved ? 'compare' : 'check'}) : undefined}>
+      {feedback}
+    </MakeBoard>
   }
   if (view.kind === 'sum') {
     const {start,plus,added,total} = view
     const playing = pad !== 'watch' && total === undefined
     return <CalculationBoard start={start} change={plus} markers={added} total={total} guess={draft}
-      toggle={playing ? toggle : undefined} />
+      toggle={playing ? toggle : undefined} onFill={fill} />
   }
   if (view.kind === 'welcome' || view.kind === 'finish') return <div className="child-wait">
     <img src="./spark.svg" width="124" height="124" alt="" />
@@ -82,7 +89,7 @@ function tip({puzzle:{view},pad,reply,guess}:ChildView) {
     if (reply === 'guess' && pad !== 'retry') return 'That’s right!'
     if (pad === 'retry') return 'Count together or try another number.'
     if (count(view.added) === Math.abs(view.plus)) return view.plus < 0 ? 'How many are left?' : 'How many now?'
-    return view.plus < 0 ? 'Tap dots to cross them out.' : 'Tap spaces to add diamonds.'
+    return view.plus < 0 ? 'Tap or drag to cross out dots.' : 'Tap or drag to add diamonds.'
   }
   return ''
 }
@@ -107,7 +114,8 @@ function Play({screen,seat}:{screen:ChildView,seat:number}) {
     if (!needsDigit(next, view.start, view.plus)) send({kind:'guess',number:Number(next)})
     else if (draft) send({kind:'clearGuess'})
   }
-  const game = view.kind === 'make' ? 'make' : view.kind === 'sum' ? 'add' : view.kind === 'picture' ? 'name' : 'read'
+  const naming = view.kind === 'picture' || (view.kind === 'pair' && pad === 'talk')
+  const game = view.kind === 'make' ? 'make' : view.kind === 'sum' ? 'add' : naming ? 'name' : 'read'
   const pending = useRef(0)
   const submitted = useRef(0)
   const { boardRef, retry } = useRetryFeedback()
@@ -120,6 +128,7 @@ function Play({screen,seat}:{screen:ChildView,seat:number}) {
       (view.kind === 'sum' && pad === 'retry' && reply === 'guess'))) retry()
   }, [seq,view,pad,reply,retry])
   const note = tip(screen)
+  const feedback = !guess && note && <p className="child-note" role="status">{note}</p>
   const help = canMove && !comparing && pad !== 'predict'
   const undo = frame && !comparing
   function send(input:Input) {
@@ -142,7 +151,7 @@ function Play({screen,seat}:{screen:ChildView,seat:number}) {
       <div className="game-heading"><Wordmark />
         <h1 aria-live="polite">{view.kind === 'sum' ? view.plus < 0 ? 'Take Away' : 'Add It Up' :
           view.kind === 'make' ? 'Make the Number' : view.kind === 'word' ? 'Read It' :
-          view.kind === 'picture' ? 'Name It' : view.kind === 'pair' ? 'We did it!' : 'Let’s play'}</h1>
+          naming ? 'Name It' : view.kind === 'pair' ? 'We did it!' : 'Let’s play'}</h1>
       </div>
       <div className="child-tools">
         <button className="bubble" aria-label="Leave room" title="Leave room" onClick={()=>pages.push('leave')}>
@@ -152,8 +161,8 @@ function Play({screen,seat}:{screen:ChildView,seat:number}) {
       </div>
     </header>
     <PlayArea child boardRef={boardRef} board={<>
-      <Puzzle view={view} pad={pad} send={send} draft={draft} />
-      {!guess && note && <p className="child-note" role="status">{note}</p>}
+      <Puzzle view={view} pad={pad} send={send} draft={draft} feedback={feedback} />
+      {view.kind !== 'make' && feedback}
     </>}>
       {guess && view.kind === 'sum' &&
         <NumberKeys value={draft} onDigit={digit}>

@@ -76,7 +76,21 @@
 .child-note { font-weight:800; text-align:center; text-wrap:balance; padding:.25rem .7rem .8rem; color:var(--deep) }
 .child-tools .bubble { padding-inline:.8rem }
 .child-tools .bubble:disabled { opacity:.65 }
-.child-body .board:has(.child-note) { grid-template-rows:1fr auto }
+.child-body .board:has(> .child-note) { grid-template-rows:1fr auto }
+.child-body .make-board .child-note { padding:0 }
+.child-body .make-board:not(.correct) .tap-cue:has(+ .child-note) { display:none }
+@container math (max-width: 24rem) {
+  .child-body .make-board:not(.correct) :is(.tap-cue,.child-note) {
+    text-wrap:balance;
+    line-height:1.2;
+    margin-inline-end:68px;
+    min-height:60px;
+    align-content:center;
+  }
+}
+@container math (max-width: 13rem) {
+  .child-body .make-board .tap-cue svg { display:none }
+}
 .child-body .live-card { align-self:stretch; height:auto; min-height:clamp(14rem,35vh,23rem) }
 .child-body .board { min-height:auto; position:relative; top:auto }
 .child-body .screen:not(.pair) .object { max-width:none; max-height:none }
@@ -115,6 +129,22 @@
   .child-game .player-tag { padding-block:2px }
   .child-game .player-tag .child-symbol { width:36px; height:36px }
   .child-tools .bubble { height:44px; min-height:44px; padding-block:0 }
+}
+@media (orientation:landscape) and (max-height:520px) {
+  .child-body .math.make-board .ten-frame { max-width:min(25rem, max(230px, 100% - 8.5rem)) }
+  @container math (min-width:22rem) {
+    /* Share the heading row when the equal-rows hint is below the frame. */
+    .child-body .make-board.correct .math-head { grid-area:1 / 1 }
+    .child-body .make-board.correct .tap-cue + .child-note { grid-area:1 / 1; place-self:center end }
+  }
+}
+@media (orientation:landscape) and (max-width:549px) {
+  .child-app:has(.make-board) { padding-block:6px }
+  .child-game[data-game=make] .child-head { margin-bottom:5px; gap:4px }
+  .child-game[data-game=make] .child-head h1 { font-size:1.15rem }
+  .child-body .make-board { padding:3px 6px; gap:4px }
+  .child-body .make-board .goal { font-size:clamp(44px,15dvh,68px) }
+  .child-body .math.make-board .ten-frame { max-width:min(25rem,80dvh,max(230px, 100% - 8.5rem)) }
 }
 @container game (max-width:46rem) {
   .child-tools { gap:6px }

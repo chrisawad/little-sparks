@@ -197,18 +197,13 @@ export function predict(turn: AddTurn, digit: string): AddTurn {
 }
 export function checkGuess(turn: AddTurn, start: number, plus: number): AddTurn {
   if (turn.phase === 'answer' || !turn.guess) return turn
-  return { ...turn, checked: true, phase: Number(turn.guess) === start + plus ? 'tried' : 'predict' }
+  const checked: AddTurn = { ...turn, checked: true, phase:'predict' }
+  return Number(turn.guess) === start + plus ? answer(checked,start,plus) : checked
 }
 export function typeNumber(turn: AddTurn, digit: string, a: number, b: number) {
   const next = predict(turn, digit)
   if (next === turn || digit === 'erase' || needsDigit(next.guess, a, b)) return next
   return checkGuess(next, a, b)
-}
-
-// On the main phone the player can enter the number or finish the markers
-// first. A joined child's correct prediction uses answer() directly.
-export function finishSum(turn: AddTurn, a: number, b: number) {
-  return turn.phase === 'tried' && count(turn.dots) === Math.abs(b) ? answer(turn, a, b) : turn
 }
 
 export function answer(turn: AddTurn, start: number, plus: number): AddTurn {
@@ -228,8 +223,7 @@ export function publicView(game: Game): View {
     case 'name':
     case 'read': {
       const card = byWord.get(item)!
-      if (turn.revealed) return { kind: 'pair', image: card.image, word: card.word }
-      if (turn.mode === 'name') return { kind: 'picture', image: card.image }
+      if (turn.mode === 'name' || turn.revealed) return { kind: 'pair', image: card.image, word: card.word }
       if (turn.sound < 0 && !turn.together) return { kind: 'word', word: card.word }
       return { kind: 'word', word: card.word,
         highlight: turn.sound < 0 ? [0, card.word.length] : soundRange(card.reading!.sounds, turn.sound) }

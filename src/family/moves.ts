@@ -1,6 +1,6 @@
 import { count, has, pairedRows } from '../display.ts'
 import {
-  answer, buildAt, checkGuess, checkOrCompare, current, operands, play, selectSound, toggle, undo,
+  buildAt, checkGuess, checkOrCompare, current, operands, play, selectSound, toggle, undo,
   type Game, type Turn,
 } from '../game.ts'
 import type { Input, Pad } from './protocol.ts'
@@ -50,7 +50,7 @@ export function childMove(game:Game, action:Input): Game | null {
       // Only the host checks the number. A correct guess completes any
       // missing markers and reveals this card without advancing the room.
       const checked = checkGuess({...t,guess:String(action.number)},a,b)
-      if (checked.phase === 'tried') return play(game, answer(checked,a,b))
+      if (checked.phase === 'answer') return play(game, checked)
       // A miss stays on the child's badge. Keep the host's own draft intact.
       return t.phase === 'predict' && !t.guess ? play(game,{...t,phase:'spoken'}) : game
     }

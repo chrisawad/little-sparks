@@ -40,9 +40,13 @@ function restore(): Save {
         (data.session === undefined || (typeof data.session === 'string' && data.session.length <= 256)) &&
         typeof data.fresh === 'boolean') {
       const round = data.game.run
-      if (round?.turn.mode === 'add' && round.turn.phase === 'predict' && round.turn.guess && !round.turn.checked) {
+      if (round?.turn.mode === 'add' && round.turn.phase !== 'answer' && round.turn.guess) {
         const [a, b] = operands(current(round))
-        if (!needsDigit(round.turn.guess, a, b)) round.turn = checkGuess(round.turn, a, b)
+        // Older releases kept a correct number waiting for more markers.
+        if (!needsDigit(round.turn.guess, a, b)) {
+          round.turn = checkGuess(round.turn, a, b)
+          if (round.turn.phase === 'answer') data.game.revision++
+        }
       }
       data.sound = enabled(soundPreference,data.sound)
       return data as Save
@@ -65,17 +69,18 @@ export const previewURL = preview ? './tv.html#' + saved.channel : undefined
 // The shared sender owns the Cast context. Only observe the public Web
 // Sender API here. Loading the framework does not mean it can see a TV.
 type Discovery = 'unknown' | 'none' | 'available'
+type CastSession = DisplaySession & { getSessionId():string }
 type CastFramework = {
   CastContext: { getInstance(): {
     getCastState?(): string
-    getCurrentSession(): DisplaySession | null
+    getCurrentSession(): CastSession | null
     addEventListener(event: string, listener: () => void): void
   } }
   CastState: { NO_DEVICES_AVAILABLE: string, NOT_CONNECTED: string }
   CastContextEventType: { CAST_STATE_CHANGED: string }
 }
 let refreshDiscovery = () => {}
-let currentDisplay: () => DisplaySession | undefined = () => undefined
+let currentDisplay: () => CastSession | undefined = () => undefined
 function observeDiscovery() {
   const framework = (window as Window & { cast?: { framework?: CastFramework } }).cast?.framework
   const event = framework?.CastContextEventType?.CAST_STATE_CHANGED
@@ -97,11 +102,11 @@ function observeDiscovery() {
 }
 
 type Status = 'local' | 'idle' | 'loading' | 'unsupported' | 'ready' | 'picking' | 'connected'
-type State = { game: Game, sound: boolean, music: boolean, effects: boolean, tvSound: boolean, recovering:boolean, volume: number, discovery: Discovery,
+type State = { game: Game, sound: boolean, music: boolean, effects: boolean, tvSound: boolean, recovering:boolean, needsTV:boolean, volume: number, discovery: Discovery,
   status: Status, delivery: Delivery, notice: string, unsaved: boolean, link: LinkState }
 let state: State = {
   music: enabled(musicPreference, saved.music !== false), tvSound: false,
-  effects: enabled(effectsPreference, saved.effects !== false), recovering:false,
+  effects: enabled(effectsPreference, saved.effects !== false), recovering:false, needsTV:false,
   game: saved.game, sound: saved.sound, volume: soundLevel(saved.volume), unsaved: false, link: 'off',
   discovery: 'unknown', status: sender ? 'idle' : appId ? 'unsupported' : 'local', delivery:'sending', notice: '',
 }
@@ -208,20 +213,49 @@ export function update(game: Game, celebrate = false) {
     preview?.postMessage(latest)
     if (state.link === 'linked') localTV?.send(latest)
     if (sender?.isConnected()) board?.show(latest)
-    if (celebrate) chime()
   }
+  // Name It confirms the response while keeping the same word and picture.
+  if (celebrate) chime()
 }
 
 let pending: AbortController | undefined
 let resetting = false
 let retryTimer: number | undefined
-let reconnectBy = 0
+let recoveryDeadline: number | undefined
 let retryDelay = 0
 
 function cancelRetries() {
   clearTimeout(retryTimer)
-  retryTimer = undefined
-  reconnectBy = retryDelay = 0
+  clearTimeout(recoveryDeadline)
+  retryTimer = recoveryDeadline = undefined
+  retryDelay = 0
+}
+
+// Release a stale SDK route without stopping the TV or detaching another tab's session.
+function releaseRoute(expected: string) {
+  if (!sender || sender.isConnected()) return
+  try {
+    if (currentDisplay()?.getSessionId() === expected) {
+      sender.detach()
+      return true
+    }
+  } catch { /* Chrome may already have discarded the route. */ }
+}
+
+function recoveryExpired() {
+  cancelRetries()
+  if (!sender || !session || sender.isConnected() || document.hidden || pending) return
+  const expired = session
+  session = undefined
+  // Clear the saved ID before detaching so the disconnect notification
+  // cannot start another retry. The receiver's music has expired by now.
+  if (state.status === 'ready') {
+    if (!releaseRoute(expired)) sender.stop()
+  } else {
+    save()
+    syncSound()
+  }
+  emit({recovering:false, needsTV:true})
 }
 
 // Chrome can briefly lose the route on a backgrounded phone, even though
@@ -229,21 +263,17 @@ function cancelRetries() {
 function waitForTV() {
   if (!session || !sender || sender.isConnected() || resetting || state.status === 'picking') return
   phone.stop()
-  if (!state.recovering) emit({recovering:true})
+  if (!state.recovering) emit({recovering:true, needsTV:false})
   if (document.hidden || retryTimer !== undefined) return
-  reconnectBy ||= Date.now() + tvMusicTimeout + 3000
+  // A stalled probe or more focus events must not postpone the deadline.
+  recoveryDeadline ??= window.setTimeout(recoveryExpired, tvMusicTimeout + 3000)
   retryDelay = Math.min(retryDelay ? retryDelay * 2 : 1000, 5000)
   retryTimer = window.setTimeout(() => {
     retryTimer = undefined
     if (document.hidden || !session || sender.isConnected() || state.status === 'picking') return
-    if (Date.now() >= reconnectBy) {
-      // The renewed song on an unreachable TV has now expired.
-      stopCast()
-      return
-    }
     if (state.status === 'unsupported') void loadCast()
-    else resumeTV()
-  }, Math.min(retryDelay, Math.max(0,reconnectBy - Date.now())))
+    else if (state.status === 'ready') resumeTV()
+  }, retryDelay)
 }
 
 function resumeTV() {
@@ -263,7 +293,7 @@ sender?.subscribe(() => {
     session = sender.sessionId()
     cancelRetries()
     board?.attach(currentDisplay())
-    emit({ status: 'connected', delivery:'sending', tvSound:false, recovering:false, notice: '' })
+    emit({ status: 'connected', delivery:'sending', tvSound:false, recovering:false, needsTV:false, notice: '' })
     syncSound()
     board?.show(latest)
   } else {
@@ -277,13 +307,7 @@ sender?.subscribe(() => {
 })
 
 export function resendBoard() {
-  if (!sender || !session) return
-  if (state.recovering) {
-    if (state.status === 'unsupported') void loadCast()
-    else if (state.status === 'ready') resumeTV()
-    return
-  }
-  if (!sender.isConnected()) return
+  if (!session || !sender?.isConnected()) return
   emit({delivery:'sending'})
   void sender.resume(session)
 }
@@ -306,6 +330,8 @@ export async function loadCast() {
 // Invoke directly in the button gesture, after load() has settled.
 export function chooseTV() {
   if (!sender || state.status !== 'ready') return
+  if (session) releaseRoute(session)
+  cancelRetries()
   const pick = new AbortController()
   pending = pick
   emit({ status: 'picking', notice: '' })
@@ -322,8 +348,8 @@ export function stopCast() {
   session = undefined
   pending?.abort()
   pending = undefined
-  sender?.stop()
-  emit({ notice: '', recovering:false })
+  if (state.status !== 'unsupported' && state.status !== 'loading') sender?.stop()
+  emit({ notice: '', recovering:false, needsTV:false })
 }
 export function resetCast() {
   if (!sender) return

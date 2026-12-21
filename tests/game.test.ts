@@ -6,7 +6,7 @@ import {
   count, displayGate, equation, filled, has, pairedRows, readingParts, validMarkers, validSnapshot, type View,
 } from '../src/display.ts'
 import {
-  advance, answer, buildAt, changeDots, checkGuess, checkOrCompare, countOn, current, finishSum, home, initial,
+  advance, answer, buildAt, changeDots, checkGuess, checkOrCompare, countOn, current, home, initial,
   markLater, operands, cardNumber, play, predict, publicView, review, selectSound, snapshot, start, toggle, typeNumber, undo, validSave,
   type AddTurn, type Game, type MakeTurn,
 } from '../src/game.ts'
@@ -52,7 +52,7 @@ test('All 1,024 arrangements can be made, checked by count, changed and undone',
   }
 })
 
-test('Every addition level locks its starting dots, builds ten first and withholds answers', () => {
+test('Every addition level locks its starting dots, builds ten first and solves on a correct number', () => {
   for (const [index, level] of levels.add.entries()) {
     if (level.operation !== 'addition') continue
     for (const key of level.items) {
@@ -77,8 +77,8 @@ test('Every addition level locks its starting dots, builds ten first and withhol
       for (const d of String(a+b)) guess = predict(guess, d)
       assert.equal(guess.guess, String(a+b))
       guess = checkGuess(guess, a, b)
-      assert.equal(guess.phase, 'tried')
-      assert.deepEqual(publicView(play(game, guess)), expected)
+      assert.equal(guess.phase, 'answer')
+      assert.deepEqual(publicView(play(game, guess)), {...expected,added:filled(a+b)^filled(a),building:true,total:a+b})
       let build: AddTurn = turn
       for (let step = 0; step <= b; ++step) {
         assert.equal(count(build.dots), step)
@@ -120,7 +120,7 @@ test('Every addition level locks its starting dots, builds ten first and withhol
   assert.equal(equation(6,3), '6 + 3 = ?')
 })
 
-test('All sums and differences check immediately with either input order, including zero and two digits', () => {
+test('All sums and differences solve immediately from empty, partial and complete frames, including zero and two digits', () => {
   const keys = new Set<string>()
   for (const [index, level] of levels.add.entries()) {
     if (level.operation === 'mixed') continue
@@ -130,32 +130,30 @@ test('All sums and differences check immediately with either input order, includ
       assert.ok(a+b >= 0 && a+b <= 15)
       const game = start(initial,'add',index,key)
       const turn = game.run!.turn as AddTurn
-      for (const markersFirst of [true,false]) {
+      for (let placed = 0; placed <= Math.abs(b); placed++) {
         let next = turn
-        function mark() {
-          for (let i=0;i<Math.abs(b);i++) {
-            next = finishSum(countOn(next,a,b),a,b)
-            assert.equal(count(next.dots),i+1)
-            assert.ok(validMarkers(a,b,next.dots))
-            if (b < 0) assert.equal(next.dots,filled(a) ^ filled(a-i-1))
-          }
+        for (let i=0;i<placed;i++) {
+          next = countOn(next,a,b)
+          assert.equal(count(next.dots),i+1)
+          assert.ok(validMarkers(a,b,next.dots))
+          if (b < 0) assert.equal(next.dots,filled(a) ^ filled(a-i-1))
         }
-        if (markersFirst) mark()
         const before = next.dots
-        next = finishSum(typeNumber(next,a+b ? '0' : '9',a,b),a,b)
+        next = typeNumber(next,a+b ? '0' : '9',a,b)
         assert.equal(next.phase,'predict')
         assert.equal(next.checked,true)
         assert.equal(next.dots,before)
         for (const digit of String(a+b)) {
-          next = finishSum(typeNumber(next,digit,a,b),a,b)
-          if (next.guess.length === 1 && a+b >= 10) assert.equal(next.checked,false)
-        }
-        if (!markersFirst) {
-          assert.equal(next.phase,'tried')
-          assert.deepEqual(publicView(play(game,next)),publicView(game))
-          mark()
+          next = typeNumber(next,digit,a,b)
+          if (next.guess.length === 1 && a+b >= 10) {
+            assert.equal(next.checked,false)
+            assert.equal(next.phase,'predict')
+            assert.equal(next.dots,before)
+          }
         }
         assert.equal(next.phase,'answer')
+        assert.equal(next.dots & before,before)
+        assert.equal(count(next.dots),Math.abs(b))
         const solved = play(game,next)
         assert.ok(validSave(solved))
         assert.ok(validSnapshot(snapshot(solved)))
@@ -246,7 +244,7 @@ test('Each sound step uses only the intended letters, and TV views project only 
     const game = start(initial, 'name', 2, card.word)
     for (const prompt of ['ask','choice','model'] as const) {
       const showing = play(game, { mode: 'name', prompt, revealed: false })
-      assert.deepEqual(publicView(showing), { kind: 'picture', image: card.image })
+      assert.deepEqual(publicView(showing), { kind: 'pair', image: card.image, word: card.word })
       assert.ok(validSnapshot(snapshot(showing)))
     }
     const pair = { kind: 'pair', word: card.word, image: card.image }

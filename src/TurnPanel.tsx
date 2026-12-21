@@ -7,7 +7,7 @@ import { byWord, type Card } from './deck.ts'
 import { update } from './controller.ts'
 import { count, pairedRows } from './display.ts'
 import {
-  advance, answer, buildAt, checkOrCompare, changeDots, finishSum, countOn, markLater, operands, cardNumber,
+  advance, answer, buildAt, checkOrCompare, changeDots, countOn, markLater, operands, cardNumber,
   play, typeNumber, publicView, selectSound, toggle, undo, type AddTurn, type Game, type MakeTurn,
   type NameTurn, type ReadTurn, type Run, type Turn,
 } from './game.ts'
@@ -54,12 +54,12 @@ function NameIt({ turn, card, send }: { turn: NameTurn, card: Card, send: Submit
 function NamePicture({ game, turn, last, word, send }: {
   game: Game, turn: NameTurn, last: boolean, word: string, send: Submit
 }) {
-  const cue = !turn.revealed ? 'Tap to show the word' : last ? 'Tap to finish' : 'Tap for the next picture'
+  const cue = !turn.revealed ? 'Tap to confirm' : last ? 'Tap to finish' : 'Tap for the next picture'
   function tap() {
     if (turn.revealed) update(advance(game))
     else send({ ...turn, revealed: true }, true)
   }
-  return <button className="name-card" onClick={tap} aria-label={turn.revealed ? word + '. ' + cue : cue}>
+  return <button className="name-card" onClick={tap} aria-label={word + '. ' + cue}>
     <LiveCard view={publicView(game)} />
     <span className="tap-cue"><Pointer aria-hidden="true" /> <span>{cue}</span></span>
     <BoardIcon kind={turn.revealed ? 'next' : 'check'} />
@@ -102,7 +102,7 @@ function ReadIt({ turn, card }: { turn: ReadTurn, card: Card }) {
 }
 
 function canReveal(turn: AddTurn, change: number) {
-  return turn.checked || turn.phase === 'spoken' || turn.phase === 'tried' ||
+  return turn.checked || turn.phase === 'spoken' ||
     (!turn.guess && count(turn.dots) === Math.abs(change))
 }
 
@@ -110,19 +110,28 @@ function numberHint(turn: AddTurn, change: number) {
   if (turn.phase === 'answer') return 'You did it!'
   if (turn.checked && turn.phase === 'predict') return 'Try another number.'
   const left = Math.abs(change) - count(turn.dots)
-  if (turn.phase === 'tried' && left) return change < 0 ? 'Yes! Cross out ' + left + ' more.' : 'Yes! Add ' + left + ' more.'
   if (turn.guess) return 'Type the next digit.'
   if (!left) return change < 0 ? 'How many are left?' : 'How many altogether?'
-  return change < 0 ? 'Tap dots to cross them out.' : 'Tap spaces to add diamonds.'
+  return change < 0 ? 'Tap or drag to cross out dots.' : 'Tap or drag to add diamonds.'
 }
 
 function Board({ turn, item, send, next, pad, kids }: {
   turn: MakeTurn | AddTurn, item: string, send: Submit, next: ReactNode, pad?: NumberPad, kids: boolean
 }) {
+  function fill(indices: number[]) {
+    // Apply a fast sweep together, retaining the same one-dot Undo as taps.
+    let result = turn
+    for (const index of indices) {
+      if (result.dots & (1 << index)) continue
+      if (result.mode === 'make') result = changeDots(result,result.dots | (1 << index))
+      else result = buildAt(result,...operands(item),index)
+    }
+    send(result)
+  }
   if (turn.mode === 'make') {
     const target = Number(item)
     return <MakeBoard target={target} dots={turn.example ?? turn.dots} checked={turn.checked} kids={kids}
-      onToggle={index => send(toggle(turn, index))}
+      onToggle={index => send(toggle(turn, index))} onFill={fill}
       onAction={() => send(checkOrCompare(turn, target), !turn.checked && count(turn.dots) === target)}>
       {next}
     </MakeBoard>
@@ -130,7 +139,7 @@ function Board({ turn, item, send, next, pad, kids }: {
   const [a, b] = operands(item)
   const revealed = turn.phase === 'answer'
   return <CalculationBoard start={a} change={b} markers={turn.dots} total={revealed ? a + b : undefined}
-    guess={turn.guess} pad={kids || revealed ? undefined : pad}
+    guess={turn.guess} pad={kids || revealed ? undefined : pad} onFill={fill}
     toggle={revealed ? undefined : index => send(buildAt(turn, a, b, index))}>
     {revealed ? next : canReveal(turn,b) &&
       <BoardAction kind="check" label="Show answer" onClick={() => send(answer(turn,a,b),true)} />}
@@ -171,7 +180,7 @@ function MakeNumber({ turn, target, send }: { turn: MakeTurn, target: number, se
       </> : <>
         <h2>{turn.checked || turn.hint ? 'You have ' + n + (n === 1 ? ' dot.' : ' dots.') : 'Can you make ' + target + '?'}</h2>
         <p>{turn.checked ? (n < target ? 'Try adding a dot. What would make ' : 'Try taking a dot away. What would make ') + target + '?' :
-          'Tap a space to add a dot. Tap the dot to take it away.'}</p>
+          'Tap or drag to add dots. Tap a dot to take it away.'}</p>
       </>}
     </Note>
     {!correct && <EditBoard turn={turn} send={send} />}
@@ -201,15 +210,13 @@ function AddItUp({ turn, item, send, pad, onDigit }: {
   const showAnswer = canReveal(turn,b)
   const retry = turn.checked && turn.phase === 'predict'
   const prompt = retry ? (subtract ? 'Try another number. Your dots stay put.' : 'Try a different number. Your diamonds stay put.') :
-    turn.phase === 'tried' && !remaining ? 'That’s right! Your counters match.' :
-    turn.phase === 'tried' ? (subtract ? 'That’s right! Can you cross out the dots?' : 'That’s right! Can you show it with diamonds?') :
     subtract ? !remaining ? 'How many are left?' : n ? 'Cross out ' + remaining + ' more.' :
-      'Tap ' + needed + (needed === 1 ? ' dot to cross it out.' : ' dots to cross them out.') :
+      'Tap or drag to cross out ' + needed + (needed === 1 ? ' dot.' : ' dots.') :
     remaining && n && a + n === 10 ? 'You made ten. How many diamonds are left?' :
     !remaining ? 'How many altogether?' :
     n ? 'Count on from ' + a + '. Say “' + Array.from({length:n}, (_, i) => a+i+1).join(', ') + '…”' :
-    a === 10 ? 'Tap the second frame to add ' + b + (b === 1 ? ' diamond.' : ' diamonds.') :
-    'Tap spaces to add ' + b + (b === 1 ? ' diamond.' : ' diamonds.')
+    a === 10 ? 'Add ' + b + (b === 1 ? ' diamond' : ' diamonds') + ' in the second frame.' :
+    'Tap or drag to add ' + b + (b === 1 ? ' diamond.' : ' diamonds.')
   return <>
     <div className="prompt sum-note" role="status">
       <span className={'tally' + (subtract ? ' taken' : '')}>{n} of {needed}</span>
@@ -237,14 +244,13 @@ export function TurnPanel({ game, run, item, kids, pad }: Props) {
   const { boardRef, retry } = useRetryFeedback()
   const send: Submit = (next, celebrate) => {
     if (next.mode === 'make' && next.checked && count(next.dots) !== Number(item)) retry()
-    const result = next.mode === 'add' ? finishSum(next, ...operands(item)) : next
-    update(play(game, result), celebrate || result !== next)
+    update(play(game, next), celebrate)
   }
   function onDigit(digit:string) {
     if (turn.mode !== 'add') return
     const next = typeNumber(turn,digit,...operands(item))
     if (next.checked && next.phase === 'predict') retry()
-    send(next)
+    send(next,next.phase === 'answer')
   }
   const last = !cardNumber(run) && run.index === run.deck.length - 1
   const verbal = turn.mode === 'name' || turn.mode === 'read'

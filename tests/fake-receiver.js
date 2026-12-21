@@ -20,6 +20,7 @@
     stop() { receiver.stopped = true },
   }
   channel.onmessage = ({data: message}) => {
+    if (receiver.stopped) return
     if (message.disconnect) receiver.disconnect({senderId:message.disconnect})
     if (message.namespace === receiver.namespace && message.senderId) {
       if (receiver.previous && message.data.type === 'sound') return

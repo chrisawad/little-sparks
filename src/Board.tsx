@@ -3,6 +3,7 @@ import { ArrowRight, Check, Delete, Image as Picture, Pointer, Shuffle } from 'l
 import { count, equation, filled, has, pairedRows, problem, readingParts, validMarkers, type View } from './display.ts'
 import { renderScreen } from './screen.ts'
 import type { NumberPad } from './history.ts'
+import { useFrameDrag, type FillCells } from './useFrameDrag.ts'
 
 type SoundTap = (letter?: number) => void
 
@@ -105,17 +106,18 @@ export function tapAroundFrame(event: MouseEvent<HTMLDivElement>) {
   event.currentTarget.querySelector<HTMLButtonElement>('.make-board .board-action:is(.check, .compare)')?.click()
 }
 
-export function MakeBoard({ target, dots, checked, onToggle, onAction, children, kids }: {
+export function MakeBoard({ target, dots, checked, onToggle, onFill, onAction, children, kids }: {
   target: number, dots: number, checked: boolean, onToggle?: (index: number) => void, onAction?: () => void
-  children?: ReactNode, kids?: boolean
+  children?: ReactNode, kids?: boolean, onFill?: FillCells
 }) {
   const correct = checked && count(dots) === target
+  const drag = useFrameDrag(dots,correct ? undefined : onFill)
   const active = onAction && (!correct || pairedRows(dots) !== null)
   const cue = correct ? 'Tap anywhere for another way' : 'Tap outside the boxes to check'
   const feedback = !correct ? (count(dots) < target ? 'Try adding a dot.' : 'Try taking a dot away.') :
     active ? 'You made ' + target + '! Tap for equal rows.' :
     target > 0 && target % 2 === 0 ? target / 2 + ' + ' + target / 2 + ' = ' + target : 'You made ' + target + '!'
-  return <div className={'math make-board' + (correct ? ' correct' : '')}>
+  return <div className={'math make-board' + (correct ? ' correct' : '')} {...drag}>
     <div className="math-head">
       <div className="goal">{target}</div>
       {active && <BoardAction kind={correct ? 'compare' : 'check'}
@@ -131,10 +133,11 @@ export function MakeBoard({ target, dots, checked, onToggle, onAction, children,
 
 // Both interactive devices draw the same problem. A negative change marks
 // blue dots as taken away. A positive change fills empty spaces with diamonds.
-export function CalculationBoard({start, change, markers, total, guess, toggle, pad, children}: {
+export function CalculationBoard({start, change, markers, total, guess, toggle, onFill, pad, children}: {
   start: number, change: number, markers: number, total?: number, guess: string, toggle?: (index: number) => void
-  pad?: NumberPad, children?: ReactNode
+  pad?: NumberPad, children?: ReactNode, onFill?: FillCells
 }) {
+  const drag = useFrameDrag(markers,toggle ? onFill : undefined,mask => validMarkers(start,change,mask))
   const double = Math.max(start, start + change) > 10
   const text = equation(start, change, total)
   const entry = useRef<HTMLButtonElement>(null)
@@ -150,7 +153,7 @@ export function CalculationBoard({start, change, markers, total, guess, toggle, 
   const frame = (offset: number) => <HandFrame offset={offset} blue={filled(start)}
     added={change > 0 ? markers : 0} removed={change < 0 ? markers : undefined}
     allowed={allowed} onToggle={toggle} />
-  return <div className={'math addition' + (double ? ' double' : '')}>
+  return <div className={'math addition' + (double ? ' double' : '')} {...drag}>
     <div className="math-head">
       <div className={'expression' + (text.length > 13 ? ' split' : '')}>
         {toggle ? <>{problem(start,change)} = {pad ?
@@ -167,10 +170,20 @@ export function CalculationBoard({start, change, markers, total, guess, toggle, 
   </div>
 }
 
+// Keep a fast swipe from turning into a browser fling that consumes the
+// next tap on Check or a number key. React's touchmove listener is passive.
+function frameTouch(frame: HTMLDivElement | null) {
+  if (!frame) return
+  const paint = (event: TouchEvent) => { if (event.cancelable) event.preventDefault() }
+  frame.addEventListener('touchmove',paint,{passive:false})
+  return () => frame.removeEventListener('touchmove',paint)
+}
+
 function HandFrame({ blue, added = 0, removed, offset = 0, onToggle, allowed }: {
   blue: number, added?: number, removed?: number, offset?: number, onToggle?: (index: number) => void, allowed?: (index: number) => boolean
 }) {
-  return <div className="ten-frame" role="group" aria-label={offset ? 'Second ten-frame' : 'Ten-frame'}>
+  return <div className="ten-frame" role="group" aria-label={offset ? 'Second ten-frame' : 'Ten-frame'}
+    ref={onToggle ? frameTouch : undefined} style={onToggle ? {touchAction:'none'} : undefined}>
     {Array.from({ length: 10 }, (_, pos) => {
       const index = pos + offset
       const crossed = removed !== undefined && has(removed, index)
@@ -180,7 +193,7 @@ function HandFrame({ blue, added = 0, removed, offset = 0, onToggle, allowed }: 
       const label = (offset ? 'Second frame, ' : '') + 'Row ' + (pos < 5 ? 1 : 2) + ', column ' + (pos % 5 + 1)
       const status = crossed ? 'crossed-out dot' : dot ? (allowed && removed === undefined ? 'fixed dot' : 'dot') :
         diamond ? 'diamond' : 'empty'
-      return <button key={index} className="cell" aria-label={label + ', ' + status}
+      return <button key={index} className="cell" data-cell={index} aria-label={label + ', ' + status}
         disabled={disabled} aria-pressed={removed === undefined ? dot || diamond : crossed} onClick={() => onToggle?.(index)}>
         {(dot || diamond || crossed) && <span className={crossed ? 'crossed' : dot ? 'dot' : 'diamond'} />}
       </button>

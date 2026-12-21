@@ -177,7 +177,7 @@ function ChooseLevel({ mode, game, close, operation = 'addition' }: {
   return <Sheet title={activities[mode].title} mode={mode} close={close}>
     {mode === 'add' && <OperationPicker selected={operation} />}
     <p>{mode === 'add' && operation !== 'addition' ?
-      operation === 'mixed' ? 'Add diamonds for +. Cross out dots for −.' : 'Tap a dot to cross it out. Tap it again to put it back.' :
+      operation === 'mixed' ? 'Tap or drag to add diamonds for + or cross out dots for −.' : 'Tap or drag to cross out dots. Tap a crossed dot to put it back.' :
       activities[mode].prompt}</p>
     {(mode === 'make' || mode === 'add') && <h2>Choose a level</h2>}
     <div className={mode === 'read' ? 'levels read-sets' : 'levels'}>
@@ -222,9 +222,9 @@ function Help({ close }: { close: () => void }) {
         <Smartphone aria-hidden="true" /><div><h2>Play on more devices</h2>
           <p>Open Family and create a private room. Everyone who joins can tap the same board. Only the grown-up sees everyone’s guesses.</p></div>
         <BookOpen aria-hidden="true" /><div><h2>Read together</h2>
-        <p>Give little ones time to point or make a sound. Tap the picture to show its name. Let readers try the word first. Tap a letter to highlight a sound or tap beside the word for the next one. Use the picture icon to reveal the picture.</p></div>
+        <p>Name It shows a picture and its word together. Tap the picture to confirm a word, point or sound. In Read It, let readers try the word first. Tap a letter to highlight a sound or tap beside the word for the next one. Use the picture icon to reveal the picture.</p></div>
       <Hand aria-hidden="true" /><div><h2>Count together</h2>
-        <p>Tap the checkmark or tap outside the boxes to check the dots. The crossing arrows show two matching rows when possible. For plus, add diamonds. For minus, cross out dots. Tap ? to enter a number or say it aloud. Tap the blue arrow for the next card.</p></div>
+        <p>Tap or drag to add dots, place diamonds or cross out dots. Tap a mark to undo it. In Make the Number, tap the checkmark or outside the boxes to check. The crossing arrows show matching rows. In Add It Up, a correct number completes the board. Tap the blue arrow for the next card.</p></div>
     </div>
     <button className="primary" onClick={close}>Got it <Check aria-hidden="true" /></button>
   </Sheet>
@@ -361,7 +361,7 @@ function Round({ game, run, open, kids, hosting }: {
 }
 
 export function App() {
-  const { game, status, unsaved, link, delivery, music, effects, sound, tvSound, recovering } = useSyncExternalStore(subscribe, getState)
+  const { game, status, unsaved, link, delivery, music, effects, sound, tvSound, recovering, needsTV } = useSyncExternalStore(subscribe, getState)
   const { showInstall, installing } = usePwa()
   const watching = useTVLinked() && status !== 'connected'
   const modal = usePanel()
@@ -448,10 +448,11 @@ export function App() {
           <RefreshCw aria-hidden="true" /> Send board again
         </button>
       </div>}
-    {!modal && recovering && <div className="warning cast-delay" role="status">
-      <span>Reconnecting to your TV…</span>
+    {!modal && (recovering || needsTV) && <div className="warning cast-delay" role="status">
+      <span>{recovering ? 'Reconnecting to your TV…' : 'TV disconnected.'}</span>
       {(status === 'ready' || status === 'unsupported') &&
-        <button className="text-button" onClick={resendBoard}>Retry now</button>}
+        <button className="text-button" onClick={cast}>Choose TV</button>}
+      {needsTV && <button className="text-button" onClick={stopCast}>Play here</button>}
     </div>}
     {!modal && sound && (music || effects) && status === 'connected' && !tvSound && (delivery === 'shown' || delivery === 'legacy') &&
       <div className="warning cast-delay" role="status">

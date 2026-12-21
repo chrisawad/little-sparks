@@ -19,16 +19,18 @@ Tap **Back to game** on the parent phone to keep playing. Everyone can join in. 
 
 | Activity | Each child | Grown-up |
 | --- | --- | --- |
-| Name It | See the picture, point, make a sound or ask for help | Offer a choice or model the word. Tap the picture to reveal its name, then tap again to move on |
+| Name It | See the word and picture together from the start. Point, name it or try a sound | Offer a choice or model the word. Tap the picture to confirm, then tap again to move on |
 | Read It | Tap a letter to select a sound, tap beside the word to advance, or ask for help | Read along, select a sound or reveal the picture |
-| Make the Number | Add and remove counters, undo, check, then try matching rows when offered | Help count, show equal rows or choose the next card |
-| Add It Up | Enter a number before or after placing diamonds or crossing out dots. A correct number completes the board for everyone | See each child’s guess and choose when to go to the next card |
+| Make the Number | Tap or drag to add dots. Tap a dot to remove it. Check the count and try matching rows when offered | Help count, show equal rows or choose the next card |
+| Add It Up | Tap or drag to add diamonds or cross out dots. Enter a number at any time | See each child’s guess and choose when to go to the next card |
 
-Tap directly on the board. Help and Undo appear beside the child’s symbol when available. In Add It Up, the first correct number from a child fills in any missing diamonds or crosses and shows the result on every screen. A wrong guess keeps the counters in place. For a spoken guess, the grown-up taps **Answered aloud** and the bottom-right checkmark. The blue arrow in that same corner advances the card.
+Dragging leaves earlier marks in place. Tap a single mark to undo it. Help and Undo appear beside the child’s symbol when available.
+
+In **Add It Up**, a correct number on any device immediately fills in missing diamonds or crosses and shows the result on every screen. A wrong guess keeps the counters in place. For a spoken guess, the grown-up taps **Answered aloud** and the bottom-right checkmark. The blue arrow in that same corner advances the card.
 
 The gear changes which side the board occupies beside the keys. Back closes settings first. Back from the game asks before leaving. Choose **Stay** to keep playing.
 
-**Kids mode** is a preference on the main phone. Switch modes beside Settings, even while hosting. The main phone can still reveal and advance in Kids mode. Switch to grown-up mode for prompts and guesses. The host still chooses when to reveal words and pictures and when to advance.
+**Kids mode** is a preference on the main phone. Switch modes beside Settings, even while hosting. In either mode, the host confirms **Name It** responses, reveals **Read It** pictures and chooses when to move on. Switch to grown-up mode for prompts and guesses.
 
 If a child’s connection drops, everyone else can keep playing. Reopen the same tab to reclaim a symbol. If the parent refreshes, the game and room resume from tab storage when available. After waking a device, allow a moment to reconnect before tapping **Try again**. Ending the room clears child screens and browser displays. The parent’s card and any direct Chromecast connection continue. The last child explicitly leaving also ends the room.
 
@@ -50,4 +52,4 @@ Little Sparks pins [@chrisawad/multiplayer v1.2.0](https://github.com/chrisawad/
 
 Run `npm test` and `npm run test:browser`. The browser suite includes a real WebRTC data channel with loopback signaling, two child screens, and simulated Google Cast SDKs. The Wi-Fi tests use the actual local room and TV servers. Tests also check for hidden answer leaks, simultaneous input, lost connections, private guesses, finished rooms, invalid codes, narrow layouts and keyboard access.
 
-For the physical playtest, use two child devices. Place three dots on one and add three more in the bottom row on the other. Check six on the parent phone. Pick **11 − 3**, cross out two dots and enter **7** on one child device. The TV should still show a question mark. Enter **8** on the other child device. All screens should immediately show the third cross and the correct equation. Check both guesses on the grown-up’s phone, then tap the blue arrow to advance.
+For the physical playtest, use two child devices. In **Name It**, check that the word appears on every screen before the host confirms. In **Make the Number**, drag across three boxes in the top row on one device and three in the bottom row on the other. Check six on the parent phone. Pick **11 − 3**, drag across two dots and enter **7** on one child device. The TV should still show a question mark. Enter **8** on the other child device. All screens should immediately show the third cross and the correct equation. Check both guesses on the grown-up’s phone, then tap the blue arrow to advance.

@@ -301,8 +301,8 @@ export const byWord = new Map(cards.map(card => [card.word, card]))
 export const activities = {
   name: { title: 'Name It', label: 'Say what you see', prompt: 'A point, a sound or a word all count. Play until you tap Finish.' },
   read: { title: 'Read It', label: 'Sound out words', prompt: 'Pick sounds your reader knows.' },
-  make: { title: 'Make the Number', label: 'Count and place dots', prompt: 'Tap any space to add a dot. Tap again to take it away. Any arrangement works.' },
-  add: { title: 'Add It Up', label: 'Add and subtract', prompt: 'Tap spaces to add diamonds. Type your answer or say it aloud.' },
+  make: { title: 'Make the Number', label: 'Count and place dots', prompt: 'Tap or drag to add dots. Tap a dot to remove it. Any arrangement works.' },
+  add: { title: 'Add It Up', label: 'Add and subtract', prompt: 'Tap or drag to add diamonds. Type your answer or say it aloud.' },
 } as const
 export type Level = { label: string, hint: string, items: string[], letters?: string, vowel?: ShortVowel, operation?: Operation }
 const words = (choose: (card: Card) => boolean) => cards.filter(choose).map(c => c.word)

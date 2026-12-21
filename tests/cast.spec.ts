@@ -15,7 +15,7 @@ declare global {
     }
     receiver: {
       inject(sender: string,data: unknown):void, namespace: string, data: Snapshot[], previous?:boolean,
-      disconnect(event: {senderId:string}):void, replies: {to: string}[]
+      stopped:boolean, disconnect(event: {senderId:string}):void, replies: {to: string}[]
     }
   }
 }
@@ -123,7 +123,7 @@ test('Losing the Cast route during sleep holds phone audio and retries the same 
   await page.evaluate(()=>window.fake.lose())
   await hidden(false)
   await expect(page.locator('.cast-delay')).toContainText('Reconnecting')
-  await press(page,'Retry now')
+  await expect(button(page,'Choose TV')).toBeVisible()
   await letter(page,3).click()
   expect(await page.evaluate(()=>window.inspectAudio().playing)).toBe(false)
   expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('little-sparks.tab.v1')!).session)).toBe('session-one')
@@ -152,6 +152,95 @@ test('Losing the Cast route during sleep holds phone audio and retries the same 
   await expect.poll(()=>tv.evaluate(()=>window.inspectAudio().notes)).toBe(3)
   await expect(page.getByRole('switch',{name:'Music'})).not.toBeChecked()
   expect(await page.evaluate(()=>window.inspectAudio().playing)).toBe(false)
+})
+
+test('A phone waking after four minutes can miss its first probe and still restore the same TV', async ({page,context})=>{
+  await context.addInitScript(measureGameAudio)
+  const tv = await bridge(context,page)
+  await tv.clock.install()
+  await pair(page)
+  await choose(page,'make','6')
+  await cell(page,0).click()
+  await visibleCounters(tv,1)
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{value:true,configurable:true})
+    window.fake.wake()
+  })
+  await tv.evaluate(()=>window.receiver.disconnect({senderId:'phone'}))
+  await expect(tv.locator('.waiting')).toBeVisible()
+  await tv.clock.fastForward(4*60_000)
+  expect(await tv.evaluate(()=>window.receiver.stopped)).toBe(false)
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{value:false,configurable:true})
+    window.fake.failNext = true
+    window.fake.wake()
+  })
+  await expect(page.locator('.cast-delay')).toContainText('Reconnecting')
+  await cell(page,6).click()
+  await expect(button(page,'Connected')).toBeVisible()
+  await visibleCounters(tv,2)
+  expect(await page.evaluate(()=>window.fake.endings)).toEqual([])
+  expect(await page.evaluate(()=>window.fake.gestures)).toEqual([true])
+  expect(await page.evaluate(()=>window.inspectAudio().playing)).toBe(false)
+  await tv.clock.fastForward(7*60_000)
+  expect(await tv.evaluate(()=>window.receiver.stopped)).toBe(false)
+})
+
+test('An expired TV stops retrying and Choose TV recasts the current card with a single tap', async ({page,context})=>{
+  const tv = await bridge(context,page)
+  await tv.clock.install()
+  await pair(page)
+  await choose(page,'name','dog')
+  await expect(tv.locator('.pair .print')).toHaveText('dog')
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{value:true,configurable:true})
+    window.fake.lose()
+    window.fake.wake()
+  })
+  await tv.evaluate(()=>window.receiver.disconnect({senderId:'phone'}))
+  await tv.clock.fastForward(10*60_000 + 1)
+  expect(await tv.evaluate(()=>window.receiver.stopped)).toBe(true)
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{value:false,configurable:true})
+    window.fake.wake()
+  })
+  await expect(page.locator('.cast-delay')).toContainText('Reconnecting')
+  await page.clock.fastForward(12_000)
+  await page.evaluate(()=>window.fake.wake())
+  await page.clock.fastForward(7000)
+  await expect(page.locator('.cast-delay')).toContainText('TV disconnected')
+  await expect(button(page,'Play here')).toBeVisible()
+  expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('little-sparks.tab.v1')!).session)).toBeUndefined()
+  await tv.reload()
+  await press(page,'Choose TV')
+  await expect(button(page,'Connected')).toBeVisible()
+  await expect(tv.locator('.pair .print')).toHaveText('dog')
+  await expect(page.locator('.cast-delay')).toHaveCount(0)
+  expect(await page.evaluate(()=>window.fake.gestures)).toEqual([true,true])
+})
+
+test('Choosing a TV during recovery releases only the stale sender and leaves the picker in control', async ({page,context})=>{
+  const tv = await bridge(context,page)
+  await page.clock.install()
+  await pair(page)
+  await choose(page,'make','6')
+  await cell(page,4).click()
+  await visibleCounters(tv,1)
+  await page.evaluate(()=>{
+    window.fake.picker = 'wait'
+    window.fake.failNext = true
+    window.fake.wake()
+  })
+  await expect(page.locator('.cast-delay')).toContainText('Reconnecting')
+  await press(page,'Choose TV')
+  await expect(page.getByRole('dialog')).toContainText('Choose your TV on this phone')
+  await page.clock.fastForward(25_000)
+  expect(await page.evaluate(()=>window.fake.endings)).toEqual([false])
+  expect(await page.evaluate(()=>window.fake.lookups)).toEqual([])
+  await page.evaluate(()=>window.fake.pending())
+  await expect(button(page,'Connected')).toBeVisible()
+  await visibleCounters(tv,1)
+  await expect(page.locator('.cast-delay')).toHaveCount(0)
 })
 
 test('A receiver stops abandoned music while keeping the board for a returning phone', async ({page,context})=>{
@@ -379,22 +468,29 @@ test('A correct answer from a WebRTC child completes the shared Cast board and c
   }
 })
 
-test('Both production Cast endpoints pair and never send an early image or answer', async ({ context, page }) => {
+test('Cast shows the Name It pair immediately, chimes on confirmation and hides Read It pictures until reveal', async ({ context, page }) => {
+  await context.addInitScript(measureGameAudio)
   const tv = await bridge(context,page)
+  await tv.locator('.waiting').click()
   await pair(page)
   await expect(tv.locator('.welcome')).toBeVisible()
   const opts = await page.evaluate(() => [window.fake.options, window.fake.gestures])
   expect(opts).toEqual([{receiverApplicationId:'DEADBEEF',autoJoinPolicy:'tab'},[true]])
   await choose(page,'name','dog')
-  await expect(tv.locator('.picture img')).toHaveAttribute('alt','Mystery picture')
+  await expect(tv.locator('.pair img')).toHaveAccessibleName('dog')
+  await expect(tv.locator('.pair .print')).toHaveText('dog')
   const before = await last(page)
-  expect(before.view).toEqual({kind:'picture',image:'p02'})
+  expect(before.view).toEqual({kind:'pair',image:'p02',word:'dog'})
+  const sent = await messages(page)
   await press(page,'Give a choice')
   await press(page,'Model it')
   expect(await last(page)).toEqual(before)
-  expect(await tv.locator('main').ariaSnapshot()).not.toMatch(/dog|woof|puppy/i)
+  expect(await tv.locator('main').ariaSnapshot()).not.toMatch(/fish|woof|puppy|tail/i)
+  expect(await tv.evaluate(()=>window.inspectAudio().notes)).toBe(0)
   await clickPicture(page)
-  await expect(tv.locator('.pair')).toContainText('dog')
+  await expect.poll(()=>tv.evaluate(()=>window.inspectAudio().notes)).toBe(3)
+  expect(await messages(page)).toEqual(sent)
+  await expect(tv.locator('.pair .print')).toHaveText('dog')
   await tv.evaluate(old => window.receiver.inject('phone',old),before)
   await expect(tv.locator('.pair')).toContainText('dog')
   await press(page,'Games')
@@ -432,7 +528,7 @@ test('Both production Cast endpoints pair and never send an early image or answe
     window.receiver.inject('guest',{type:'hello'})
     window.receiver.inject('guest',old)
   },before)
-  await expect(tv.locator('.picture')).toBeVisible()
+  await expect(tv.locator('.pair .print')).toHaveText('dog')
 })
 
 test('A slow picture cannot overwrite a later reading attempt', async ({context,page}) => {
@@ -654,11 +750,12 @@ test('A phone without native Cast can add a browser TV to a private room and kee
     await expect(page.locator('.invite-code')).toHaveText(code)
     await noOverflow(page)
     await tv.goto(origin+'/tv.html#room='+code)
-    await expect(tv.locator('.picture img')).toBeVisible()
+    await expect(tv.locator('.pair img')).toHaveAccessibleName('dog')
+    await expect(tv.locator('.pair .print')).toHaveText('dog')
     await expect(page.getByText('1 screen linked')).toBeVisible()
     await press(page,'Back to game')
     await press(page,'Give a choice')
-    await expect(tv.locator('body')).not.toContainText(/dog|woof|choice|Star|Moon/i)
+    await expect(tv.locator('body')).not.toContainText(/fish|woof|choice|Star|Moon/i)
     await clickPicture(page)
     await expect(tv.locator('.pair')).toContainText('dog')
     await press(page,'Games')
@@ -705,13 +802,15 @@ test('Take Away mirrors removals to the built Cast receiver without sending a pr
   await press(page,'11 − 3')
   await visibleCounters(tv,11)
   await openPad(page)
-  await press(page,'8')
+  await press(page,'7')
   for (const i of [10,4]) await cell(page,i).click()
   await expect(tv.locator('.crossed')).toHaveCount(2)
   expect((await last(page)).view).toEqual({kind:'sum',start:11,plus:-3,added:1040,building:true})
   await expect(tv.locator('.question')).toHaveText('11 − 3 = ?')
-  await cell(page,6).click()
+  await press(page,'8')
   await expect(tv.locator('.question')).toHaveText('11 − 3 = 10 − 2 = 8')
+  for (const i of [10,4]) await expect(cell(tv,i).locator('.crossed')).toBeVisible()
+  await expect(button(page,'Next card')).toBeVisible()
   await visibleCounters(tv,8)
   for (const height of [720,1080]) {
     await tv.setViewportSize({width:height*16/9,height})
@@ -729,18 +828,19 @@ test('Two-frame addition, prediction privacy, 720p and 1080p on the built receiv
     const blank = (await last(page)).view
     expect(blank).toEqual({kind:'sum',start:a,plus:b,added:0,building:false})
     await openPad(page)
-    for (const digit of String(a+b)) await press(page,digit)
+    await press(page,'0')
     await expect(button(page,'Check')).toHaveCount(0)
     expect((await last(page)).view).toEqual(blank)
-    for (let j=1;j<=b;j++) {
+    for (let j=1;j<b;j++) {
       await press(page,'Count on')
       await visibleCounters(tv,a,j)
-      if (j < b) {
-        expect((await last(page)).view).not.toHaveProperty('total')
-        await expect(tv.locator('.question')).toHaveText(a+' + '+b+' = ?')
-      }
+      expect((await last(page)).view).not.toHaveProperty('total')
+      await expect(tv.locator('.question')).toHaveText(a+' + '+b+' = ?')
     }
+    for (const digit of String(a+b)) await press(page,digit)
     await expect(tv.locator('.question')).toContainText('= '+(a+b))
+    await visibleCounters(tv,a,b)
+    await expect(button(page,'Next card')).toBeVisible()
     for (const height of [720,1080]) {
       await tv.setViewportSize({width:height * 16/9,height})
       await noOverflow(tv)

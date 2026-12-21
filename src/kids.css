@@ -146,9 +146,12 @@
   .kids .math .math-head:has(.board-action) .expression { font-size: min(10.5cqw, 10.5vmin) }
   .kids .board .tap-cue, .kids .kid-feedback { font-size: 1rem }
 }
+@media (orientation: landscape) and (max-width:549px) {
+  .kids .board .make-board .ten-frame { max-width:min(92dvh, max(230px, 100% - 8rem)) }
+}
 @media (orientation: landscape) and (min-width: 550px) and (max-width: 690px) {
   .kids .board .math.addition { padding-inline: 4px 54px }
-  .kids .math > .board-action.next { right: 6px }
+  .kids .math .board-action:is(.check, .next) { right: 6px }
 }
 /* Keep both frames and all ten keys visible on a short, rotated phone. */
 @media (orientation: landscape) and (min-width: 550px) and (max-height: 380px) {

@@ -63,7 +63,7 @@ export function validChild(v: unknown, seat: number | 'tv'): v is ChildView {
   if (v.pad === 'watch') return true
   if (v.ended) return false
   switch (v.pad) {
-    case 'talk': return view.kind === 'word' || view.kind === 'picture'
+    case 'talk': return view.kind === 'word' || view.kind === 'picture' || view.kind === 'pair'
     case 'make': return view.kind === 'make'
     case 'build':
     case 'retry':
