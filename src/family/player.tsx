@@ -71,7 +71,8 @@ function Puzzle({view,pad,send,draft}:{view:View,pad:ChildView['pad'],send:Send,
   return <LiveCard view={view} />
 }
 
-function tip({puzzle:{view},pad,reply}:ChildView) {
+function tip({puzzle:{view},pad,reply,guess}:ChildView) {
+  if (view.kind === 'sum' && view.total !== undefined) return guess === view.total ? 'That’s right!' : ''
   if (reply === 'help') return 'Let’s try together.'
   if (view.kind === 'make' && view.checked) {
     if (count(view.dots) === view.target) return 'You made ' + view.target + '!'

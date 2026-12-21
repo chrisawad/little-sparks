@@ -25,6 +25,25 @@ async function expectSide(page: Page, side:'left'|'right'|'top') {
   })).toBe(side)
 }
 
+async function boardCorner(page: Page, action: 'check'|'next') {
+  const button = page.locator('.board-action.'+action)
+  await expect(button).toBeVisible()
+  const corner = await button.evaluate(el=>{
+    const panel = el.closest('.board')!
+    const board = panel.getBoundingClientRect()
+    const frame = [...panel.querySelectorAll('.ten-frame')].at(-1)!.getBoundingClientRect()
+    const box = el.getBoundingClientRect()
+    return {right:Math.round(board.right-box.right), bottom:Math.round(board.bottom-box.bottom),
+      clear:box.left >= frame.right || box.top >= frame.bottom}
+  })
+  expect(corner.clear).toBe(true)
+  for (const gap of [corner.right, corner.bottom]) {
+    expect(gap).toBeGreaterThan(0)
+    expect(gap).toBeLessThan(24)
+  }
+  return corner
+}
+
 test('Settings controls game volume, retains the last audible level, and defaults the landscape board to the right', async ({page}) => {
   await page.goto('/')
   await press(page,'Settings')
@@ -387,8 +406,10 @@ test('The checkmark keeps the child’s work and shuffle offers only distinct eq
     await choose(page,'make',String(n))
     for (const pos of positions) await cell(page,pos).tap()
     await expect(page.locator('.board-action.check svg.lucide-check')).toBeVisible()
+    const corner = await boardCorner(page,'check')
     await press(page,'Check '+n)
     await expect(page.locator('.board-action.next svg.lucide-arrow-right')).toBeVisible()
+    expect(await boardCorner(page,'next')).toEqual(corner)
     for (const p of [page,tv]) {
       await visibleCounters(p,n)
       for (const pos of positions) await expect(cell(p,pos).locator('.dot')).toHaveCount(1)
@@ -543,7 +564,9 @@ test('Settings, operation choices and subtraction fit phone, tablet and enlarged
       }
     }
     await press(page,'Answered aloud')
+    const corner = await boardCorner(page,'check')
     await press(page,'Show answer')
+    expect(await boardCorner(page,'next')).toEqual(corner)
     await noOverflow(page)
     await press(page,'Games')
     await expect(page.locator('.landing')).toBeVisible()

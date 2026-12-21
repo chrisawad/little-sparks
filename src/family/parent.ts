@@ -21,7 +21,8 @@ const parent: Parent = {
     // The group library syncs the new board after accepting this action.
     // The regular controller also updates Cast and its local preview here.
     game = next
-    update(next)
+    const turn = next.run?.turn
+    update(next, action.kind === 'guess' && turn?.mode === 'add' && turn.phase === 'answer')
     return true
   },
 }

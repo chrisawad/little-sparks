@@ -94,8 +94,8 @@ export function roomRules(parent?: Parent): Rules {
       if (!who || s.ended) return joined
       const report = s.reports[who]
       const view = snap.view
-      const guess = view.kind === 'sum' && view.total === undefined ? report?.guess : undefined
-      const pad = view.kind === 'sum' && guess !== undefined ?
+      const guess = view.kind === 'sum' ? report?.guess : undefined
+      const pad = view.kind === 'sum' && view.total === undefined && guess !== undefined ?
         guess === view.start + view.plus ? 'build' : 'retry' : parent!.pad()
       return {
         ...joined, pad, seq:report?.seq ?? 0,

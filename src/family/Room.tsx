@@ -151,7 +151,7 @@ export function RoomPanel({close,ending,confirm,cancel}:{
     <Invite code={code} />
     <h2>Playing together</h2>
     <FamilyGuesses roster fallback={<p className="wait-player" role="status">Waiting for someone to join…</p>} />
-    <p className="note">Everyone can tap the board. You see each guess and decide when to show the answer.</p>
+    <p className="note">Everyone can tap the board. A correct number shows the answer for everyone. You choose when to move on.</p>
     <button className="primary" onClick={close}>Back to game</button>
     <button className="text-button" onClick={confirm}>End room</button>
   </>

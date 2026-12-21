@@ -1,6 +1,6 @@
 import { count, has, pairedRows } from '../display.ts'
 import {
-  buildAt, checkOrCompare, current, operands, play, selectSound, toggle, undo,
+  answer, buildAt, checkGuess, checkOrCompare, current, operands, play, selectSound, toggle, undo,
   type Game, type Turn,
 } from '../game.ts'
 import type { Input, Pad } from './protocol.ts'
@@ -47,8 +47,11 @@ export function childMove(game:Game, action:Input): Game | null {
     if (action.kind === 'undo') next = undo(t)
     if (action.kind === 'clearGuess') return game
     if (action.kind === 'guess') {
-      // The host can now offer help. The guest's private prediction belongs
-      // to their badge, never to the grown-up's own keypad or the shared board.
+      // Only the host checks the number. A correct guess completes any
+      // missing markers and reveals this card without advancing the room.
+      const checked = checkGuess({...t,guess:String(action.number)},a,b)
+      if (checked.phase === 'tried') return play(game, answer(checked,a,b))
+      // A miss stays on the child's badge. Keep the host's own draft intact.
       return t.phase === 'predict' && !t.guess ? play(game,{...t,phase:'spoken'}) : game
     }
   }

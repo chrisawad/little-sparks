@@ -205,8 +205,8 @@ export function typeNumber(turn: AddTurn, digit: string, a: number, b: number) {
   return checkGuess(next, a, b)
 }
 
-// Only an action on the controller can complete the card. Guesses on
-// another device use checkGuess alone and never publish a private guess.
+// On the main phone the player can enter the number or finish the markers
+// first. A joined child's correct prediction uses answer() directly.
 export function finishSum(turn: AddTurn, a: number, b: number) {
   return turn.phase === 'tried' && count(turn.dots) === Math.abs(b) ? answer(turn, a, b) : turn
 }

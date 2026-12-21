@@ -447,18 +447,43 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
 .make-board .goal { grid-area: 1 / 2 }
 .make-board .math-head .board-action { grid-area: 1 / 3; justify-self: end }
 .make-board .board-action.compare { grid-column: 1; justify-self: start }
-.math > .board-action.next {
+.math > .board-action.next,
+.playing:not(.kids) .math .board-action.check {
   position: absolute;
+  grid-area: auto;
   inset-inline-end: clamp(10px, .8rem, 16px);
   inset-block-end: clamp(11px, .85rem, 17px);
 }
-.app:not(.kids) .math:has(> .next) { padding-block-end: min(4.65rem, 90px) }
+/* Keep a clear spot for Check and Next before a guess arrives, so tapping a
+   number never moves the frames. On wider boards the spot fits beside them. */
+.playing:not(.kids) .math {
+  --action-space: clamp(68px, 4.65rem, 90px);
+  grid-template-columns: minmax(0, 1fr);
+}
+.playing:not(.kids) .make-board .tap-cue {
+  min-height: calc(var(--action-space) - 1rem);
+  margin-inline-end: var(--action-space);
+}
+.playing:not(.kids) .make-board:not(:has(.tap-cue)) { padding-block-end: var(--action-space) }
+.playing:not(.kids) .addition .ten-frame:last-of-type { margin-block-end: var(--action-space) }
+@container math (min-width: 284px) {
+  .playing:not(.kids) .addition .ten-frame {
+    /* Five 44px targets plus the grid lines need 232px. Keep frames centered
+       until the right edge would crowd the action, then shift them together. */
+    --side: min(100cqw - 232px, var(--action-space));
+    width: max(232px, 100% - 2 * var(--side));
+    margin-inline-end: max(0px, 232px + 2 * var(--side) - 100%);
+  }
+  .playing:not(.kids) .addition .ten-frame:last-of-type { margin-block-end: 0 }
+}
+@container math (width < 322px) {
+  .playing:not(.kids) .math .board-action:is(.check, .next) { inset-inline-end: 6px; inset-block-end: 9px }
+  .playing:not(.kids) .math .board-icon { inline-size: 44px }
+}
 .make-board.correct .ten-frame { pointer-events: none }
 .math-head .expression { flex: 1; min-width: 0; text-wrap: balance }
 @container math (max-width: 23rem) {
-  .math-head .board-icon { inline-size: 46px }
-  .math-head:has(.board-action) .expression { font-size: min(2.2rem, 11.5cqw) }
-  .math-head:has(.board-action) .expression.split { font-size: min(1.7rem, 8.5cqw) }
+  .math-head .board-icon.compare, :is(.kids, .child-app) .math-head .board-icon { inline-size: 46px }
 }
 .make-board .tap-cue { text-align: center; padding: 0; pointer-events: none; font-size: .96rem }
 .make-board .tap-cue svg { flex: none }
@@ -775,4 +800,15 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
   .actions.edit .secondary { flex: 1 1 0 }
   .actions.edit .secondary:last-child { flex-grow: 1.48 }
   .controls .prompt.sum-note p { font-size: .86rem }
+}
+/* Keep the last frame and its action on one row even on a 568px phone. */
+@media (orientation: landscape) and (min-width: 568px) and (max-width: 680px) {
+  .app.playing:not(.kids)[data-game=add] { --gutter: 5px }
+  @container game (min-width: 31.01rem) {
+    .playing:not(.kids)[data-game=add] .play-area { grid-template-columns: minmax(300px, 1fr) minmax(0, 1fr); gap: 6px }
+    .playing:not(.kids)[data-game=add] .play-area[data-board=right] { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr) }
+    .playing:not(.kids)[data-game=add] .controls { padding-inline: 6px }
+    .playing:not(.kids)[data-game=add] .keypad { gap: 3px }
+    .playing:not(.kids) .math.addition { padding-inline: 4px; gap: 4px }
+  }
 }
