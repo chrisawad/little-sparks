@@ -14,10 +14,13 @@ self.addEventListener('message', event => {
 })
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const keys = await caches.keys()
-    await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== cacheName)
-      .map(key => caches.delete(key)))
     await self.clients.claim()
+    // Old cache cleanup must not prevent a downloaded game taking over.
+    try {
+      const keys = await caches.keys()
+      await Promise.all(keys.filter(key => key.startsWith(prefix) && key !== cacheName)
+        .map(key => caches.delete(key)))
+    } catch { /* Retry leftover caches on the next activation. */ }
   })())
 })
 self.addEventListener('fetch', event => {

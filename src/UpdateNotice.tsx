@@ -8,10 +8,10 @@ export function UpdateNotice({ modalOpen, install }: { modalOpen: boolean, insta
   // Keep the live region mounted. A modal makes the page behind it inert.
   return <div className={visible ? 'update-notice' : undefined}>
     <span aria-live="polite" role={visible ? 'status' : undefined}>{visible && (busy ? 'Updating Little Sparks…' :
-      update === 'failed' ? 'Update paused. Try again.' : 'A game update is ready.')}</span>
+      update === 'failed' ? 'Update didn’t finish. You can keep playing.' : 'A game update is ready.')}</span>
     {visible && !busy && <>
       <button className="update-now" onClick={install}>
-        <RefreshCw aria-hidden="true" /> Update now
+        <RefreshCw aria-hidden="true" /> {update === 'failed' ? 'Try again' : 'Update now'}
       </button>
       <button className="text-button" onClick={deferUpdate}>Later</button>
     </>}

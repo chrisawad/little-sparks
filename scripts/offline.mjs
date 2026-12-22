@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { join, relative } from 'node:path'
-import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, readdir, readFile, writeFile } from 'node:fs/promises'
 
 // Only cache files that belong to this game. A Cast device loads its own
 // receiver and SDK independently of the phone's offline cache.
@@ -13,10 +13,13 @@ const child = player.replace('<html ', '<html data-player-build="' + edition + '
 await writeFile(join(dir, 'play.html'), child)
 await writeFile(join(dir, 'join.html'), child)
 await writeFile(join(dir, 'player-version.txt'), edition)
+// Older workers serve the cached game even with a query string. Keep one
+// online entry that can run the current updater within the same app scope.
+await copyFile(join(dir, 'index.html'), join(dir, 'update.html'))
 const files = (await readdir(dir, { recursive: true, withFileTypes: true }))
   .filter(entry => entry.isFile())
   .map(entry => relative(dir, join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
-  .filter(path => !['sw.js', 'join.html', 'receiver.html', 'receiver.js'].includes(path) && !path.endsWith('.txt'))
+  .filter(path => !['sw.js', 'join.html', 'update.html', 'receiver.html', 'receiver.js'].includes(path) && !path.endsWith('.txt'))
   .sort()
 const source = await readFile('scripts/worker.js', 'utf8')
 const hash = createHash('sha256').update(source)

@@ -14,8 +14,7 @@ const device = navigator as AppNavigator
 const standalone = matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)')
 const canInstall = window.isSecureContext && !homeMode
 let prompt: InstallEvent | undefined
-let worker: ServiceWorker | undefined
-let activated = false
+let beginUpdate: (() => void) | undefined
 const listeners = new Set<() => void>()
 let state = {
   showInstall: canInstall && !standalone.matches && !device.standalone,
@@ -81,53 +80,69 @@ export function deferUpdate() {
 }
 
 export function applyUpdate(saveRound: () => boolean) {
-  if (state.update === 'applying' || !saveRound()) return
-  if (activated) return location.reload()
-  if (!worker) return
-  change({ update: 'applying' })
-  try {
-    worker.postMessage({ type: 'LITTLE_SPARKS_ACTIVATE' })
-    window.setTimeout(() => {
-      if (state.update === 'applying') change({ update: 'failed' })
-    }, 12000)
-  } catch {
-    change({ update: 'failed' })
-  }
+  if (state.update === 'applying' || !beginUpdate || !saveRound()) return
+  beginUpdate()
 }
 
 function watchUpdates() {
   const sw = navigator.serviceWorker
   const scope = new URL('./', location.href).href
-  let controller = sw.controller
+  let pageWorker = sw.controller
+  let offered: ServiceWorker | null = null
   let registration: ServiceWorkerRegistration | undefined
   let installing: ServiceWorker | null = null
   let checking = false
+  let reloading = false
+
+  // A suspended tab can miss a controllerchange or lose its first message.
+  // Keep one bounded attempt alive, even if a newer download replaces it.
+  beginUpdate = () => {
+    change({ update: 'applying' })
+    const deadline = Date.now() + 12000
+    const retry = window.setInterval(() => {
+      if (Date.now() < deadline) return inspect(true)
+      clearInterval(retry)
+      reloading = false
+      change({ update: 'failed' })
+    }, 1500)
+    inspect(true)
+    // A discarded download may have left no worker to activate.
+    if (!reloading && navigator.onLine && registration && !registration.waiting && !registration.installing) {
+      void registration.update().catch(() => { /* The retry button remains available after timeout. */ })
+    }
+  }
 
   // Mobile browsers can suspend the page through an entire install. Read the
   // current state on every wake, even if the device has since gone offline.
-  function inspect() {
-    const previous = controller
-    controller = sw.controller
-    if (controller && controller !== previous) {
-      // Only reload the tab that chose the update. A first install is silent.
-      if (state.update === 'applying') return location.reload()
-      if (previous) {
-        const deferred = worker === controller && state.update === 'later'
-        worker = controller
-        activated = true
-        if (!deferred) change({ update: 'ready' })
-      }
-    }
+  function onChange() { inspect() }
+  function inspect(send = false) {
+    pageWorker ??= sw.controller
     if (!registration) return
     if (registration.installing !== installing) {
-      installing?.removeEventListener('statechange', inspect)
+      installing?.removeEventListener('statechange', onChange)
       installing = registration.installing
-      installing?.addEventListener('statechange', inspect)
+      installing?.addEventListener('statechange', onChange)
     }
-    const waiting = registration.waiting
-    if (!registration.active || !waiting || waiting === worker || waiting.state !== 'installed') return
-    worker = waiting
-    activated = false
+    const waiting = registration.active && registration.waiting?.state === 'installed'
+      ? registration.waiting : null
+    const active = sw.controller !== pageWorker ? sw.controller : null
+    if (state.update === 'applying') {
+      if (reloading) return
+      if (waiting) {
+        if (!send && waiting === offered) return
+        offered = waiting
+        try { waiting.postMessage({ type: 'LITTLE_SPARKS_ACTIVATE' }) }
+        catch { /* Recheck the live registration on the next retry. */ }
+      } else if (active || (offered?.state === 'activated' && registration.active === offered)) {
+        reloading = true
+        location.reload()
+      }
+      return
+    }
+    // First install is silent. Other tabs can keep playing or choose Later.
+    const next = waiting ?? active
+    if (!next || next === offered) return
+    offered = next
     change({ update: 'ready' })
   }
 
@@ -141,7 +156,7 @@ function watchUpdates() {
         const saved = await sw.getRegistration(scope)
         const existing = saved?.scope === scope && saved.updateViaCache === 'none'
         registration = existing ? saved : await sw.register('./sw.js', { scope, updateViaCache: 'none' })
-        registration.addEventListener('updatefound', inspect)
+        registration.addEventListener('updatefound', onChange)
         inspect()
         if (!existing) return
       }
@@ -149,7 +164,7 @@ function watchUpdates() {
     } catch {
       // Play the cached game and retry on the next wake or network connection.
       if (registration && !registration.active && !registration.installing) {
-        registration.removeEventListener('updatefound', inspect)
+        registration.removeEventListener('updatefound', onChange)
         registration = undefined
       }
     } finally {
@@ -157,7 +172,7 @@ function watchUpdates() {
       inspect()
     }
   }
-  sw.addEventListener('controllerchange', inspect)
+  sw.addEventListener('controllerchange', onChange)
   checkOnReturn(check)
 }
 
@@ -200,6 +215,9 @@ export function startChildUpdates() {
 }
 
 export function startPwa() {
+  // The online recovery entry loads the current updater past an old cached
+  // index. Return to the normal offline URL before any reload.
+  if (location.pathname.endsWith('/update.html')) history.replaceState(history.state, '', './')
   listenForInstall()
   if (canInstall && import.meta.env.PROD && 'serviceWorker' in navigator) {
     try { watchUpdates() } catch { /* This browser may restrict service workers. */ }

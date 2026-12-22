@@ -145,7 +145,7 @@ async function releaseServer() {
         response.end(String(version).padStart(16,'0'))
       } else if (path === '/play.html' || path === '/join.html') {
         response.end((await result.text()).replace(/data-player-build="[^"]+"/, 'data-player-build="' + String(version).padStart(16,'0') + '"'))
-      } else if (path === '/' || path === '/index.html') {
+      } else if (path === '/' || path === '/index.html' || path === '/update.html') {
         response.end((await result.text()).replace('<html ', '<html data-release="' + version + '" '))
       } else response.end(Buffer.from(await result.arrayBuffer()))
     } catch {
@@ -292,6 +292,116 @@ test.describe('PWA release lifecycle', () => {
       await press(page,'Tap to show the word')
       await expect(page.locator('.pair .print')).toHaveText('truck')
     } finally { releases.close() }
+  })
+
+  test('Update now recovers a lost activation request and a missed controller change offline', async ({page,context}) => {
+    const releases = await releaseServer()
+    try {
+      await page.goto(releases.url)
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+      await choose(page,'make','6')
+      await cell(page,3).click()
+      releases.publish()
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await expect(button(page,'Update now')).toBeVisible({timeout:15000})
+      await context.setOffline(true)
+      await page.evaluate(() => {
+        navigator.serviceWorker.addEventListener('controllerchange', event => event.stopImmediatePropagation(), true)
+        const send = ServiceWorker.prototype.postMessage
+        ServiceWorker.prototype.postMessage = function(this: ServiceWorker, ...args: unknown[]) {
+          if ((args[0] as {type?:string})?.type === 'LITTLE_SPARKS_ACTIVATE') {
+            ServiceWorker.prototype.postMessage = send
+            return
+          }
+          Reflect.apply(send, this, args)
+        }
+      })
+      await press(page,'Update now')
+      await expect(page.locator('html')).toHaveAttribute('data-release','2')
+      await visibleCounters(page,1)
+      await expect(button(page,'Update now')).toHaveCount(0)
+    } finally { await context.setOffline(false); releases.close() }
+  })
+
+  test('A newer download can replace an update in progress without requiring another tap', async ({page}) => {
+    const releases = await releaseServer()
+    try {
+      await page.goto(releases.url)
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+      releases.publish()
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await expect(button(page,'Update now')).toBeVisible({timeout:15000})
+      await page.evaluate(async () => {
+        const old = (await navigator.serviceWorker.ready).waiting!
+        old.postMessage = () => {}
+      })
+      await press(page,'Update now')
+      await expect(page.locator('.update-notice')).toContainText('Updating')
+      releases.publish()
+      await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update() })
+      await expect(page.locator('html')).toHaveAttribute('data-release','3',{timeout:15000})
+      await expect(button(page,'Update now')).toHaveCount(0)
+    } finally { releases.close() }
+  })
+
+  test('A stuck update stops retrying and can resume in the same tab after a timeout', async ({page}) => {
+    const releases = await releaseServer()
+    try {
+      await page.clock.install()
+      await page.goto(releases.url)
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+      await choose(page,'make','6')
+      await cell(page,2).click()
+      releases.publish()
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await expect(button(page,'Update now')).toBeVisible({timeout:15000})
+      await page.evaluate(async () => {
+        const waiting = (await navigator.serviceWorker.ready).waiting!
+        waiting.postMessage = () => { throw new Error('Temporarily unavailable') }
+      })
+      await press(page,'Update now')
+      await page.clock.fastForward(13000)
+      await expect(button(page,'Try again')).toBeVisible()
+      await page.evaluate(async () => {
+        Reflect.deleteProperty((await navigator.serviceWorker.ready).waiting!, 'postMessage')
+      })
+      await page.clock.fastForward(15000)
+      await expect(page.locator('html')).toHaveAttribute('data-release','1')
+      await press(page,'Try again')
+      await expect(page.locator('html')).toHaveAttribute('data-release','2')
+      await visibleCounters(page,1)
+    } finally { releases.close() }
+  })
+
+  test('The online recovery link bypasses the cached game without reloading a second tab', async ({page,context}) => {
+    const releases = await releaseServer()
+    try {
+      await page.goto(releases.url)
+      await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+      await choose(page,'make','6')
+      await cell(page,2).click()
+      releases.publish()
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await expect(button(page,'Update now')).toBeVisible({timeout:15000})
+      await page.evaluate(() => {
+        navigator.serviceWorker.addEventListener('controllerchange', event => event.stopImmediatePropagation(), true)
+        ServiceWorker.prototype.postMessage = () => {}
+      })
+      const rescue = await context.newPage()
+      await rescue.goto(releases.url+'update.html')
+      await expect(rescue.locator('html')).toHaveAttribute('data-release','2')
+      await expect(rescue).toHaveURL(releases.url)
+      await expect(button(rescue,'Update now')).toBeVisible()
+      await context.setOffline(true)
+      await press(rescue,'Update now')
+      await expect(rescue.locator('.update-notice')).toHaveCount(0)
+      await expect(rescue.locator('.landing')).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('data-release','1')
+      await visibleCounters(page,1)
+      await press(page,'Update now')
+      await expect(page.locator('html')).toHaveAttribute('data-release','2')
+      await visibleCounters(page,1)
+    } finally { await context.setOffline(false); releases.close() }
   })
 
   test('An update waits for consent, protects unsaved work and restores a partially answered card offline', async ({page,context}) => {
