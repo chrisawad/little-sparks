@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import {
   ArrowRight, Baby, BookOpen, Cast, Check, ChevronDown, ChevronRight, CircleHelp, Download, ExternalLink, Hand,
-  LayoutGrid, Music, RefreshCw, RotateCcw, Smile, Smartphone, Sparkles, Tv, UserRound, Volume2, VolumeX,
+  Image as Picture, LayoutGrid, Music, RefreshCw, RotateCcw, Smile, Smartphone, Sparkles, Tv, UserRound, Volume2, VolumeX,
 } from 'lucide-react'
 import { activities, byWord, levels, operations, type Activity, type Operation } from './deck.ts'
 import { current, operands, cardNumber, review, start, type Game, type Run } from './game.ts'
 import {
-  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resendBoard, resetCast, saveForUpdate, setEffects, setMusic, setVolume, stopCast, subscribe, toggleSound,
+  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resendBoard, resetCast, saveForUpdate, setEffects, setMusic, setNameWords, setVolume, stopCast, subscribe, toggleSound,
 } from './controller.ts'
 import { applyUpdate, installApp, usePwa } from './pwa.ts'
 import { UpdateNotice } from './UpdateNotice.tsx'
@@ -222,7 +222,7 @@ function Help({ close }: { close: () => void }) {
         <Smartphone aria-hidden="true" /><div><h2>Play on more devices</h2>
           <p>Open Family and create a private room. Everyone who joins can tap the same board. Only the grown-up sees everyone’s guesses.</p></div>
         <BookOpen aria-hidden="true" /><div><h2>Read together</h2>
-        <p>Name It shows a picture and its word together. Tap the picture to confirm a word, point or sound. In Read It, let readers try the word first. Tap a letter to highlight a sound or tap beside the word for the next one. Use the picture icon to reveal the picture.</p></div>
+        <p>In Name It, tap the picture to move on. Turn off Show word with picture in Settings to reveal the word on the first tap and move on with the next. In Read It, tap a letter to highlight a sound or tap beside the word for the next one. Use the picture icon to reveal the picture.</p></div>
       <Hand aria-hidden="true" /><div><h2>Count together</h2>
         <p>Tap or drag to add dots, place diamonds or cross out dots. Tap a mark to undo it. In Make the Number, tap the checkmark or outside the boxes to check. The crossing arrows show matching rows. In Add It Up, a correct number completes the board. Tap the blue arrow for the next card.</p></div>
     </div>
@@ -472,6 +472,15 @@ export function App() {
         </label>
         <p id="kids-detail">{hosting ? 'Everyone stays connected. Switch back to see guesses, hints and room controls.' :
           'Give the board more space. Tap the grown-up beside Settings to switch back.'}</p>
+        <label className="kids-setting" htmlFor="name-word">
+          <Picture aria-hidden="true" />
+          <span>Show word with picture</span>
+          <input id="name-word" type="checkbox" role="switch" aria-describedby="name-word-detail"
+            checked={game.showWordWithPicture !== false} onChange={event => setNameWords(event.currentTarget.checked)} />
+        </label>
+        <p id="name-word-detail">{game.showWordWithPicture === false ?
+          'Name It · Tap to show the word, then tap again to move on.' :
+          'Name It · Tap once for the next picture.'}</p>
         <label className="kids-setting" htmlFor="game-music">
           <Music aria-hidden="true" />
           <span>Music</span>

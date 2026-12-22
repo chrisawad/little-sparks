@@ -7,7 +7,7 @@ import {
 } from '../src/display.ts'
 import {
   advance, answer, buildAt, changeDots, checkGuess, checkOrCompare, countOn, current, home, initial,
-  markLater, operands, cardNumber, play, predict, publicView, review, selectSound, snapshot, start, toggle, typeNumber, undo, validSave,
+  markLater, operands, cardNumber, play, predict, publicView, review, selectSound, snapshot, start, toggle, typeNumber, undo, validSave, withNameWords,
   type AddTurn, type Game, type MakeTurn,
 } from '../src/game.ts'
 
@@ -246,6 +246,9 @@ test('Each sound step uses only the intended letters, and TV views project only 
       const showing = play(game, { mode: 'name', prompt, revealed: false })
       assert.deepEqual(publicView(showing), { kind: 'pair', image: card.image, word: card.word })
       assert.ok(validSnapshot(snapshot(showing)))
+      const hidden = play(withNameWords(game,false), { mode: 'name', prompt, revealed: false })
+      assert.deepEqual(publicView(hidden), { kind: 'picture', image: card.image })
+      assert.ok(validSnapshot(snapshot(hidden)))
     }
     const pair = { kind: 'pair', word: card.word, image: card.image }
     const revealed = play(game, { mode: 'name', prompt: 'ask', revealed: true })
@@ -289,6 +292,26 @@ test('Each sound step uses only the intended letters, and TV views project only 
     assert.deepEqual(publicView(play(reading, shown)), pair)
     for (let n=0; n<10; ++n) assert.notEqual(current(start(home(revealed), 'read', level).run!), card.word)
   }
+})
+
+test('The Name It preference follows the host across sets, reviews and retries, without affecting Read It', () => {
+  const original = start(initial,'name',0,'dog')
+  const first = withNameWords(original,false)
+  assert.equal(first.roundId,original.roundId)
+  assert.equal(first.revision,original.revision+1)
+  assert.equal(withNameWords(first,false), first)
+  const shown = play(first,{mode:'name',prompt:'ask',revealed:true})
+  assert.deepEqual(publicView(shown), publicView(original))
+  assert.ok(validSave(shown))
+  assert.equal(validSave({...shown,showWordWithPicture:'off'}),false)
+  const reset = withNameWords(withNameWords(shown,true),false)
+  assert.deepEqual(publicView(reset),publicView(first))
+  for (const next of [advance(shown),advance(shown,'repeat'),review(advance(markLater(shown),'finish'))])
+    assert.equal(publicView(next).kind,'picture')
+  const reading = start(home(first),'read',0)
+  assert.equal(publicView(reading).kind,'word')
+  assert.deepEqual(snapshot(withNameWords(reading,true)),snapshot(reading))
+  assert.deepEqual(publicView(start(home(reading),'name',0,'dog')),publicView(first))
 })
 
 for (const mode of ['name','read','make','add'] as const) {

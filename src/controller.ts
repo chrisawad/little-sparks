@@ -2,7 +2,7 @@ import { createCastSender } from '@chrisawad/cast/sender'
 import { gameAudio, tvMusicTimeout, type SoundMessage } from './audio.ts'
 import { castBoard, type CastMessage, type Delivery, type DisplaySession } from './castBoard.ts'
 import { namespace, needsDigit, object, pairedRows, previewPrefix } from './display.ts'
-import { checkGuess, current, initial, operands, snapshot, validSave, type Game } from './game.ts'
+import { checkGuess, current, initial, operands, snapshot, validSave, withNameWords, type Game } from './game.ts'
 import { homeLink, homeMode, type LinkState } from './home-link.ts'
 
 const key = 'little-sparks.tab.v1'
@@ -10,6 +10,7 @@ const soundPreference = 'little-sparks.sound.v1'
 const volumePreference = 'little-sparks.volume.v1'
 const musicPreference = 'little-sparks.music.v1'
 const effectsPreference = 'little-sparks.effects.v1'
+const nameWordPreference = 'little-sparks.show-word-with-picture.v1'
 function soundLevel(fallback = 100) {
   let value = fallback
   try { value = Number(localStorage.getItem(volumePreference) ?? fallback) } catch { /* Use the tab value. */ }
@@ -56,6 +57,7 @@ function restore(): Save {
   return { game: initial, channel, fresh: false, sound: enabled(soundPreference) }
 }
 const saved = restore()
+saved.game = withNameWords(saved.game, enabled(nameWordPreference, saved.game.showWordWithPicture !== false))
 const appId = homeMode ? undefined : import.meta.env.VITE_CAST_APP_ID?.trim()
 const sender = appId && window.isSecureContext ? createCastSender<CastMessage>({ appId, namespace }) : undefined
 let preview: BroadcastChannel | undefined
@@ -159,6 +161,11 @@ function syncSound(celebrate = false) {
 }
 export function chime() { if (state.sound && state.effects) syncSound(true) }
 
+export function setNameWords(show: boolean) {
+  try { localStorage.setItem(nameWordPreference, show ? 'on' : 'off') } catch { /* Keep the tab setting. */ }
+  update(withNameWords(state.game, show))
+}
+
 export function setEffects(effects:boolean) {
   emit({effects})
   try { localStorage.setItem(effectsPreference, effects ? 'on' : 'off') } catch { /* Keep the tab setting. */ }
@@ -214,7 +221,6 @@ export function update(game: Game, celebrate = false) {
     if (state.link === 'linked') localTV?.send(latest)
     if (sender?.isConnected()) board?.show(latest)
   }
-  // Name It confirms the response while keeping the same word and picture.
   if (celebrate) chime()
 }
 

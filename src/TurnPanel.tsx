@@ -27,16 +27,16 @@ function Note({ title, children, icon = <Lightbulb aria-hidden="true" /> }: {
   </div>
 }
 
-function NameIt({ turn, card, send }: { turn: NameTurn, card: Card, send: Submit }) {
+function NameIt({ turn, card, send, pictureFirst }: { turn: NameTurn, card: Card, send: Submit, pictureFirst: boolean }) {
   const set = (prompt: NameTurn['prompt']) => send({ ...turn, prompt: turn.prompt === prompt ? 'ask' : prompt })
   return <>
     {turn.revealed ?
       <Note title="Try it together" icon={<Hand aria-hidden="true" />}>
         <h2>{card.model}</h2><p>{card.action}</p>
       </Note> :
-      <Note title={'For you · ' + card.word} icon={<MessageCircle aria-hidden="true" />}>
+      <Note title={pictureFirst ? 'For you' : 'For you · ' + card.word} icon={<MessageCircle aria-hidden="true" />}>
         <h2>{turn.prompt === 'model' ? card.model : turn.prompt === 'choice' ? card.choice : 'What’s this?'}</h2>
-        <p>{turn.prompt === 'model' ? card.action : turn.prompt === 'choice' ?
+        <p>{turn.prompt === 'model' ? card.action : pictureFirst || turn.prompt === 'choice' ?
           'Pause for a word, a sound or a gesture.' : 'A point counts too. Listen for “' + card.also.join('” or “') + '.”'}</p>
       </Note>}
     {!turn.revealed && <div className="actions">
@@ -53,15 +53,17 @@ function NameIt({ turn, card, send }: { turn: NameTurn, card: Card, send: Submit
 function NamePicture({ game, turn, last, word, send }: {
   game: Game, turn: NameTurn, last: boolean, word: string, send: Submit
 }) {
-  const cue = !turn.revealed ? 'Tap to confirm' : last ? 'Tap to finish' : 'Tap for the next picture'
+  const view = publicView(game)
+  const hidden = view.kind === 'picture'
+  const cue = hidden ? 'Tap to show the word' : last ? 'Tap to finish' : 'Tap for the next picture'
   function tap() {
-    if (turn.revealed) update(advance(game))
-    else send({ ...turn, revealed: true }, true)
+    if (hidden) send({ ...turn, revealed: true }, true)
+    else update(advance(game), !turn.revealed)
   }
-  return <button className="name-card" onClick={tap} aria-label={word + '. ' + cue}>
-    <LiveCard view={publicView(game)} />
+  return <button className="name-card" onClick={tap} aria-label={hidden ? cue : word + '. ' + cue}>
+    <LiveCard view={view} />
     <span className="tap-cue"><Pointer aria-hidden="true" /> <span>{cue}</span></span>
-    <BoardIcon kind={turn.revealed ? 'next' : 'check'} />
+    <BoardIcon kind={hidden ? 'word' : 'next'} />
   </button>
 }
 
@@ -268,7 +270,8 @@ export function TurnPanel({ game, run, item, kids }: Props) {
       </NumberKeys>}
   </PlayArea>
   return <PlayArea board={board} boardRef={boardRef}>
-    {turn.mode === 'name' && <NameIt turn={turn} card={byWord.get(item)!} send={send} />}
+    {turn.mode === 'name' && <NameIt turn={turn} card={byWord.get(item)!} send={send}
+      pictureFirst={game.showWordWithPicture === false} />}
     {turn.mode === 'read' && <ReadIt turn={turn} card={byWord.get(item)!} />}
     {turn.mode === 'make' && <MakeNumber turn={turn} target={Number(item)} send={send} />}
     {turn.mode === 'add' && <AddItUp turn={turn} item={item} send={send} onDigit={onDigit} />}

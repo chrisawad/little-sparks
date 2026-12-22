@@ -27,7 +27,7 @@ Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s 
 1. On the grown-up’s phone, select **Family** → **Create private room**. This also works during a card.
 2. On each child’s device, scan the **QR code on the grown-up’s phone** and tap **Join room**. Children can also open [the child page](https://chrisawad.github.io/little-sparks/join.html) and enter the six-character code.
 3. Tap **Back to game** and choose a card. Each child gets a symbol, such as **Star**, and can play right away. Everyone can tap letters in **Read It** or tap and drag across the shared ten-frames in **Make the Number** and **Add It Up**.
-4. In **Add It Up**, each child’s guess appears beside their symbol on the grown-up’s phone. Other children see only their own guess. A correct number on any device completes the board for everyone. The host confirms **Name It** cards, reveals **Read It** pictures, advances cards and controls the TV. **Room** → **End room** → **End for everyone** disconnects the children and leaves the game on the parent’s phone.
+4. In **Add It Up**, each child’s guess appears beside their symbol on the grown-up’s phone. Other children see only their own guess. A correct number on any device completes the board for everyone. The host controls when words and pictures appear, advances cards and controls the TV. **Room** → **End room** → **End for everyone** disconnects the children and leaves the game on the parent’s phone.
 
 The room supports the grown-up and up to seven child devices. No accounts or player names are needed. [How rooms work and recover](FAMILY.md)
 
@@ -65,7 +65,7 @@ The standard production game caches its local cards, fonts and screens after the
 
 ## What to try first
 
-- **Name It** — Choose the dog. Everyone sees the picture and **dog** together from the start. Ask “What’s this?” and wait for a sound, word or gesture. **Give a choice** and **Model it** stay on the grown-up’s phone. Tap the picture or its green checkmark to confirm and see an action to try together. Tap again to move on.
+- **Name It** — Choose the dog. Everyone sees the picture and **dog** together from the start. Ask “What’s this?” and wait for a sound, word or gesture. **Give a choice** and **Model it** stay on the grown-up’s phone. Tap the picture once to move on. For picture-first play, turn off **Show word with picture** in Settings. Tap the picture to reveal its word, then tap again to move on. The host’s choice applies to the current picture and stays saved on that device.
 - **Read It** — Pick a short vowel, a familiar spelling pattern or **All words** for a mix of 40 words. Try **fish**. Tap **s** or **h** to highlight **sh** together. Tap beside the word or on **Tap to highlight sounds** to step through **f**, **i** and **sh**, then highlight **fish** as a whole to blend the sounds. Tap again to start at **f**. In Kids mode you can also tap a part in **f · i · sh**. Tap the picture icon to reveal the illustration and the blue arrow to move on.
 - **Make the Number** — Choose 6. Drag across the top row to fill five boxes, then tap one below. Dragging back over dots leaves them in place. Tap a single dot to remove it. Tap the bottom-right checkmark or anywhere outside the boxes to check. Any arrangement with the right count works. A retry keeps the dots in place. Tap the purple crossing arrows when offered to see matching rows, like three over three.
 - **Add It Up** — Choose **Addition**, **Subtraction** or **Mixed**. For **8 + 3**, drag across the two gaps in the first frame, then add a diamond in the second. For **11 − 3**, tap or drag across three dots to cross them out. Tap a diamond to remove it or a crossed dot to bring it back. Mixed sets alternate signs.
@@ -99,7 +99,7 @@ Imagine a red ball. In **Name It**, the two-year-old sees the picture beside **b
 
 | Activity | On the TV | On the phone |
 | --- | --- | --- |
-| **Name It** | The picture and its word appear together. | The grown-up can offer choices or model the word. Tap to confirm, try the suggested action, then tap again to move on. |
+| **Name It** | The word appears with the picture by default. | The grown-up can offer choices or model the word. Tap once to advance, or turn off **Show word with picture** to reveal the word before advancing. |
 | **Read It** | One lowercase word with generous spacing. After success, keep the word visible and show the matching picture. | The reader can tap a letter on the shared phone or any joined child’s screen. The adult can model the sounds, tap the picture icon to reveal the illustration or skip. |
 | **Make the Number** | A target numeral above a ten-frame, always five columns by two rows. | Tap or drag to add dots. Tap to remove one. Check the count, then try matching rows if offered. |
 | **Add It Up** | Starting dots and an amount to add or take away. A second frame holds quantities above ten. | Tap or drag to add diamonds or cross out dots. Enter the correct number to complete the card. |

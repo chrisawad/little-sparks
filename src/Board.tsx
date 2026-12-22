@@ -1,12 +1,12 @@
 import { Fragment, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from 'react'
-import { ArrowRight, Check, Delete, Image as Picture, Pointer, Shuffle } from 'lucide-react'
+import { ArrowRight, Check, Delete, Image as Picture, Pointer, Shuffle, Type } from 'lucide-react'
 import { count, equation, filled, has, pairedRows, problem, readingParts, validMarkers, type View } from './display.ts'
 import { renderScreen } from './screen.ts'
 import { useFrameDrag, type FillCells } from './useFrameDrag.ts'
 
 type SoundTap = (letter?: number) => void
 
-const icons = { check: Check, next: ArrowRight, compare: Shuffle, picture: Picture }
+const icons = { check: Check, next: ArrowRight, compare: Shuffle, picture: Picture, word: Type }
 type Action = keyof typeof icons
 
 export function BoardIcon({ kind }: { kind: Action }) {

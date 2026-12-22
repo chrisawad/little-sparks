@@ -31,7 +31,8 @@
 }
 .kids-setting input:checked { background: var(--accent); justify-content: end }
 .kids-setting input:focus-visible { outline: 3px solid #5745ba; outline-offset: 3px }
-#kids-detail { font-size: .94rem; color: var(--shade); margin: .15rem 0 1rem }
+.settings-toggles p { font-size: .94rem; color: var(--shade); margin: .15rem 0 .7rem }
+.settings-toggles .kids-setting span { min-width: 0; overflow-wrap: anywhere }
 @media (forced-colors: active) {
   .kids-setting input { appearance: auto }
   .kids-setting input::before { display: none }

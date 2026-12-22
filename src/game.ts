@@ -22,6 +22,8 @@ export type Run = {
 }
 export type Game = {
   roundId: number, revision: number, previous: string, run: Run | null
+  // Missing in older saves, which showed both together.
+  showWordWithPicture?: boolean
 }
 export const initial: Game = { roundId: 0, revision: 0, previous: '', run: null }
 export const current = (run: Run) => run.deck[run.index]
@@ -65,7 +67,7 @@ function deal(items: string[], previous: string, size = items.length, first?: st
 
 export function open(game: Game, run: Run | null): Game {
   return {
-    roundId: game.roundId + 1, revision: 0, run,
+    ...game, roundId: game.roundId + 1, revision: 0, run,
     previous: run && !run.done ? current(run) : game.previous,
   }
 }
@@ -123,6 +125,14 @@ export function play(game: Game, turn: Turn): Game {
   const run = game.run
   if (!run || run.done || turn.mode !== run.turn.mode || turn === run.turn) return game
   return { ...game, revision: game.revision + 1, run: { ...run, turn } }
+}
+
+export function withNameWords(game: Game, show: boolean): Game {
+  if ((game.showWordWithPicture !== false) === show) return game
+  const next = { ...game, showWordWithPicture: show }
+  // Re-render this card on every display without dealing a new picture.
+  // A prior reveal or private clue must not override a switch to picture first.
+  return game.run?.turn.mode === 'name' ? play(next, fresh('name')) : next
 }
 
 // The child sends a letter position, never an answer or a grouping. The
@@ -223,6 +233,8 @@ export function publicView(game: Game): View {
     case 'name':
     case 'read': {
       const card = byWord.get(item)!
+      if (turn.mode === 'name' && game.showWordWithPicture === false && !turn.revealed)
+        return { kind: 'picture', image: card.image }
       if (turn.mode === 'name' || turn.revealed) return { kind: 'pair', image: card.image, word: card.word }
       if (turn.sound < 0 && !turn.together) return { kind: 'word', word: card.word }
       return { kind: 'word', word: card.word,
@@ -272,6 +284,7 @@ function validTurn(turn: Record<string, unknown>, item: string) {
 }
 export function validSave(value: unknown): value is Game {
   if (!object(value) || !integer(value.roundId, 0) || !integer(value.revision, 0) ||
+    (value.showWordWithPicture !== undefined && typeof value.showWordWithPicture !== 'boolean') ||
     typeof value.previous !== 'string' || value.previous.length > 10) return false
   const r = value.run
   if (r === null) return true
