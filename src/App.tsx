@@ -222,7 +222,7 @@ function Help({ close }: { close: () => void }) {
         <Smartphone aria-hidden="true" /><div><h2>Play on more devices</h2>
           <p>Open Family and create a private room. Everyone who joins can tap the same board. Only the grown-up sees everyone’s guesses.</p></div>
         <BookOpen aria-hidden="true" /><div><h2>Read together</h2>
-        <p>In Name It, tap the picture to move on. Turn off Show word with picture in Settings to reveal the word on the first tap and move on with the next. In Read It, tap a letter to highlight a sound or tap beside the word for the next one. Use the picture icon to reveal the picture.</p></div>
+        <p>In Name It, tap the picture to move on. Turn off Show word with picture in Settings to reveal the word on the first tap and move on with the next. In Read It, tap a letter to highlight a sound or tap beside the word for the next one. Choose Picture to reveal it.</p></div>
       <Hand aria-hidden="true" /><div><h2>Count together</h2>
         <p>Tap or drag to add dots, place diamonds or cross out dots. Tap a mark to undo it. In Make the Number, tap the checkmark or outside the boxes to check. The crossing arrows show matching rows. In Add It Up, a correct number completes the board. Tap the blue arrow for the next card.</p></div>
     </div>
@@ -423,10 +423,10 @@ export function App() {
       <button className="bubble tv-link" onClick={cast} aria-haspopup="dialog" aria-label={tvLabel} title={tvLabel}
         data-cast={status === 'connected' ? delivery : watching ? 'shown' : undefined}>
         {localTV || previewMode || watching ? <Tv className="preview-icon" aria-hidden="true" /> : <Cast aria-hidden="true" />}
-        <span>{tvLabel}</span>
+        <span>{!run && tvLabel === 'TV preview' ? 'TV' : tvLabel}</span>
       </button>
-      {!run && <button className="bubble icon help-button" aria-label="How to play" title="How to play"
-        onClick={()=>showPanel('help')} aria-haspopup="dialog"><CircleHelp aria-hidden="true" /></button>}
+      {!run && <button className="bubble icon help-button" aria-label="Help · How to play" title="How to play"
+        onClick={()=>showPanel('help')} aria-haspopup="dialog"><CircleHelp aria-hidden="true" /><span>Help</span></button>}
       </>}
       <div className="view-tools">
         {!run?.done && <button className="bubble mode-switch" data-kids={kidsMode}
@@ -434,7 +434,7 @@ export function App() {
           {kidsMode ? <UserRound aria-hidden="true" /> : <Baby aria-hidden="true" />}
           <span>{kidsMode ? 'Grown-up' : 'Kids'}</span>
         </button>}
-        <SettingsButton open={() => showPanel('settings')} />
+        <SettingsButton showLabel={!run} open={() => showPanel('settings')} />
       </div>
     </header>
     <UpdateNotice modalOpen={modal !== null} install={() => applyUpdate(saveForUpdate)} />

@@ -22,6 +22,8 @@ test('Install starts the menu header and Settings stays on the right in a game a
     }
   }
   await checkLayout('Install')
+  await page.setViewportSize({width:320,height:568})
+  await expect(bar.locator('button span:visible')).toHaveText(['Install','Family',/TV|Cast/,'Help','Kids','Settings'])
   await choose(page,'make','6')
   await expect(bar.locator('.wordmark')).toHaveText('Little Sparks')
   await expect(button(page,'Install')).toHaveCount(0)

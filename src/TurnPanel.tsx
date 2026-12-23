@@ -77,7 +77,8 @@ function ReadWord({ game, turn, last, word, send, kids }: {
   }
   const select = (index?: number) => send(selectSound(turn,word,index))
   return <ReadingBoard view={publicView(game)} onSound={select} showParts={kids}>
-    <BoardAction kind={turn.revealed ? 'next' : 'picture'} label={action} onClick={tap} />
+    <BoardAction kind={turn.revealed ? 'next' : 'picture'} label={action}
+      caption={!turn.revealed ? 'Picture' : last ? 'Finish' : 'Next'} onClick={tap} />
   </ReadingBoard>
 }
 
@@ -88,17 +89,20 @@ function ReadIt({ turn, card }: { turn: ReadTurn, card: Card }) {
   if (turn.revealed) return <Note title="Talk about it" icon={<MessagesSquare aria-hidden="true" />}>
     <h2>{question}</h2><p>Try using “{card.word}” in a sentence together.</p>
   </Note>
-  return <Note title={sounding ? 'Read together' : turn.together ? 'Blend the sounds' : 'Read the word'}
+  if (!sounding && !turn.together) return <div className="prompt" aria-live="polite" aria-atomic="true">
+    <h2><BookOpen aria-hidden="true" size={20} /> Read the word</h2>
+    <p>Tap a letter or use Next sound. Then say the whole word.</p>
+  </div>
+  return <Note title={sounding ? 'Read together' : 'Blend the sounds'}
     icon={<BookOpen aria-hidden="true" />}>
     {sounding ? <h2 className="sounds">{sounds.map((part,i) => <Fragment key={i}>
       {i > 0 && <span aria-hidden="true"> · </span>}
       <b className={turn.sound === i ? 'current' : ''}>{part}</b>
     </Fragment>)}</h2> :
-      <h2>{turn.together ? 'Now say the whole word.' : 'Can you read this word?'}</h2>}
-    <p>{sounding ? (last ? 'Say the last sound. Tap beside the word to blend it.' :
-      'Say the highlighted sound. Tap beside the word for the next one.') :
-      turn.together ? 'Tap the picture icon when you’re ready.' :
-      'Tap a letter for its sound, or tap beside the word to go sound by sound.'}</p>
+      <h2>Now say the whole word.</h2>}
+    <p>{sounding ? (last ? 'Say the last sound. Tap Next sound to blend.' :
+      'Say the highlighted sound. Tap Next sound to continue.') :
+      'Choose Picture when you’re ready.'}</p>
   </Note>
 }
 

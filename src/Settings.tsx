@@ -79,6 +79,7 @@ export function Sheet({ title, close, children, mode }: {
   const ref = useRef<HTMLDialogElement>(null)
   useLayoutEffect(() => {
     const modal = ref.current!
+    // Let showModal focus Close. Earlier focus would lose the opener in WebKit.
     modal.showModal()
     const previous = document.title
     document.title = title + ' · Little Sparks'
@@ -91,16 +92,16 @@ export function Sheet({ title, close, children, mode }: {
     <div className="sheet-title">
       <div><Wordmark /><h1 id="dialog-title">{title}</h1></div>
       <form method="dialog">
-        <button className="icon close" aria-label="Close" autoFocus><X aria-hidden="true" /></button>
+        <button className="icon close" aria-label="Close"><X aria-hidden="true" /></button>
       </form>
     </div>
     {children}
   </dialog>
 }
 
-export function SettingsButton({ open }: { open: () => void }) {
+export function SettingsButton({ open, showLabel }: { open: () => void, showLabel?: boolean }) {
   return <button className="bubble icon settings-button" onClick={open} aria-label="Settings" aria-haspopup="dialog">
-    <Settings aria-hidden="true" />
+    <Settings aria-hidden="true" />{showLabel && <span>Settings</span>}
   </button>
 }
 

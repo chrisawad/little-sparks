@@ -453,3 +453,57 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
   .tile-copy { width: 100% }
   .tile-copy strong, [data-game="make"] .tile-copy strong { font-size: 1.2rem }
 }
+
+/* Keep every menu tool named, even when the installation action goes away. */
+.app:not(.playing) .bar {
+  --tools: 6;
+  display: grid;
+  grid-template-columns: repeat(var(--tools), minmax(0, 1fr));
+  align-items: stretch;
+  gap: 5px;
+}
+.app:not(.playing) .bar:not(:has(.install)) { --tools: 5 }
+.app:not(.playing) .bar .view-tools { display: contents }
+.app:not(.playing) .bar .family-slot { display: block; inline-size: auto; min-width: 0 }
+.app:not(.playing) .bar :is(.help-button, .tv-link, .family-slot) { grid-area: auto; justify-self: stretch }
+.app:not(.playing) .bar :is(.bubble, .family-slot .family-link) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  min-inline-size: 44px;
+  min-block-size: 59px;
+  block-size: auto;
+  padding: .34rem 0;
+  gap: 3px;
+  box-shadow: 0 3px 0 #3673a534;
+  border-radius: 17px;
+}
+.app:not(.playing) .bar .bubble svg { inline-size: 22px; block-size: 22px; flex: none }
+.app:not(.playing) .bar .bubble span {
+  display: block;
+  line-height: 1.15;
+  font-size: .8rem;
+  font-weight: 850;
+  letter-spacing: -.01em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app:not(.playing) .bar .family-link { background: #f5ecff; color: #573196 }
+@container game (max-width: 21rem) {
+  .app:not(.playing) .bar { gap: 4px }
+  .app:not(.playing) .bar:has(.install) { grid-template-columns: 44px 47px 1fr 44px 44px minmax(54px, 1fr) }
+  .app:not(.playing) .bar .bubble span { font-size: .735rem }
+  .app:not(.playing) .bar :is(.bubble, .family-slot .family-link) { min-block-size: 54px; border-radius: 14px }
+}
+@container game (max-width: 18rem) or (max-width: 296px) {
+  .app:not(.playing) .bar:has(.install), .app:not(.playing) .bar:not(:has(.install)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container game (min-width: 30rem) {
+  .app:not(.playing) .bar:has(.install) { grid-template-columns: 1fr 1fr .82fr .92fr .92fr 1.17fr }
+  .app:not(.playing) .bar :is(.bubble, .family-slot .family-link) { min-block-size: 44px; flex-direction: row; gap: 4px }
+  .app:not(.playing) .bar .bubble span { font-size: .875rem }
+}

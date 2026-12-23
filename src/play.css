@@ -856,3 +856,46 @@ dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: 
   .playing:not(.kids)[data-game=add] .controls { gap: 6px; padding: 7px }
   .playing:not(.kids) .math.addition { padding-block: 4px; gap: 4px }
 }
+
+/* Reading cues stay below the word so letter taps still select a sound. */
+.playing[data-game="read"] .prompt h2 svg { vertical-align: -3px }
+.reading-card .print .letter:not(.sound) { background: linear-gradient(var(--accent),var(--accent)) center calc(100% - 4px)/60% 4px no-repeat }
+.reading-card .print .letter:focus-visible { outline: 3px solid #52328e; outline-offset: 1px }
+.reading-card .sound-step.tap-cue { min-block-size: 46px; background: #f1eaff; color: #50328b; font-size: 1rem; font-weight: 850; border-radius: 15px; margin: 0 4px 12px 12px; padding: 6px 9px; align-self: center; justify-content: center; gap: 6px }
+.read-board .board-action:is(.picture, .next) { border-radius: 15px; inline-size: min(6.65rem,46cqw); margin: 0 12px 12px 4px; padding-inline: 12px; min-height: 46px; background: var(--accent); color: #fff; box-shadow: 0 3px 0 var(--deep); gap: 6px; font-size: .9625rem; font-weight: 800; align-self: center }
+.read-board .board-action:is(.picture, .next) .board-icon { box-shadow: none; background: transparent; inline-size: 22px }
+.read-board .board-action:is(.picture, .next) svg { height: 100%; width: 100% }
+.playing[data-game="read"]:not(.kids) .controls .prompt { gap: 6px }
+.playing[data-game="read"]:not(.kids) .controls .prompt h2 { font-size: 1.32rem; line-height: 1.15 }
+.playing[data-game="read"]:not(.kids) .controls .prompt p:last-child { line-height: 1.31 }
+.playing[data-game="read"]:not(.kids) .controls .turn-links { padding-top: 5px }
+@container card (max-width:19rem) {
+  .reading-card .sound-step.tap-cue, .read-board .board-action:is(.picture, .next) { font-size: .875rem; gap: 4px; padding-inline: 7px }
+  .read-board .board-action:is(.picture, .next) { inline-size: min(5.4rem,46cqw); margin-right: 6px }
+  .reading-card .sound-step.tap-cue { margin-left: 6px }
+  .read-board .board-action:is(.picture, .next) .board-icon { inline-size: 19px }
+}
+@media (max-height:660px) {
+  .app.playing[data-game="read"]:not(.kids) { padding-block-start: max(6px,env(safe-area-inset-top)); padding-block-end: max(7px,env(safe-area-inset-bottom)) }
+  .playing[data-game="read"]:not(.kids) .round { margin-block: 3px 0 }
+  .playing[data-game="read"]:not(.kids) .round-head { margin-block: 0 5px }
+  .playing[data-game="read"]:not(.kids) .controls { padding: 6px; gap: 4px }
+  .playing[data-game="read"]:not(.kids) .controls .prompt { padding: 9px 12px; gap: 4px; border-radius: 14px }
+  .playing[data-game="read"]:not(.kids) .controls .prompt h2 { font-size: 1.18rem; text-wrap: balance }
+  .playing[data-game="read"]:not(.kids) .controls .prompt p:last-child { font-size: .9375rem; line-height: 1.24 }
+  .playing[data-game="read"]:not(.kids) .controls .turn-links { padding-top: 1px }
+  .playing[data-game="read"]:not(.kids) .controls .card-links { margin: 0 }
+  .playing[data-game="read"]:not(.kids) .controls .text-button { font-size: .94rem }
+  .playing[data-game="read"]:not(.kids) .read-board .live-card { height: clamp(122px,26dvh,180px); min-height: 0 }
+}
+@media (max-height:400px) and (orientation:landscape) {
+  .playing[data-game="read"]:not(.kids) .controls { padding-block: 4px; gap: 1px }
+  .playing[data-game="read"]:not(.kids) .controls .prompt { padding: 4px 9px; gap: 2px }
+  .playing[data-game="read"]:not(.kids) .controls .sounds { padding-block: 0 }
+  .playing[data-game="read"]:not(.kids) .controls .prompt p:last-child { font-size: .9rem }
+  .playing[data-game="read"]:not(.kids) .read-board .live-card { height: clamp(116px,42dvh,172px) }
+  /* Keep Picture and Next in the same place while the prompt changes height. */
+  .playing[data-game="read"]:not(.kids) .round .play-area { align-items: start }
+}
+
+.read-board .board-action.next { background: #2664ab; box-shadow: 0 3px 0 #194886 }

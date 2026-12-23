@@ -311,7 +311,7 @@ test('Both children can highlight the word on every screen as soon as they join'
     await choose(page,'read','truck')
     await expect(moon.locator('.print')).toHaveText('truck')
     await expect(moon.locator('.sounds')).toHaveText('t · r · u · ck')
-    await expect(star.locator('.tap-cue')).toHaveText('Tap to highlight sounds')
+    await expect(star.locator('.tap-cue')).toHaveText('Next sound')
     for (const screen of [star,moon,tv]) await expect(screen.locator('.board-action')).toHaveCount(0)
     await expect(moon.locator('.tap-cue')).toBeVisible()
     await star.locator('.tap-cue').tap()

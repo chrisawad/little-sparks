@@ -14,9 +14,10 @@ export function BoardIcon({ kind }: { kind: Action }) {
   return <span className={'board-icon ' + kind} aria-hidden="true"><Icon aria-hidden="true" /></span>
 }
 
-export function BoardAction({ kind, label, onClick }: { kind: Action, label: string, onClick: () => void }) {
+export function BoardAction({ kind, label, caption, onClick }: { kind: Action, label: string, caption?: string, onClick: () => void }) {
   return <button className={'board-action ' + kind} aria-label={label} title={label} onClick={onClick}>
     <BoardIcon kind={kind} />
+    {caption && <span>{caption}</span>}
   </button>
 }
 
@@ -49,7 +50,7 @@ function WordCard({ view: { word, highlight }, onSound, children }: {
   return <>
     <button className="sound-step tap-cue" onClick={() => onSound()}
       aria-label={blending ? 'Say it all together. Tap to repeat sounds' : undefined}>
-      <Pointer aria-hidden="true" /><span>{blending ? 'Say it all together' : 'Tap to highlight sounds'}</span>
+      <Pointer aria-hidden="true" /><span>{blending ? 'Say it all together' : 'Next sound'}</span>
     </button>
     <div className="live-card" role="group" aria-label={'Read ' + word}>
       <div className="screen word"><div className="print">

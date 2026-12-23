@@ -45,6 +45,21 @@ async function boardCorner(page: Page, action: 'check'|'next') {
   return corner
 }
 
+test('Closing a home sheet returns keyboard focus to its shortcut', async ({page}) => {
+  await page.addInitScript(() => window.addEventListener('beforeinstallprompt', e => e.stopImmediatePropagation()))
+  await page.goto('/')
+  for (const name of ['Install', 'Help · How to play', 'Settings']) {
+    const shortcut = button(page, name)
+    await shortcut.focus()
+    await shortcut.press('Enter')
+    const sheet = page.getByRole('dialog')
+    await expect(sheet).toBeVisible()
+    await sheet.getByRole('button', { name:'Close', exact:true }).press('Enter')
+    await expect(sheet).toHaveCount(0)
+    await expect(shortcut).toBeFocused()
+  }
+})
+
 test('Settings controls game volume, retains the last audible level, and defaults the landscape board to the right', async ({page}) => {
   await page.goto('/')
   await press(page,'Settings')
@@ -145,9 +160,9 @@ test('Kids mode keeps the full board and solo reveals while a TV only watches', 
   await button(page,'i, sound 2').tap()
   await expect(board.locator('.sound')).toHaveText('i')
   await expect(tv.locator('mark')).toHaveText('i')
-  await button(page,'Tap to highlight sounds').tap()
+  await button(page,'Next sound').tap()
   await expect(board.locator('.sounds .current')).toHaveText('sh')
-  await button(page,'Tap to highlight sounds').tap()
+  await button(page,'Next sound').tap()
   await expect(board.locator('.sounds .current')).toHaveText(['f', 'i', 'sh'])
   await expect(board.locator('.letter.sound')).toHaveText(['f','i','s','h'])
   await expect(board.locator('.sound-step')).toHaveText('Say it all together')
@@ -336,7 +351,7 @@ test('Grown-up number keys stay ready until solved and Back returns directly to 
 test('Back unwinds one screen and keeps the current work when revisiting or switching levels', async ({page}) => {
   await page.goto('/')
   for (const title of ['How to play','Settings','TV preview','Family room']) {
-    await press(page,title)
+    await press(page,title === 'How to play' ? 'Help · How to play' : title)
     await expect(page.getByRole('dialog')).toHaveAccessibleName(title)
     await page.goBack()
     await expect(page.getByRole('dialog')).toHaveCount(0)
