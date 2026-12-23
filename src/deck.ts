@@ -272,7 +272,7 @@ export const cards: Card[] = [
   },
   {
     image: 'p56', word: 'van', also: ['car', 'truck'], choice: 'A bus or a van?',
-    model: 'A yellow van. Let’s load it up!', action: 'Lift a pretend box into the van.',
+    model: 'A blue van. Let’s load it up!', action: 'Lift a pretend box into the van.',
     reading: { sounds: ['v', 'a', 'n'], level: 'a', question: 'What could this van deliver?' },
   },
   {
