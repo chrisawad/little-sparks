@@ -7,7 +7,7 @@ import {
 } from '../src/display.ts'
 import {
   advance, answer, buildAt, changeDots, checkGuess, checkOrCompare, countOn, current, home, initial,
-  markLater, operands, cardNumber, play, predict, publicView, review, selectSound, snapshot, start, toggle, typeNumber, undo, validSave, withAbcWords, withNameWords,
+  markLater, operands, cardNumber, play, predict, publicView, review, selectSound, snapshot, start, toggle, typeNumber, undo, validSave, withAbcWords, withBlockNumbers, withNameWords,
   type AddTurn, type Game, type MakeTurn,
 } from '../src/game.ts'
 
@@ -415,17 +415,50 @@ test('ABC restores a finite review in marked order and rejects invalid saves', (
   ]) assert.equal(validSave({...game,run:{...run,...patch}}),false)
 })
 
+test('Number Blocks reveals the same card, then resets on repeat, review and advance', () => {
+  for (const level of [0,1,2,3]) {
+    const game = start(initial,'blocks',level,'8')
+    const shown = {kind:'blocks', number:8, ...(level >= 2 ? {dice:true} : {})}
+    const hidden = {...shown,hideNumber:true}
+    assert.deepEqual(publicView(game),hidden)
+    assert.equal(withBlockNumbers(game,false),game)
+    const revealed = play(game,{mode:'blocks',revealed:true})
+    assert.equal(revealed.roundId,game.roundId)
+    assert.equal(revealed.revision,game.revision+1)
+    assert.deepEqual(publicView(revealed),shown)
+    assert.ok(validSnapshot(snapshot(game)))
+    assert.ok(validSnapshot(snapshot(revealed)))
+    assert.ok(validSave(JSON.parse(JSON.stringify(revealed))))
+    assert.deepEqual(publicView(advance(revealed,'repeat')),hidden)
+    assert.deepEqual(publicView(advance(revealed)),publicView(advance(game)))
+    assert.deepEqual(publicView(review(advance(markLater(revealed),'finish'))),hidden)
+    const always = withBlockNumbers(revealed,true)
+    assert.deepEqual(publicView(always),shown)
+    assert.equal(withBlockNumbers(always,true),always)
+    assert.ok(!('hideNumber' in publicView(advance(always))))
+    const reset = withBlockNumbers(always,false)
+    assert.equal(reset.roundId,game.roundId)
+    assert.deepEqual(publicView(reset),hidden)
+    assert.equal(validSave({...game,showBlockNumber:'off'}),false)
+    for (const hideNumber of [false,null,'yes',1,undefined]) {
+      assert.equal(validSnapshot({...snapshot(game),view:{...shown,hideNumber}}),false)
+    }
+  }
+  const reading = start(initial,'abc',0)
+  assert.deepEqual(snapshot(withBlockNumbers(reading,true)),snapshot(reading))
+})
+
 test('Number Blocks counts from any starting number through 10 and wraps to 1', () => {
   const keys = Array.from({length:10}, (_, i) => String(i + 1))
   assert.deepEqual(levels.blocks[0].items, keys)
   assert.deepEqual(new Set(levels.blocks[1].items), new Set(keys))
-  assert.deepEqual(publicView(start(initial,'blocks',0)), {kind:'blocks',number:1})
+  assert.deepEqual(publicView(start(initial,'blocks',0)), {kind:'blocks',number:1,hideNumber:true})
   for (const [offset,first] of keys.entries()) {
     let game = start(initial,'blocks',0,first)
     for (let i = 0; i <= 20; i++) {
       const number = (offset + i) % 10 + 1
       assert.deepEqual(game.run!.turn, {mode:'blocks'})
-      assert.deepEqual(publicView(game), {kind:'blocks',number})
+      assert.deepEqual(publicView(game), {kind:'blocks',number,hideNumber:true})
       assert.equal(current(game.run!), String(number))
       assert.equal(cardNumber(game.run!), i+1)
       if (number === 10) {
@@ -454,7 +487,7 @@ test('Number Blocks shuffles, reviews in marked order, and rejects extra turn an
   assert.deepEqual(publicView(advance(advance(retry))), {kind:'finish'})
   const run = game.run!
   for (const patch of [
-    {turn:{mode:'blocks',revealed:true}}, {turn:{mode:'blocks',number:4}}, {level:4},
+    {turn:{mode:'blocks',revealed:'yes'}}, {turn:{mode:'blocks',number:4}}, {level:4},
     {cardNumber:undefined}, {deck:['1','2']}, {deck:[...run.deck].reverse()},
     {deck:['0',...run.deck.slice(1)]}, {revisit:['11']},
   ]) assert.equal(validSave({...game,run:{...run,...patch}}),false)
@@ -472,7 +505,7 @@ test('Dice wrap after 12 while the original blocks wrap after 10', t => {
   assert.deepEqual(new Set(levels.blocks[3].items), new Set(keys))
   for (const level of [0,1]) {
     const blocks = start(initial,'blocks',level,'10')
-    assert.deepEqual(publicView(blocks), {kind:'blocks',number:10})
+    assert.deepEqual(publicView(blocks), {kind:'blocks',number:10,hideNumber:true})
     assert.equal(validSave({...blocks,run:{...blocks.run!,cardNumber:0,deck:['11']}}),false)
     let dice = start(initial,'blocks',level+2,'11')
     assert.equal(current(dice.run!), '11')
@@ -480,7 +513,7 @@ test('Dice wrap after 12 while the original blocks wrap after 10', t => {
     for (let i=0; i<25; ++i) {
       const number = Number(current(dice.run!))
       if (level === 0) assert.equal(number, (10+i)%12+1)
-      assert.deepEqual(publicView(dice), {kind:'blocks',number,dice:true})
+      assert.deepEqual(publicView(dice), {kind:'blocks',number,dice:true,hideNumber:true})
       assert.ok(validSnapshot(snapshot(dice)))
       assert.ok(validSave(dice))
       dice = advance(dice)
@@ -527,7 +560,7 @@ for (const mode of ['name','abc','blocks','read','make','add'] as const) {
           seen.add(previous)
           const t = run.turn
           const played = play(game, t.mode === 'make' ? toggle(t, 2) : t.mode === 'add' ? predict(t, '1')
-            : t.mode === 'blocks' ? t : { ...t, revealed: true })
+            : { ...t, revealed: true })
           const repeated = advance(played, 'repeat')
           assert.equal(current(repeated.run!), previous)
           assert.equal(cardNumber(repeated.run!), cardNumber(run))

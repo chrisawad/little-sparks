@@ -17,7 +17,7 @@ The React and TypeScript controller and the standalone TV receiver import [@chri
 | --- | --- | --- |
 | Name It | Image ID, plus the word only when visible | Hidden word, alternate names, parent prompt and future cards |
 | ABC | One letter, image ID and the word only when shown | Hidden word, letter prompts and upcoming examples |
-| Number Blocks | Count from 1–10, or 1–12 with the dice flag | Adult counting prompts and card order |
+| Number Blocks | Count from 1–10, or 1–12 with the dice flag. When `hideNumber` is true, draw only the objects and omit the count from their labels | Adult counting prompts and card order |
 | Read It before reveal | Printed word and optional highlighted spelling group | Image ID, answer audio and adult prompts |
 | Read It after reveal | Image ID and matching word | Parent's evaluation and practice queue |
 | Make the Number | Target, ten cell states and visible feedback | Hints that have not been requested |

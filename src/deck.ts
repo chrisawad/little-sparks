@@ -318,7 +318,7 @@ export const activities = {
   name: { title: 'Name It', label: 'Say what you see', prompt: 'A point, a sound or a word all count. Play until you tap Finish.' },
   read: { title: 'Read It', label: 'Sound out words', prompt: 'Pick sounds your reader knows.' },
   abc: { title: 'ABC', label: 'Meet the letters', prompt: 'Find the big and little letters. Tap the picture to see the word.' },
-  blocks: { title: 'Number Blocks', label: 'Count the blocks', prompt: 'Point to the number and count the blocks together. Tap once to move on.' },
+  blocks: { title: 'Number Blocks', label: 'Count the blocks', prompt: 'Say the number. Tap to check, then tap again to move on.' },
   make: { title: 'Make the Number', label: 'Count and place dots', prompt: 'Tap or drag to add dots. Tap a dot to remove it. Any arrangement works.' },
   add: { title: 'Add It Up', label: 'Add and subtract', prompt: 'Tap or drag to add diamonds. Type your answer or say it aloud.' },
 } as const

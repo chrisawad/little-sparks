@@ -55,14 +55,14 @@ function frame(blue: number, added: number, offset = 0, removed = 0) {
   return node
 }
 
-function diceFaces(total: number) {
+function diceFaces(total: number, hideNumber = false) {
   const faces = element('span','dice-faces')
   const positions = [[], [5], [1,9], [1,5,9], [1,3,7,9], [1,3,5,7,9], [1,3,4,6,7,9]]
   for (let start = 0; start < total; start += 6) {
     const value = Math.min(total - start, 6)
     const die = element('span', 'die')
     die.setAttribute('role','img')
-    die.setAttribute('aria-label','Die showing ' + value)
+    die.setAttribute('aria-label',hideNumber ? 'Dots to count' : 'Die showing ' + value)
     for (const spot of positions[value]) {
       const pip = element('span','pip')
       pip.style.gridArea = Math.ceil(spot / 3) + ' / ' + ((spot - 1) % 3 + 1)
@@ -73,10 +73,10 @@ function diceFaces(total: number) {
   return faces
 }
 
-function blockStacks(total: number) {
+function blockStacks(total: number, hideNumber = false) {
   const group = element('span', 'block-stacks')
   group.setAttribute('role', 'img')
-  group.setAttribute('aria-label', total === 1 ? 'One block' : total + ' blocks')
+  group.setAttribute('aria-label', hideNumber ? 'Blocks to count' : total === 1 ? 'One block' : total + ' blocks')
   for (let start = 0; start < total; start += 5) {
     const stack = element('span', 'block-stack')
     for (let i = start; i < Math.min(total, start + 5); i++) {
@@ -117,8 +117,9 @@ export function renderScreen(root: HTMLElement, view: View | null) {
     }
     case 'blocks':
       if (!view.dice) stage.dataset.blockCount = String(view.number)
-      stage.append(element('span', 'blocks-number', String(view.number)),
-        view.dice ? diceFaces(view.number) : blockStacks(view.number))
+      if (view.hideNumber) stage.classList.add('count-first')
+      else stage.append(element('span', 'blocks-number', String(view.number)))
+      stage.append(view.dice ? diceFaces(view.number,view.hideNumber) : blockStacks(view.number,view.hideNumber))
       break
     case 'make': {
       stage.append(element('div', 'target', String(view.target)), frame(view.dots, 0))

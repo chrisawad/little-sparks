@@ -360,33 +360,44 @@ test('Number Blocks follows the host on child and TV screens without guest contr
     await press(page,'Back to game')
     await page.locator('[data-game=blocks] .game-tile').click()
     await press(page,'1 to 10')
-    const expectBlocks = async (number:number) => {
+    const expectBlocks = async (number:number, shown = false) => {
       await expect(child.locator('.child-game[data-game=blocks] h1')).toHaveText('Number Blocks')
       await expect(child.locator('.board button,.controls,.board-action')).toHaveCount(0)
       await expect(button(child,'Help')).toHaveCount(0)
-      const color = await page.locator('.blocks-number').evaluate(node => getComputedStyle(node).color)
+      const color = await page.locator('.unit-block').first().evaluate(node => getComputedStyle(node).backgroundColor)
       for (const screen of [page,child,tv]) {
         const card = screen.locator('.screen.blocks')
-        await expect(card.locator('.blocks-number')).toHaveText(String(number))
-        await expect(card.locator('.blocks-number')).toBeVisible()
         await expect(card.locator('.unit-block')).toHaveCount(number)
         await expect(card.locator('.unit-block').last()).toBeVisible()
-        await expect(card.locator('.blocks-number')).toHaveCSS('color',color)
         await expect(card.locator('.unit-block').last()).toHaveCSS('background-color',color)
+        if (shown) {
+          await expect(card.locator('.blocks-number')).toHaveText(String(number))
+          await expect(card.locator('.blocks-number')).toBeVisible()
+          await expect(card.locator('.blocks-number')).toHaveCSS('color',color)
+        } else await expect(card.locator('.blocks-number')).toHaveCount(0)
       }
     }
     await expectBlocks(1)
     await child.locator('.screen.blocks').tap()
     await expectBlocks(1)
     await page.locator('.blocks-card').click()
+    await expectBlocks(1,true)
+    await page.locator('.blocks-card').click()
     await expectBlocks(2)
     await child.setViewportSize({width:1024,height:768})
     await press(page,'1 to 10')
     await press(page,'8')
     await expectBlocks(8)
+    await page.locator('.blocks-card').click()
+    await expectBlocks(8,true)
     await press(page,'1 to 10')
     await press(page,'Dice faces')
     await press(page,'12')
+    for (const screen of [page,child,tv]) {
+      await expect(screen.locator('.pip')).toHaveCount(12)
+      await expect(screen.locator('.blocks-number')).toHaveCount(0)
+    }
+    await page.locator('.blocks-card').click()
     for (const screen of [page,child,tv]) {
       await expect(screen.locator('.blocks-number')).toHaveText('12')
       await expect(screen.locator('.die')).toHaveCount(2)

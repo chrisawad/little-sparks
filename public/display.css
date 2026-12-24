@@ -197,6 +197,8 @@
   font-size: min(32cqw, 53cqh);
   padding-bottom: .13em;
 }
+.screen.blocks.count-first { grid-template-columns: minmax(0, 1fr) }
+.count-first .block-stacks { font-size: min(21cqw, 15cqh) }
 .dice-faces {
   display: grid;
   gap: 4cqmin;
@@ -216,6 +218,8 @@
   box-shadow: inset .025em .03em .025em #ffffff5c, 0 .055em #133e88, 0 .09em .07em #18305c26;
 }
 .die:only-child { font-size: min(37cqw, 60cqh) }
+.count-first .die:only-child { font-size: min(56cqw, 60cqh) }
+.count-first .die:not(:only-child) { font-size: min(44cqw, 37cqh) }
 .die + .die {
   background: linear-gradient(145deg, #ed6844, #b83422);
   box-shadow: inset .025em .03em .025em #ffffff5c, 0 .055em #922819, 0 .09em .07em #6c250626;
@@ -230,6 +234,7 @@
 @container (min-aspect-ratio: 7/5) {
   .dice-faces { grid-auto-flow: column }
   .die:not(:only-child) { font-size: min(20cqw, 49cqh) }
+  .count-first .die:not(:only-child) { font-size: min(38cqw, 54cqh) }
 }
 .block-stacks {
   display: flex;

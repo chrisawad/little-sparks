@@ -5,7 +5,7 @@ export type NameTurn = {
   mode: 'name', prompt: 'ask' | 'choice' | 'model', revealed: boolean
 }
 export type AbcTurn = { mode: 'abc', revealed: boolean }
-export type BlocksTurn = { mode: 'blocks' }
+export type BlocksTurn = { mode: 'blocks', revealed?: true }
 export type ReadTurn = {
   mode: 'read', sound: number, together: boolean, revealed: boolean
 }
@@ -28,6 +28,7 @@ export type Game = {
   showWordWithPicture?: boolean
   // ABC starts with just the letter and picture unless the host opts in.
   showAbcWordWithPicture?: boolean
+  showBlockNumber?: boolean
 }
 export const initial: Game = { roundId: 0, revision: 0, previous: '', run: null }
 export const current = (run: Run) => run.deck[run.index]
@@ -159,6 +160,15 @@ export function withAbcWords(game: Game, show: boolean): Game {
   return game.run?.turn.mode === 'abc' ? play(next, fresh('abc')) : next
 }
 
+export function withBlockNumbers(game: Game, show: boolean): Game {
+  if ((game.showBlockNumber === true) === show) return game
+  const next = { ...game, showBlockNumber: show }
+  return game.run?.turn.mode === 'blocks' ? play(next, fresh('blocks')) : next
+}
+
+export const blockNumberShown = (game: Game, turn: BlocksTurn) =>
+  game.showBlockNumber === true || turn.revealed === true
+
 // The child sends a letter position, never an answer or a grouping. The
 // parent's deck determines which letters make a single sound in this word.
 export function soundRange(groups: string[], index: number): [number, number] {
@@ -255,8 +265,10 @@ export function publicView(game: Game): View {
   const turn = run.turn
   switch (turn.mode) {
     case 'blocks': {
-      const card = { kind: 'blocks' as const, number: Number(item) }
-      return levels.blocks[run.level].dice ? { ...card, dice: true } : card
+      const card: View = { kind: 'blocks', number: Number(item) }
+      if (levels.blocks[run.level].dice) card.dice = true
+      if (!blockNumberShown(game,turn)) card.hideNumber = true
+      return card
     }
     case 'abc': {
       const { image, word } = alphabet.get(item)!
@@ -292,7 +304,7 @@ export function snapshot(game: Game): Snapshot {
 function validTurn(turn: Record<string, unknown>, item: string) {
   switch (turn.mode) {
     case 'blocks':
-      return Object.keys(turn).every(key => key === 'mode')
+      return Object.keys(turn).every(key => key === 'mode' || (key === 'revealed' && turn.revealed === true))
     case 'abc':
       return alphabet.has(item) && typeof turn.revealed === 'boolean' &&
         Object.keys(turn).every(key => key === 'mode' || key === 'revealed')
@@ -324,6 +336,7 @@ export function validSave(value: unknown): value is Game {
   if (!object(value) || !integer(value.roundId, 0) || !integer(value.revision, 0) ||
     (value.showWordWithPicture !== undefined && typeof value.showWordWithPicture !== 'boolean') ||
     (value.showAbcWordWithPicture !== undefined && typeof value.showAbcWordWithPicture !== 'boolean') ||
+    (value.showBlockNumber !== undefined && typeof value.showBlockNumber !== 'boolean') ||
     typeof value.previous !== 'string' || value.previous.length > 10) return false
   const r = value.run
   if (r === null) return true

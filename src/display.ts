@@ -26,7 +26,7 @@ export type ImageId = typeof imageIds[number]
 export type View =
   | { kind: 'welcome' | 'finish' }
   | { kind: 'abc', letter: string, image: ImageId, word?: string }
-  | { kind: 'blocks', number: number, dice?: true }
+  | { kind: 'blocks', number: number, dice?: true, hideNumber?: true }
   | { kind: 'picture', image: ImageId }
   | { kind: 'word', word: string, highlight?: [number, number] }
   | { kind: 'pair', image: ImageId, word: string }
@@ -88,7 +88,8 @@ function validView(v: unknown): v is View {
     case 'welcome':
     case 'finish': return only(v, 'kind')
     case 'blocks':
-      return only(v, 'kind', 'number', 'dice') && (!('dice' in v) || v.dice === true) &&
+      return only(v, 'kind', 'number', 'dice', 'hideNumber') && (!('dice' in v) || v.dice === true) &&
+        (!('hideNumber' in v) || v.hideNumber === true) &&
         integer(v.number, 1, v.dice ? 12 : 10)
     case 'abc':
       return only(v, 'kind', 'letter', 'image', 'word') && image(v.image) &&

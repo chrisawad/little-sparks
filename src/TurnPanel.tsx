@@ -7,7 +7,7 @@ import { alphabet, byWord, levels, type Card } from './deck.ts'
 import { update } from './controller.ts'
 import { count, pairedRows } from './display.ts'
 import {
-  advance, answer, buildAt, checkOrCompare, changeDots, countOn, markLater, operands, cardNumber,
+  advance, answer, blockNumberShown, buildAt, checkOrCompare, changeDots, countOn, markLater, operands, cardNumber,
   play, typeNumber, publicView, selectSound, toggle, undo, type AddTurn, type Game, type MakeTurn,
   type AbcTurn, type NameTurn, type ReadTurn, type Run, type Turn,
 } from './game.ts'
@@ -84,23 +84,28 @@ function LetterPrompt({ letter, shown }: { letter: string, shown: boolean }) {
   </Note>
 }
 
-function QuantityCard({ game, last }: { game: Game, last: boolean }) {
+function QuantityCard({ game, last, send }: { game: Game, last: boolean, send: Submit }) {
   const view = publicView(game)
   if (view.kind !== 'blocks') return null
-  const cue = last ? 'Tap to finish' : 'Tap for the next number'
-  const label = view.dice ? 'Dot count' : 'Block count'
-  return <button className="name-card blocks-card" onClick={() => update(advance(game), true)}
-    aria-label={label + ', ' + view.number + '. ' + cue}>
+  const { hideNumber } = view
+  const cue = hideNumber ? 'Tap to show the number' : last ? 'Tap to finish' : 'Tap for the next number'
+  const label = hideNumber ? (view.dice ? 'Count the dots' : 'Count the blocks') :
+    (view.dice ? 'Dot count, ' : 'Block count, ') + view.number
+  function tap() {
+    if (hideNumber) send({mode:'blocks', revealed:true}, true)
+    else update(advance(game), game.showBlockNumber === true)
+  }
+  return <button className="name-card blocks-card" onClick={tap} aria-label={label + '. ' + cue}>
     <LiveCard view={view} />
     <span className="tap-cue"><Pointer aria-hidden="true" /> <span>{cue}</span></span>
-    <BoardIcon kind="next" />
+    <BoardIcon kind={hideNumber ? 'reveal' : 'next'} />
   </button>
 }
 
-function CountTogether({ value, dice }: { value: number, dice: boolean }) {
+function CountTogether({ value, dice, shown }: { value: number, dice: boolean, shown: boolean }) {
   const group = dice ? 6 : 5
   const unit = dice ? 'dots' : 'blocks'
-  const tip = value > group ?
+  const tip = !shown ? 'Give them time to count and say a number. Tap the board to check together.' : value > group ?
     'Start at ' + group + '. Count on together. “' + Array.from({length:value-group}, (_,i) => group+i+1).join(', ') + '!”' :
     value === 1 ? 'Hold up one finger together.' :
     'Point to each ' + (dice ? 'dot' : 'block') + ' as you count together.'
@@ -301,7 +306,7 @@ export function TurnPanel({ game, run, item, kids }: Props) {
   }
   const last = !cardNumber(run) && run.index === run.deck.length - 1
   const picture = turn.mode === 'name' || turn.mode === 'abc'
-  const complete = turn.mode === 'blocks' ? true :
+  const complete = turn.mode === 'blocks' ? blockNumberShown(game,turn) :
     turn.mode === 'abc' ? turn.revealed || game.showAbcWordWithPicture === true :
     turn.mode === 'name' || turn.mode === 'read' ? turn.revealed : turn.mode === 'make' ?
     turn.checked && count(turn.dots) === Number(item) : turn.phase === 'answer'
@@ -309,7 +314,7 @@ export function TurnPanel({ game, run, item, kids }: Props) {
   const next = complete && <BoardAction kind="next" label={last ? 'Finish set' : 'Next card'}
     onClick={() => update(advance(game))} />
   const board = picture ? <PictureCard game={game} turn={turn} last={last} send={send} /> :
-    turn.mode === 'blocks' ? <QuantityCard game={game} last={last} /> :
+    turn.mode === 'blocks' ? <QuantityCard game={game} last={last} send={send} /> :
     turn.mode === 'read' ? <ReadWord game={game} turn={turn} last={last} word={item} send={send} kids={kids} /> :
       <Board turn={turn} item={item} send={send} next={next} kids={kids} />
   if (kids) return <PlayArea board={board} boardRef={boardRef}>
@@ -322,7 +327,7 @@ export function TurnPanel({ game, run, item, kids }: Props) {
     {turn.mode === 'name' && <NameIt turn={turn} card={byWord.get(item)!} send={send}
       pictureFirst={game.showWordWithPicture === false} />}
     {turn.mode === 'abc' && <LetterPrompt letter={item} shown={complete} />}
-    {turn.mode === 'blocks' && <CountTogether value={Number(item)} dice={!!levels.blocks[run.level].dice} />}
+    {turn.mode === 'blocks' && <CountTogether value={Number(item)} dice={!!levels.blocks[run.level].dice} shown={complete} />}
     {turn.mode === 'read' && <ReadIt turn={turn} card={byWord.get(item)!} />}
     {turn.mode === 'make' && <MakeNumber turn={turn} target={Number(item)} send={send} />}
     {turn.mode === 'add' && <AddItUp turn={turn} item={item} send={send} onDigit={onDigit} />}

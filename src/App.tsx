@@ -4,9 +4,9 @@ import {
   Image as Picture, LayoutGrid, Music, RefreshCw, RotateCcw, Shuffle, Smile, Smartphone, Sparkles, Tv, Type, UserRound, Volume2, VolumeX,
 } from 'lucide-react'
 import { activities, byWord, levels, operations, type Activity, type Operation } from './deck.ts'
-import { current, operands, cardNumber, review, start, type Game, type Run } from './game.ts'
+import { blockNumberShown, current, operands, cardNumber, review, start, type Game, type Run } from './game.ts'
 import {
-  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resendBoard, resetCast, saveForUpdate, setAbcWords, setEffects, setMusic, setNameWords, setVolume, stopCast, subscribe, toggleSound,
+  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resendBoard, resetCast, saveForUpdate, setAbcWords, setBlockNumbers, setEffects, setMusic, setNameWords, setVolume, stopCast, subscribe, toggleSound,
 } from './controller.ts'
 import { applyUpdate, installApp, usePwa } from './pwa.ts'
 import { UpdateNotice } from './UpdateNotice.tsx'
@@ -155,8 +155,8 @@ function SequencePicker({ mode, game, close }: { mode: 'abc' | 'blocks', game: G
       <button aria-pressed={!dice} onClick={() => setDice(false)}><Boxes aria-hidden="true" />Number blocks</button>
       <button aria-pressed={dice} onClick={() => setDice(true)}><Dices aria-hidden="true" />Dice faces</button>
     </div>}
-    <p>{dice ? 'Count the dots together. Tap once to move on.' :
-      letters && game.showAbcWordWithPicture ? 'Say the letter and word. Tap for the next letter.' : activities[mode].prompt}</p>
+    <p>{letters ? (game.showAbcWordWithPicture ? 'Say the letter and word. Tap for the next letter.' : activities.abc.prompt) :
+      game.showBlockNumber ? 'Count together. Tap once for the next number.' : activities.blocks.prompt}</p>
     <div className="sequence-order">
       {sets.map(({label,index}) =>
         <button key={label} className={index === first.index ? 'primary' : 'secondary'} onClick={() => begin(start(game,mode,index))}>
@@ -268,7 +268,8 @@ function Help({ close }: { close: () => void }) {
       <Type aria-hidden="true" /><div><h2>Meet the alphabet</h2>
         <p>In ABC, point to the big and little letters. Tap the picture to see the word. Tap again for the next letter. Turn on Show ABC words in Settings for one-tap play.</p></div>
       <Hand aria-hidden="true" /><div><h2>Count together</h2>
-        <p>In Number Blocks, tap the picture once for the next number. In the math games, tap or drag to add dots, place diamonds or cross out dots. Tap a mark to undo it. In Make the Number, tap the checkmark or outside the boxes to check. The crossing arrows show matching rows. In Add It Up, a correct number completes the board. Tap the blue arrow for the next card.</p></div>
+        <p>In Number Blocks, count the cubes or dots and say the number. Tap to check, then tap again to move on. Turn on Show number right away in Settings for one-tap play.</p>
+        <p>In the math games, tap or drag to add dots, place diamonds or cross out dots. Tap a mark to undo it. In Make the Number, tap the checkmark or outside the boxes to check. The crossing arrows show matching rows. In Add It Up, a correct number completes the board. Tap the blue arrow for the next card.</p></div>
     </div>
     <button className="primary" onClick={close}>Got it <Check aria-hidden="true" /></button>
   </Sheet>
@@ -392,13 +393,13 @@ function Round({ game, run, open, kids }: {
           <ChevronDown aria-hidden="true" />
         </button>
       </div>
-      <div className="progress">
+      {(run.turn.mode !== 'blocks' || blockNumberShown(game,run.turn)) && <div className="progress">
         {number ? <span>{unit} {number}</span> : <>
           <span>Card {run.index + 1} of {run.deck.length}</span>
           {run.deck.length <= 3 && <span className="pips" aria-hidden="true">{run.deck.map((item,i) =>
             <i key={item} className={i <= run.index ? 'visited' : ''} />)}</span>}
         </>}
-      </div>
+      </div>}
     </div>}
     <TurnPanel key={game.roundId} game={game} run={run} item={current(run)} kids={kids} />
   </div>
@@ -535,6 +536,15 @@ export function App() {
         <p id="abc-word-detail">{game.showAbcWordWithPicture ?
           'ABC · Show the word with the picture. Tap once for the next letter.' :
           'ABC · Tap to show the word, then tap again to move on.'}</p>
+        <label className="kids-setting" htmlFor="block-number">
+          <Boxes aria-hidden="true" />
+          <span>Show number right away</span>
+          <input id="block-number" type="checkbox" role="switch" aria-describedby="block-number-detail"
+            checked={game.showBlockNumber === true} onChange={event => setBlockNumbers(event.currentTarget.checked)} />
+        </label>
+        <p id="block-number-detail">{game.showBlockNumber ?
+          'Number Blocks and Dice Faces · Tap once for the next number.' :
+          'Number Blocks and Dice Faces · Tap to show the number, then tap again to move on.'}</p>
         <label className="kids-setting" htmlFor="game-music">
           <Music aria-hidden="true" />
           <span>Music</span>
