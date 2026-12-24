@@ -21,6 +21,8 @@ Tap **Back to game** on the parent phone to keep playing. Everyone can join in. 
 | --- | --- | --- |
 | Name It | Point, name the picture or try a sound | Tap once to advance. Turn off **Show word with picture** in Settings to reveal the word with one tap and advance with the next |
 | Read It | Tap a letter to select a sound, tap beside the word to advance, or ask for help | Read along, select a sound or reveal the picture |
+| ABC | Find both forms of the letter and name the picture | Tap to reveal the word and tap again to advance. Enable **Show ABC words** for one-tap play |
+| Number Blocks | Count the cubes or the dots on the dice | Select a display and advance with one tap |
 | Make the Number | Tap or drag to add dots. Tap a dot to remove it. Check the count and try matching rows when offered | Help count, show equal rows or choose the next card |
 | Add It Up | Tap or drag to add diamonds or cross out dots. Enter a number at any time | See each child’s guess and choose when to go to the next card |
 

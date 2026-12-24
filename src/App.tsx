@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import {
-  ArrowRight, Baby, BookOpen, Cast, Check, ChevronDown, ChevronRight, CircleHelp, Download, ExternalLink, Hand,
-  Image as Picture, LayoutGrid, Music, RefreshCw, RotateCcw, Smile, Smartphone, Sparkles, Tv, UserRound, Volume2, VolumeX,
+  ArrowRight, Baby, BookOpen, Boxes, Cast, Check, ChevronDown, ChevronRight, CircleHelp, Dices, Download, ExternalLink, Hand,
+  Image as Picture, LayoutGrid, Music, RefreshCw, RotateCcw, Shuffle, Smile, Smartphone, Sparkles, Tv, Type, UserRound, Volume2, VolumeX,
 } from 'lucide-react'
 import { activities, byWord, levels, operations, type Activity, type Operation } from './deck.ts'
 import { current, operands, cardNumber, review, start, type Game, type Run } from './game.ts'
 import {
-  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resendBoard, resetCast, saveForUpdate, setEffects, setMusic, setNameWords, setVolume, stopCast, subscribe, toggleSound,
+  chime, chooseTV, getState, loadCast, localTV, previewMode, previewURL, resendBoard, resetCast, saveForUpdate, setAbcWords, setEffects, setMusic, setNameWords, setVolume, stopCast, subscribe, toggleSound,
 } from './controller.ts'
 import { applyUpdate, installApp, usePwa } from './pwa.ts'
 import { UpdateNotice } from './UpdateNotice.tsx'
@@ -17,7 +17,7 @@ import { SettingsButton, SettingsSheet, Sheet, Wordmark } from './Settings.tsx'
 import { begin, dismiss, returnToGame, selectOperation, showPanel, toGames, usePanel, type Modal } from './navigation.ts'
 import { DisplayRoom, linkBrowser, RoomButton, RoomPanel, RoomStatus, useHasPlayers, useTVLinked } from './family/Room.tsx'
 
-const games: Activity[] = ['name', 'read', 'make', 'add']
+const games: Activity[] = ['name', 'read', 'abc', 'blocks', 'make', 'add']
 const kidsKey = 'little-sparks.kids-mode.v1'
 
 function readKidsMode() {
@@ -43,7 +43,7 @@ function Landing({ open, kids }: { open: (modal: Modal) => void, kids: boolean }
     <ul className="menu" role="list">
       {games.map(mode => <li key={mode} data-game={mode}>
         <button className="game-tile" onClick={() => open(mode)} aria-haspopup="dialog">
-          <img src={'./art/' + mode + '.webp'} width="145" height="145" alt="" />
+          <img src={'./art/' + (mode === 'blocks' ? 'p155' : mode) + '.webp'} width="145" height="145" alt="" />
           <span className="tile-copy">
             <strong>{activities[mode].title}</strong>
             <span>{activities[mode].label}</span>
@@ -145,6 +145,33 @@ function SetPicture({ mode, index }: { mode: Activity, index: number }) {
   return <MiniFrame item={mode === 'make' ? items[items.length - 1] : items[0]} />
 }
 
+function SequencePicker({ mode, game, close }: { mode: 'abc' | 'blocks', game: Game, close: () => void }) {
+  const letters = mode === 'abc'
+  const [dice,setDice] = useState(!letters && game.run?.turn.mode === 'blocks' && !!levels.blocks[game.run.level].dice)
+  const sets = levels[mode].map((level,index) => ({...level,index})).filter(level => !!level.dice === dice)
+  const first = sets[0]
+  return <Sheet title={activities[mode].title} mode={mode} close={close}>
+    {!letters && <div className="count-style" role="group" aria-label="What to count">
+      <button aria-pressed={!dice} onClick={() => setDice(false)}><Boxes aria-hidden="true" />Number blocks</button>
+      <button aria-pressed={dice} onClick={() => setDice(true)}><Dices aria-hidden="true" />Dice faces</button>
+    </div>}
+    <p>{dice ? 'Count the dots together. Tap once to move on.' :
+      letters && game.showAbcWordWithPicture ? 'Say the letter and word. Tap for the next letter.' : activities[mode].prompt}</p>
+    <div className="sequence-order">
+      {sets.map(({label,index}) =>
+        <button key={label} className={index === first.index ? 'primary' : 'secondary'} onClick={() => begin(start(game,mode,index))}>
+          {index === first.index ? <ArrowRight aria-hidden="true" /> : <Shuffle aria-hidden="true" />}{label}
+        </button>)}
+    </div>
+    <h2>Start with a {letters ? 'letter' : 'number'}</h2>
+    <div className="sequence-picker">
+      {first.items.map(item => <button key={item} onClick={() => begin(start(game,mode,first.index,item))}>
+        {letters ? item.toUpperCase() + item : item}
+      </button>)}
+    </div>
+  </Sheet>
+}
+
 function OperationPicker({ selected }: { selected: Operation }) {
   return <fieldset className="operation-picker">
     <legend>Choose a game</legend>
@@ -237,8 +264,10 @@ function Help({ close }: { close: () => void }) {
           <p>Open Family and create a private room. Everyone who joins can tap the same board. Only the grown-up sees everyone’s guesses.</p></div>
         <BookOpen aria-hidden="true" /><div><h2>Read together</h2>
         <p>In Name It, tap the picture to move on. Turn off Show word with picture in Settings to reveal the word on the first tap and move on with the next. In Read It, tap a letter to highlight a sound or tap beside the word for the next one. Choose Picture to reveal it.</p></div>
+      <Type aria-hidden="true" /><div><h2>Meet the alphabet</h2>
+        <p>In ABC, point to the big and little letters. Tap the picture to see the word. Tap again for the next letter. Turn on Show ABC words in Settings for one-tap play.</p></div>
       <Hand aria-hidden="true" /><div><h2>Count together</h2>
-        <p>Tap or drag to add dots, place diamonds or cross out dots. Tap a mark to undo it. In Make the Number, tap the checkmark or outside the boxes to check. The crossing arrows show matching rows. In Add It Up, a correct number completes the board. Tap the blue arrow for the next card.</p></div>
+        <p>In Number Blocks, tap the picture once for the next number. In the math games, tap or drag to add dots, place diamonds or cross out dots. Tap a mark to undo it. In Make the Number, tap the checkmark or outside the boxes to check. The crossing arrows show matching rows. In Add It Up, a correct number completes the board. Tap the blue arrow for the next card.</p></div>
     </div>
     <button className="primary" onClick={close}>Got it <Check aria-hidden="true" /></button>
   </Sheet>
@@ -339,6 +368,7 @@ function Finished({ game, run }: { game: Game, run: Run }) {
 
 function roundTitle(run: Run) {
   const mode = run.turn.mode
+  if (mode === 'blocks' && levels.blocks[run.level].dice) return 'Dice Faces'
   const operation = levels[mode][run.level].operation
   return operation === 'subtraction' ? 'Take Away' : operation === 'mixed' ? 'Mixed' : activities[mode].title
 }
@@ -348,7 +378,7 @@ function Round({ game, run, open, kids }: {
 }) {
   const mode = run.turn.mode
   const number = cardNumber(run)
-  const unit = mode === 'name' ? 'Picture' : mode === 'read' ? 'Word' : 'Card'
+  const unit = mode === 'name' ? 'Picture' : mode === 'read' ? 'Word' : mode === 'abc' ? 'Letter' : 'Card'
   return <div className="round">
     {!kids && <div className="round-head">
       <div className="round-title">
@@ -495,6 +525,15 @@ export function App() {
         <p id="name-word-detail">{game.showWordWithPicture === false ?
           'Name It · Tap to show the word, then tap again to move on.' :
           'Name It · Tap once for the next picture.'}</p>
+        <label className="kids-setting" htmlFor="abc-word">
+          <Type aria-hidden="true" />
+          <span>Show ABC words</span>
+          <input id="abc-word" type="checkbox" role="switch" aria-describedby="abc-word-detail"
+            checked={game.showAbcWordWithPicture === true} onChange={event => setAbcWords(event.currentTarget.checked)} />
+        </label>
+        <p id="abc-word-detail">{game.showAbcWordWithPicture ?
+          'ABC · Show the word with the picture. Tap once for the next letter.' :
+          'ABC · Tap to show the word, then tap again to move on.'}</p>
         <label className="kids-setting" htmlFor="game-music">
           <Music aria-hidden="true" />
           <span>Music</span>
@@ -519,6 +558,7 @@ export function App() {
       modal === 'help' ? <Help close={dismiss} /> :
       modal === 'install' ? <InstallHelp close={dismiss} /> :
       modal === 'subtraction' || modal === 'mixed' ? <ChooseLevel mode="add" operation={modal} game={game} close={dismiss} /> :
+      modal === 'abc' || modal === 'blocks' ? <SequencePicker mode={modal} game={game} close={dismiss} /> :
       modal && <ChooseLevel mode={modal} game={game} close={dismiss} />}
   </div>
 }

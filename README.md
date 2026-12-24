@@ -1,6 +1,6 @@
 # Little Sparks
 
-**[Play Little Sparks](https://littlesparks.chrisawad.com/)** on a phone or tablet. Tap any game to start. All four activities work on one device. No computer, TV, account or room setup is required.
+**[Play Little Sparks](https://littlesparks.chrisawad.com/)** on a phone or tablet. Tap any game to start. All six activities work on one device. No computer, TV, account or room setup is required.
 
 [Teaching notes and sources](LEARNING.md) · [Cast and device tests](CAST.md) · [Family rooms](FAMILY.md) · [Pictures and fonts](ARTWORK.md)
 
@@ -21,7 +21,7 @@ Open the [game](https://chrisawad.github.io/little-sparks/) on the grown-up’s 
 - Use the system **Back** button or gesture to close panels, return to the set picker or go back to the game menu. It steps through screens. **Undo** changes a counter. **Games** goes straight to the menu.
 - The game checks for releases when it opens, when you return, when the connection comes back and every two minutes while visible. When a new release finishes downloading, choose **Update now** to reload this tab with the current card, counters and answer, or **Later** to keep playing. The update button stays on the game menu. If the tab can’t save your round, finish the round first.
 - If **Update now** stalls, the game retries automatically. Tap **Try again** to retry or **Later** to keep playing. For a device stuck on an older updater, open the [online recovery link](https://chrisawad.github.io/little-sparks/update.html) in the same browser and tap **Update now** if offered. Return to your original game tab and update there to resume your card. Leave your site data intact.
-- After the first successful online load, the installed game can play all four activities offline. Connecting to a family room or TV needs a connection.
+- After the first successful online load, the installed game can play all six activities offline. Connecting to a family room or TV needs a connection.
 
 ### Add a child’s phone or tablet
 
@@ -68,13 +68,15 @@ The standard production game caches its local cards, fonts and screens after the
 
 - **Name It** — Choose the dog. Everyone sees the picture and **dog** together from the start. Ask “What’s this?” and wait for a sound, word or gesture. **Give a choice** and **Model it** stay on the grown-up’s phone. Tap the picture once to move on. For picture-first play, turn off **Show word with picture** in Settings. Tap the picture to reveal its word, then tap again to move on. The host’s choice applies to the current picture and stays saved on that device.
 - **Read It** — Pick a short vowel, a familiar spelling pattern or **All words** for a mix of 40 words. Try **fish**. Tap **s** or **h** to highlight **sh** together. Tap beside the word or on **Tap to highlight sounds** to step through **f**, **i** and **sh**, then highlight **fish** as a whole to blend the sounds. Tap again to start at **f**. In Kids mode you can also tap a part in **f · i · sh**. Tap the picture icon to reveal the illustration and the blue arrow to move on.
+- **ABC** — Choose **A to Z**, **Mix it up**, or a starting letter. Find **Aa** beside the apple. Tap once to show **apple** with the first letter highlighted, then tap again for **Bb**. **Show ABC words** starts off in Settings. Turn it on to see the word from the start and advance with one tap. Name It keeps its own preference.
+- **Number Blocks** — Choose **Number blocks** for 1–10 or **Dice faces** for 1–12. The numeral appears next to the matching quantity. Count 8 as five blocks and three more, or six dots and two more. Start in order, shuffle, or choose a number. One tap advances the card.
 - **Make the Number** — Choose 6. Drag across the top row to fill five boxes, then tap one below. Dragging back over dots leaves them in place. Tap a single dot to remove it. Tap the bottom-right checkmark or anywhere outside the boxes to check. Any arrangement with the right count works. A retry keeps the dots in place. Tap the purple crossing arrows when offered to see matching rows, like three over three.
 - **Add It Up** — Choose **Addition**, **Subtraction** or **Mixed**. For **8 + 3**, drag across the two gaps in the first frame, then add a diamond in the second. For **11 − 3**, tap or drag across three dots to cross them out. Tap a diamond to remove it or a crossed dot to bring it back. Mixed sets alternate signs.
 - Enter a number at any time. A correct answer on any keypad immediately fills missing diamonds or crosses and shows the completed equation. For answers of ten or more, the keypad waits for the second digit after 1. The grown-up chooses when to move on with the blue arrow.
 - The two rows of number keys stay visible while answering in both grown-up and Kids modes, with or without a family room or TV. For a spoken answer, use **Answered aloud** and the bottom-right checkmark.
 - If a number or frame check misses, the board gets a brief amber outline and a gentle shake. The device that answered can vibrate once. Reduced motion turns off the shake. Keep building from the same counters or try another number.
 
-**Every game keeps going.** In the standard view, tap **Finish** for a recap. Each picture, word, number or math problem in the chosen group comes up once before the game shuffles again. The first card after a shuffle differs from the one you just saw. To move forward, tap the named picture in **Name It** or the blue **Next card** arrow in the other games. **Skip** moves on without a reveal.
+**Every game keeps going.** In the standard view, tap **Finish** for a recap. ABC and Number Blocks can cycle in order or shuffle. Each shuffled set shows every card once before repeating. Tap the board to advance Name It, ABC or Number Blocks. The other games use the blue **Next card** arrow. **Skip** moves on without a reveal.
 
 In **Name It**, choose **Animals**, **At home**, **Food**, **Things that go**, **Outside**, **Clothes**, **Playtime** or **Sea animals**. **All pictures** mixes all 180 cards. Open **Choose the first card** and type part of a word in **Find a picture** to jump to a favorite. Choosing a picture starts its topic.
 
@@ -137,7 +139,7 @@ Count on from six together. “Seven, eight, nine.” Later, a **full** ten-fram
 
 ## Shared play
 
-- Let the parent pick an activity and level, switch children freely, repeat a favorite or finish at any point. Keep all four games open-ended, with an optional review and a single extra turn after finishing.
+- Let the parent pick an activity and level, switch children freely, repeat a favorite or finish at any point. Keep all six games open-ended, with an optional review and a single extra turn after finishing.
 - Keep adult prompts and private guesses off the TV. In **Read It**, wait for the grown-up to reveal the picture. No countdown, automatic grading of speech, streak penalty, leaderboard or sibling comparison. Feedback describes what worked. Help and retry stay available.
 - Give each screen one clear focus. Aim for large touch targets, strong contrast, calm transitions and optional sound. Respect reduced motion and make all instructions usable without sound.
 - Use familiar, unambiguous, original or properly licensed pictures. Keep word, alternative names, image, sound groups and difficulty tags separate. Give each image a stable local asset ID. The second player should get a fresh example if the first just revealed its answer.

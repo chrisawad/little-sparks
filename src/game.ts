@@ -1,9 +1,11 @@
-import { byWord, levels, type Activity } from './deck.ts'
+import { alphabet, byWord, levels, type Activity } from './deck.ts'
 import { count, filled, has, integer, needsDigit, object, pairedRows, validMarkers, type Snapshot, type View } from './display.ts'
 
 export type NameTurn = {
   mode: 'name', prompt: 'ask' | 'choice' | 'model', revealed: boolean
 }
+export type AbcTurn = { mode: 'abc', revealed: boolean }
+export type BlocksTurn = { mode: 'blocks' }
 export type ReadTurn = {
   mode: 'read', sound: number, together: boolean, revealed: boolean
 }
@@ -14,7 +16,7 @@ export type MakeTurn = Board & {
 export type AddTurn = Board & {
   mode: 'add', phase: 'predict' | 'spoken' | 'tried' | 'answer', guess: string
 }
-export type Turn = NameTurn | ReadTurn | MakeTurn | AddTurn
+export type Turn = NameTurn | AbcTurn | BlocksTurn | ReadTurn | MakeTurn | AddTurn
 export type Run = {
   turn: Turn, level: number, deck: string[], index: number, revisit: string[], done: boolean
   // Count cards across shuffles. Zero marks a finite review or “One more”.
@@ -24,6 +26,8 @@ export type Game = {
   roundId: number, revision: number, previous: string, run: Run | null
   // Missing in older saves, which showed both together.
   showWordWithPicture?: boolean
+  // ABC starts with just the letter and picture unless the host opts in.
+  showAbcWordWithPicture?: boolean
 }
 export const initial: Game = { roundId: 0, revision: 0, previous: '', run: null }
 export const current = (run: Run) => run.deck[run.index]
@@ -38,10 +42,22 @@ export function operands(item: string): [number, number] {
 function fresh(mode: Activity): Turn {
   switch (mode) {
     case 'name': return { mode, prompt: 'ask', revealed: false }
+    case 'abc': return { mode, revealed: false }
+    case 'blocks': return { mode }
     case 'read': return { mode, sound: -1, together: false, revealed: false }
     case 'make': return { mode, dots: 0, undo: [], checked: false, hint: false, example: null }
     case 'add': return { mode, dots: 0, undo: [], checked: false, phase: 'predict', guess: '' }
   }
+}
+
+const hasOrderedSet = (mode: unknown) => mode === 'abc' || mode === 'blocks'
+const inOrder = (mode: unknown, level: number) =>
+  (hasOrderedSet(mode) && level === 0) || (mode === 'blocks' && level === 2)
+
+function orderedDeck(items: string[], previous: string, size = items.length, first?: string) {
+  // One more continues after the last card. A fresh round starts at A or 1.
+  const offset = first ? Math.max(0, items.indexOf(first)) : size === 1 ? items.indexOf(previous) + 1 : 0
+  return [...items.slice(offset), ...items.slice(0, offset)].slice(0, size)
 }
 
 function deal(items: string[], previous: string, size = items.length, first?: string) {
@@ -77,8 +93,9 @@ export function start(game: Game, mode: Activity, level: number, first?: string,
   const items = levels[mode][level].items
   // Use a worked example to open a new math level, then vary subsequent cards.
   const lead = mode === 'add' ? items[0] : mode === 'make' && level === 2 ? '6' : undefined
-  const deck = deal(items, game.previous, size,
-    first ?? (game.previous === lead || size === 1 ? undefined : lead))
+  const deck = inOrder(mode, level)
+    ? orderedDeck(items, game.previous, size, first)
+    : deal(items, game.previous, size, first ?? (game.previous === lead || size === 1 ? undefined : lead))
   return open(game, {
     turn: fresh(mode), level, deck, index: 0, revisit: [], done: false,
     cardNumber: size === undefined ? 1 : 0,
@@ -106,6 +123,7 @@ export function advance(game: Game, action: 'next' | 'repeat' | 'finish' = 'next
 
   const next = { ...run, index, turn, cardNumber: number + 1 }
   if (index < run.deck.length) return open(game, next)
+  if (inOrder(turn.mode, run.level)) return open(game, { ...next, index: 0 })
   const items = levels[run.turn.mode][run.level].items
   // Keep the order of a saved set and finish any unseen cards before shuffling.
   const unseen = items.filter(item => !run.deck.includes(item))
@@ -133,6 +151,12 @@ export function withNameWords(game: Game, show: boolean): Game {
   // Re-render this card on every display without dealing a new picture.
   // A prior reveal or private clue must not override a switch to picture first.
   return game.run?.turn.mode === 'name' ? play(next, fresh('name')) : next
+}
+
+export function withAbcWords(game: Game, show: boolean): Game {
+  if ((game.showAbcWordWithPicture === true) === show) return game
+  const next = { ...game, showAbcWordWithPicture: show }
+  return game.run?.turn.mode === 'abc' ? play(next, fresh('abc')) : next
 }
 
 // The child sends a letter position, never an answer or a grouping. The
@@ -230,6 +254,15 @@ export function publicView(game: Game): View {
   const item = current(run)
   const turn = run.turn
   switch (turn.mode) {
+    case 'blocks': {
+      const card = { kind: 'blocks' as const, number: Number(item) }
+      return levels.blocks[run.level].dice ? { ...card, dice: true } : card
+    }
+    case 'abc': {
+      const { image, word } = alphabet.get(item)!
+      const card = { kind: 'abc' as const, letter: item, image }
+      return turn.revealed || game.showAbcWordWithPicture === true ? { ...card, word } : card
+    }
     case 'name':
     case 'read': {
       const card = byWord.get(item)!
@@ -258,6 +291,11 @@ export function snapshot(game: Game): Snapshot {
 // Only restore internally consistent saves. A damaged tab must still open a game.
 function validTurn(turn: Record<string, unknown>, item: string) {
   switch (turn.mode) {
+    case 'blocks':
+      return Object.keys(turn).every(key => key === 'mode')
+    case 'abc':
+      return alphabet.has(item) && typeof turn.revealed === 'boolean' &&
+        Object.keys(turn).every(key => key === 'mode' || key === 'revealed')
     case 'name':
       return typeof turn.revealed === 'boolean' && ['ask','choice','model'].some(v => v === turn.prompt)
     case 'read':
@@ -285,19 +323,31 @@ function validTurn(turn: Record<string, unknown>, item: string) {
 export function validSave(value: unknown): value is Game {
   if (!object(value) || !integer(value.roundId, 0) || !integer(value.revision, 0) ||
     (value.showWordWithPicture !== undefined && typeof value.showWordWithPicture !== 'boolean') ||
+    (value.showAbcWordWithPicture !== undefined && typeof value.showAbcWordWithPicture !== 'boolean') ||
     typeof value.previous !== 'string' || value.previous.length > 10) return false
   const r = value.run
   if (r === null) return true
   if (!object(r) || !object(r.turn) || typeof r.done !== 'boolean' ||
-    !['name','read','make','add'].some(m => m === (r.turn as Turn).mode)) return false
+    !['name','abc','blocks','read','make','add'].some(m => m === (r.turn as Turn).mode)) return false
   const options = levels[r.turn.mode as Activity]
   if (!integer(r.level, 0, options.length - 1)) return false
   const items = options[r.level].items
   if (r.cardNumber !== undefined && !integer(r.cardNumber, 0)) return false
-  return Array.isArray(r.deck) && integer(r.deck.length, 1, items.length) && integer(r.index, 0, r.deck.length - 1) &&
-    (!r.cardNumber || r.cardNumber > r.index) &&
-    r.deck.every(key => items.includes(key)) && new Set(r.deck).size === r.deck.length &&
-    Array.isArray(r.revisit) && r.revisit.length <= r.deck.length &&
-    r.revisit.every(key => (r.deck as string[]).includes(key)) && new Set(r.revisit).size === r.revisit.length &&
-    validTurn(r.turn, r.deck[r.index])
+  const deck = r.deck
+  if (!Array.isArray(deck) || !integer(deck.length, 1, items.length) || !integer(r.index, 0, deck.length - 1) ||
+    new Set(deck).size !== deck.length) return false
+  for (const key of deck) if (!items.includes(key)) return false
+  if (hasOrderedSet(r.turn.mode)) {
+    if (r.cardNumber === undefined) return false
+    // Learning rounds contain every card. A finite review keeps the marked order.
+    if (r.cardNumber && deck.length !== items.length) return false
+    if (r.cardNumber && inOrder(r.turn.mode, r.level)) {
+      const offset = items.indexOf(deck[0])
+      if (!deck.every((key, i) => key === items[(offset + i) % items.length])) return false
+    }
+  }
+  return (!r.cardNumber || r.cardNumber > r.index) &&
+    Array.isArray(r.revisit) && r.revisit.length <= deck.length &&
+    r.revisit.every(key => deck.includes(key)) && new Set(r.revisit).size === r.revisit.length &&
+    validTurn(r.turn, deck[r.index])
 }

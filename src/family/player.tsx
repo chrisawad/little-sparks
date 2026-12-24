@@ -94,6 +94,19 @@ function tip({puzzle:{view},pad,reply,guess}:ChildView) {
   return ''
 }
 
+function heading(view:View, pad:ChildView['pad']) {
+  switch (view.kind) {
+    case 'abc': return {game:'abc', title:'ABC'}
+    case 'blocks': return {game:'blocks', title:view.dice ? 'Dice Faces' : 'Number Blocks'}
+    case 'make': return {game:'make', title:'Make the Number'}
+    case 'sum': return {game:'add', title:view.plus < 0 ? 'Take Away' : 'Add It Up'}
+    case 'word': return {game:'read', title:'Read It'}
+    case 'picture': return {game:'name', title:'Name It'}
+    case 'pair': return pad === 'talk' ? {game:'name', title:'Name It'} : {game:'read', title:'We did it!'}
+    default: return {game:'read', title:'Let’s play'}
+  }
+}
+
 function Play({screen,seat}:{screen:ChildView,seat:number}) {
   const {puzzle,pad,reply,members,epoch,seq} = screen
   const who = members[seat-1]
@@ -114,8 +127,7 @@ function Play({screen,seat}:{screen:ChildView,seat:number}) {
     if (!needsDigit(next, view.start, view.plus)) send({kind:'guess',number:Number(next)})
     else if (draft) send({kind:'clearGuess'})
   }
-  const naming = view.kind === 'picture' || (view.kind === 'pair' && pad === 'talk')
-  const game = view.kind === 'make' ? 'make' : view.kind === 'sum' ? 'add' : naming ? 'name' : 'read'
+  const {game,title} = heading(view,pad)
   const pending = useRef(0)
   const submitted = useRef(0)
   const { boardRef, retry } = useRetryFeedback()
@@ -149,9 +161,7 @@ function Play({screen,seat}:{screen:ChildView,seat:number}) {
         </button>}
       </div>
       <div className="game-heading"><Wordmark />
-        <h1 aria-live="polite">{view.kind === 'sum' ? view.plus < 0 ? 'Take Away' : 'Add It Up' :
-          view.kind === 'make' ? 'Make the Number' : view.kind === 'word' ? 'Read It' :
-          naming ? 'Name It' : view.kind === 'pair' ? 'We did it!' : 'Let’s play'}</h1>
+        <h1 aria-live="polite">{title}</h1>
       </div>
       <div className="child-tools">
         <button className="bubble" aria-label="Leave room" title="Leave room" onClick={()=>pages.push('leave')}>

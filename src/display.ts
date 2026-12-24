@@ -20,10 +20,13 @@ const imageIds = [
   'p151','p152','p153','p154','p155','p156','p157','p158','p159','p160',
   'p161','p162','p163','p164','p165','p166','p167','p168','p169','p170',
   'p171','p172','p173','p174','p175','p176','p177','p178','p179','p180',
+  'p181','p182','p183','p184',
 ] as const
 export type ImageId = typeof imageIds[number]
 export type View =
   | { kind: 'welcome' | 'finish' }
+  | { kind: 'abc', letter: string, image: ImageId, word?: string }
+  | { kind: 'blocks', number: number, dice?: true }
   | { kind: 'picture', image: ImageId }
   | { kind: 'word', word: string, highlight?: [number, number] }
   | { kind: 'pair', image: ImageId, word: string }
@@ -84,6 +87,13 @@ function validView(v: unknown): v is View {
   switch (v.kind) {
     case 'welcome':
     case 'finish': return only(v, 'kind')
+    case 'blocks':
+      return only(v, 'kind', 'number', 'dice') && (!('dice' in v) || v.dice === true) &&
+        integer(v.number, 1, v.dice ? 12 : 10)
+    case 'abc':
+      return only(v, 'kind', 'letter', 'image', 'word') && image(v.image) &&
+        typeof v.letter === 'string' && /^[a-z]$/.test(v.letter) &&
+        (!('word' in v) || (word(v.word) && v.word.startsWith(v.letter)))
     case 'picture': return only(v, 'kind', 'image') && image(v.image)
     case 'pair': return only(v, 'kind', 'image', 'word') && image(v.image) && word(v.word)
     case 'word': {

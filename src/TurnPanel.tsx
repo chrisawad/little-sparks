@@ -3,13 +3,13 @@ import {
   BookOpen, Check, ChevronRight, Eye, Hand, Lightbulb, RotateCcw,
   MessageCircle, MessagesSquare, Pointer, Repeat2, Sparkles, Undo2, Eraser, Plus, Minus,
 } from 'lucide-react'
-import { byWord, type Card } from './deck.ts'
+import { alphabet, byWord, levels, type Card } from './deck.ts'
 import { update } from './controller.ts'
 import { count, pairedRows } from './display.ts'
 import {
   advance, answer, buildAt, checkOrCompare, changeDots, countOn, markLater, operands, cardNumber,
   play, typeNumber, publicView, selectSound, toggle, undo, type AddTurn, type Game, type MakeTurn,
-  type NameTurn, type ReadTurn, type Run, type Turn,
+  type AbcTurn, type NameTurn, type ReadTurn, type Run, type Turn,
 } from './game.ts'
 import { BoardAction, BoardIcon, CalculationBoard, LiveCard, MakeBoard, NumberKeys, ReadingBoard } from './Board.tsx'
 import { PlayArea, useRetryFeedback } from './Settings.tsx'
@@ -50,21 +50,63 @@ function NameIt({ turn, card, send, pictureFirst }: { turn: NameTurn, card: Card
   </>
 }
 
-function NamePicture({ game, turn, last, word, send }: {
-  game: Game, turn: NameTurn, last: boolean, word: string, send: Submit
+function PictureCard({ game, turn, last, send }: {
+  game: Game, turn: NameTurn | AbcTurn, last: boolean, send: Submit
 }) {
   const view = publicView(game)
-  const hidden = view.kind === 'picture'
-  const cue = hidden ? 'Tap to show the word' : last ? 'Tap to finish' : 'Tap for the next picture'
+  const abc = view.kind === 'abc'
+  const word = abc || view.kind === 'pair' ? view.word : undefined
+  const cue = !word ? 'Tap to show the word' : last ? 'Tap to finish' :
+    abc ? 'Tap for the next letter' : 'Tap for the next picture'
+  const label = abc ? 'Letter ' + view.letter.toUpperCase() + '. ' : ''
   function tap() {
-    if (hidden) send({ ...turn, revealed: true }, true)
+    if (!word) send({ ...turn, revealed: true }, true)
     else update(advance(game), !turn.revealed)
   }
-  return <button className="name-card" onClick={tap} aria-label={hidden ? cue : word + '. ' + cue}>
+  return <button className={abc ? 'name-card abc-card' : 'name-card'} onClick={tap}
+    aria-label={label + (word ? word + '. ' : '') + cue}>
     <LiveCard view={view} />
     <span className="tap-cue"><Pointer aria-hidden="true" /> <span>{cue}</span></span>
-    <BoardIcon kind={hidden ? 'word' : 'next'} />
+    <BoardIcon kind={word ? 'next' : 'word'} />
   </button>
+}
+
+function LetterPrompt({ letter, shown }: { letter: string, shown: boolean }) {
+  const upper = letter.toUpperCase()
+  if (!shown) return <Note title="Find the letter">
+    <h2>Can you point to big {upper}?</h2>
+    <p>Now find little {letter}. What’s in the picture?</p>
+  </Note>
+  const { word } = alphabet.get(letter)!
+  return <Note title="Say it together" icon={<MessagesSquare aria-hidden="true" />}>
+    <h2>{upper} is for {word}.</h2>
+    <p>Find the first letter in {word}. Trace it in the air.</p>
+  </Note>
+}
+
+function QuantityCard({ game, last }: { game: Game, last: boolean }) {
+  const view = publicView(game)
+  if (view.kind !== 'blocks') return null
+  const cue = last ? 'Tap to finish' : 'Tap for the next number'
+  const unit = view.dice ? 'dot' : 'block'
+  return <button className="name-card blocks-card" onClick={() => update(advance(game), true)}
+    aria-label={view.number + ' ' + unit + (view.number === 1 ? '' : 's') + '. ' + cue}>
+    <LiveCard view={view} />
+    <span className="tap-cue"><Pointer aria-hidden="true" /> <span>{cue}</span></span>
+    <BoardIcon kind="next" />
+  </button>
+}
+
+function CountTogether({ value, dice }: { value: number, dice: boolean }) {
+  const group = dice ? 6 : 5
+  const unit = dice ? 'dots' : 'blocks'
+  const tip = value > group ?
+    'Start at ' + group + '. Count on together. “' + Array.from({length:value-group}, (_,i) => group+i+1).join(', ') + '!”' :
+    value === 1 ? 'Hold up one finger together.' :
+    'Point to each ' + (dice ? 'dot' : 'block') + ' as you count together.'
+  return <Note title="Count together" icon={<Hand aria-hidden="true" />}>
+    <h2>How many {unit} do you see?</h2><p>{tip}</p>
+  </Note>
 }
 
 function ReadWord({ game, turn, last, word, send, kids }: {
@@ -258,13 +300,16 @@ export function TurnPanel({ game, run, item, kids }: Props) {
     send(next,next.phase === 'answer')
   }
   const last = !cardNumber(run) && run.index === run.deck.length - 1
-  const verbal = turn.mode === 'name' || turn.mode === 'read'
-  const complete = verbal ? turn.revealed : turn.mode === 'make' ?
+  const picture = turn.mode === 'name' || turn.mode === 'abc'
+  const complete = turn.mode === 'blocks' ? true :
+    turn.mode === 'abc' ? turn.revealed || game.showAbcWordWithPicture === true :
+    turn.mode === 'name' || turn.mode === 'read' ? turn.revealed : turn.mode === 'make' ?
     turn.checked && count(turn.dots) === Number(item) : turn.phase === 'answer'
   const later = run.revisit.includes(item)
   const next = complete && <BoardAction kind="next" label={last ? 'Finish set' : 'Next card'}
     onClick={() => update(advance(game))} />
-  const board = turn.mode === 'name' ? <NamePicture game={game} turn={turn} last={last} word={item} send={send} /> :
+  const board = picture ? <PictureCard game={game} turn={turn} last={last} send={send} /> :
+    turn.mode === 'blocks' ? <QuantityCard game={game} last={last} /> :
     turn.mode === 'read' ? <ReadWord game={game} turn={turn} last={last} word={item} send={send} kids={kids} /> :
       <Board turn={turn} item={item} send={send} next={next} kids={kids} />
   if (kids) return <PlayArea board={board} boardRef={boardRef}>
@@ -276,6 +321,8 @@ export function TurnPanel({ game, run, item, kids }: Props) {
   return <PlayArea board={board} boardRef={boardRef}>
     {turn.mode === 'name' && <NameIt turn={turn} card={byWord.get(item)!} send={send}
       pictureFirst={game.showWordWithPicture === false} />}
+    {turn.mode === 'abc' && <LetterPrompt letter={item} shown={complete} />}
+    {turn.mode === 'blocks' && <CountTogether value={Number(item)} dice={!!levels.blocks[run.level].dice} />}
     {turn.mode === 'read' && <ReadIt turn={turn} card={byWord.get(item)!} />}
     {turn.mode === 'make' && <MakeNumber turn={turn} target={Number(item)} send={send} />}
     {turn.mode === 'add' && <AddItUp turn={turn} item={item} send={send} onDigit={onDigit} />}

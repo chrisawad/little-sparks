@@ -55,11 +55,44 @@ function frame(blue: number, added: number, offset = 0, removed = 0) {
   return node
 }
 
+function diceFaces(total: number) {
+  const faces = element('span','dice-faces')
+  const positions = [[], [5], [1,9], [1,5,9], [1,3,7,9], [1,3,5,7,9], [1,3,4,6,7,9]]
+  for (let start = 0; start < total; start += 6) {
+    const value = Math.min(total - start, 6)
+    const die = element('span', 'die')
+    die.setAttribute('role','img')
+    die.setAttribute('aria-label','Die showing ' + value)
+    for (const spot of positions[value]) {
+      const pip = element('span','pip')
+      pip.style.gridArea = Math.ceil(spot / 3) + ' / ' + ((spot - 1) % 3 + 1)
+      die.append(pip)
+    }
+    faces.append(die)
+  }
+  return faces
+}
+
+function blockStacks(total: number) {
+  const group = element('span', 'block-stacks')
+  group.setAttribute('role', 'img')
+  group.setAttribute('aria-label', total === 1 ? 'One block' : total + ' blocks')
+  for (let start = 0; start < total; start += 5) {
+    const stack = element('span', 'block-stack')
+    for (let i = start; i < Math.min(total, start + 5); i++) {
+      stack.append(element('span', 'unit-block'))
+    }
+    group.append(stack)
+  }
+  return group
+}
+
 // The phone's word and picture panel, the local preview, and the receiver
 // all consume this same public projection. No asynchronous paint can replace it.
 export function renderScreen(root: HTMLElement, view: View | null) {
   // Picture and word displays can also be the contents of a native button.
-  const inline = view?.kind === 'picture' || view?.kind === 'word' || view?.kind === 'pair'
+  const inline = view?.kind === 'picture' || view?.kind === 'word' || view?.kind === 'pair' ||
+    view?.kind === 'abc' || view?.kind === 'blocks'
   const stage = element(inline ? 'span' : 'div', 'screen ' + (view?.kind ?? 'waiting'))
   switch (view?.kind) {
     case 'picture': stage.append(picture(view.image)); break
@@ -67,6 +100,25 @@ export function renderScreen(root: HTMLElement, view: View | null) {
       stage.append(word(view.word, view.highlight), soundLine(view.word, view.highlight))
       break
     case 'pair': stage.append(word(view.word), picture(view.image, view.word)); break
+    case 'abc': {
+      const upper = view.letter.toUpperCase()
+      const letters = element('span', 'abc-letters', upper)
+      if (upper === 'M' || upper === 'W') letters.classList.add('wide')
+      letters.setAttribute('role', 'img')
+      letters.setAttribute('aria-label', 'Uppercase ' + upper + ', lowercase ' + view.letter)
+      letters.append(element('span', 'abc-lower', view.letter))
+      stage.append(letters, picture(view.image, view.word))
+      if (view.word) {
+        const label = word(view.word, [0, 1])
+        label.classList.add('abc-word')
+        stage.append(label)
+      }
+      break
+    }
+    case 'blocks':
+      stage.append(element('span', 'blocks-number', String(view.number)),
+        view.dice ? diceFaces(view.number) : blockStacks(view.number))
+      break
     case 'make': {
       stage.append(element('div', 'target', String(view.target)), frame(view.dots, 0))
       if (view.checked) {

@@ -2,7 +2,7 @@ import { createCastSender } from '@chrisawad/cast/sender'
 import { gameAudio, tvMusicTimeout, type SoundMessage } from './audio.ts'
 import { castBoard, type CastMessage, type Delivery, type DisplaySession } from './castBoard.ts'
 import { namespace, needsDigit, object, pairedRows, previewPrefix } from './display.ts'
-import { checkGuess, current, initial, operands, snapshot, validSave, withNameWords, type Game } from './game.ts'
+import { checkGuess, current, initial, operands, snapshot, validSave, withAbcWords, withNameWords, type Game } from './game.ts'
 import { homeLink, homeMode, type LinkState } from './home-link.ts'
 
 const key = 'little-sparks.tab.v1'
@@ -11,13 +11,17 @@ const volumePreference = 'little-sparks.volume.v1'
 const musicPreference = 'little-sparks.music.v1'
 const effectsPreference = 'little-sparks.effects.v1'
 const nameWordPreference = 'little-sparks.show-word-with-picture.v1'
+const abcWordPreference = 'little-sparks.abc-show-word-with-picture.v1'
 function soundLevel(fallback = 100) {
   let value = fallback
   try { value = Number(localStorage.getItem(volumePreference) ?? fallback) } catch { /* Use the tab value. */ }
   return Number.isInteger(value) && value > 0 && value <= 100 ? value : 100
 }
-function enabled(preference: string, fallback = true) {
-  try { return localStorage.getItem(preference) !== 'off' }
+function enabled(preference: string, fallback = true, defaultOn = true) {
+  try {
+    const value = localStorage.getItem(preference)
+    return value === null ? defaultOn : value !== 'off'
+  }
   catch { return fallback }
 }
 type Save = { game: Game, sound: boolean, music?: boolean, effects?: boolean, volume?: number, channel: string, session?: string, fresh: boolean }
@@ -58,6 +62,7 @@ function restore(): Save {
 }
 const saved = restore()
 saved.game = withNameWords(saved.game, enabled(nameWordPreference, saved.game.showWordWithPicture !== false))
+saved.game = withAbcWords(saved.game, enabled(abcWordPreference, saved.game.showAbcWordWithPicture === true, false))
 const appId = homeMode ? undefined : import.meta.env.VITE_CAST_APP_ID?.trim()
 const sender = appId && window.isSecureContext ? createCastSender<CastMessage>({ appId, namespace }) : undefined
 let preview: BroadcastChannel | undefined
@@ -164,6 +169,11 @@ export function chime() { if (state.sound && state.effects) syncSound(true) }
 export function setNameWords(show: boolean) {
   try { localStorage.setItem(nameWordPreference, show ? 'on' : 'off') } catch { /* Keep the tab setting. */ }
   update(withNameWords(state.game, show))
+}
+
+export function setAbcWords(show: boolean) {
+  try { localStorage.setItem(abcWordPreference, show ? 'on' : 'off') } catch { /* Keep the tab setting. */ }
+  update(withAbcWords(state.game, show))
 }
 
 export function setEffects(effects:boolean) {

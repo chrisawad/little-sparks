@@ -16,12 +16,14 @@ The React and TypeScript controller and the standalone TV receiver import [@chri
 | View | Data needed by the TV | Keep on the phone |
 | --- | --- | --- |
 | Name It | Image ID, plus the word only when visible | Hidden word, alternate names, parent prompt and future cards |
+| ABC | One letter, image ID and the word only when shown | Hidden word, letter prompts and upcoming examples |
+| Number Blocks | Count from 1–10, or 1–12 with the dice flag | Adult counting prompts and card order |
 | Read It before reveal | Printed word and optional highlighted spelling group | Image ID, answer audio and adult prompts |
 | Read It after reveal | Image ID and matching word | Parent's evaluation and practice queue |
 | Make the Number | Target, ten cell states and visible feedback | Hints that have not been requested |
 | Add It Up | Starting group, signed change and added diamonds or crossed-out dots | Draft answers, private guesses, total until reveal and parent guidance |
 
-The picture allowlist contains `p01` through `p60`. The receiver replaces the old DOM on every accepted change, so a delayed image cannot replace a new card. In Read It, the TV shows the printed word and a dotted row of sound groups. A reading hint sends only the start and end offsets of the group to highlight. The final highlight covers the whole word for blending. Occupied cells use a bit mask in row order. The first frame uses bits 0–9 and the second uses bits 10–19. In addition, the locked prefix is implied by the starting number. For subtraction, a negative `plus` indicates how many to take away. The `added` mask marks crossed-out positions within the starting group. The preview and receiver compute visual elements from the public message alone.
+The picture allowlist contains `p01` through `p184`. The receiver replaces the old DOM on every accepted change, so a delayed image cannot replace a new card. In Read It, the TV shows the printed word and a dotted row of sound groups. A reading hint sends only the start and end offsets of the group to highlight. The final highlight covers the whole word for blending. Occupied cells use a bit mask in row order. The first frame uses bits 0–9 and the second uses bits 10–19. In addition, the locked prefix is implied by the starting number. For subtraction, a negative `plus` indicates how many to take away. The `added` mask marks crossed-out positions within the starting group. The preview and receiver compute visual elements from the public message alone.
 
 ## Connections
 

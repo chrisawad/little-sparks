@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
+import type { ChildView } from '../src/family/protocol.ts'
 import { button, cell, choose, clickPicture, expectNumberKeys, letter, nextSound, noOverflow, observeRetries, press, preview, settingsOnRight, visibleCounters } from './helpers.ts'
 
 async function start(page:Page) {
@@ -297,6 +298,90 @@ test('Name It follows the host’s word setting and keeps private clues and Read
     for(const action of ['Games','Show picture','Next card','Check','Show word','Cast','End room'])
       await expect(button(child,action)).toHaveCount(0)
   } finally { await child.close() }
+})
+
+test('ABC shows the same letter and picture to the family while only the host can reveal and advance', async ({page,browser})=>{
+  await page.goto('/')
+  const invite = await start(page)
+  const tv = await browser.newPage({viewport:{width:1280,height:720}})
+  const child = await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'})
+  const updates:ChildView[] = []
+  child.on('websocket',ws=>ws.on('framereceived',frame=>{
+    const message = JSON.parse(frame.payload.toString())
+    if (message.type === 'state') updates.push(message)
+  }))
+  try {
+    await tv.goto(invite.replace('join.html','tv.html'))
+    await child.goto(invite)
+    await press(child,'Join room')
+    await expect(child.locator('.player-tag')).toHaveText('Star')
+    await press(page,'Back to game')
+    updates.length = 0
+    await page.locator('[data-game=abc] .game-tile').click()
+    await press(page,'A to Z')
+    const picture = child.locator('.screen.abc img')
+    const hidden = async (letter:string, image:string) => {
+      await expect(child.locator('.child-game[data-game=abc] h1')).toHaveText('ABC')
+      await expect(child.locator('.board button,.controls,.board-action')).toHaveCount(0)
+      for (const screen of [child,tv]) {
+        await expect(screen.locator('.abc-letters')).toHaveText(letter.toUpperCase()+letter)
+        await expect(screen.locator('.screen.abc img')).toHaveAttribute('src','./art/'+image+'.webp')
+        await expect(screen.locator('.screen.abc img')).not.toHaveAccessibleName(/apple|ball/i)
+        await expect(screen.locator('.abc-word')).toHaveCount(0)
+      }
+      expect(updates.at(-1)?.pad).toBe('watch')
+      expect(updates.at(-1)?.puzzle.view).toEqual({kind:'abc',letter,image})
+      expect(JSON.stringify(updates)).not.toMatch(/apple|ball|choice|model|deck/i)
+    }
+    await hidden('a','p29')
+    await picture.tap()
+    await expect(page.locator('.abc-word')).toHaveCount(0)
+    await page.locator('.abc-card').click()
+    for (const screen of [child,tv]) await expect(screen.locator('.abc-word')).toHaveText('apple')
+    await expect(child.locator('h1')).toHaveText('ABC')
+    await expect(child.locator('.board button,.controls,.board-action')).toHaveCount(0)
+    await picture.tap()
+    await expect(page.locator('.abc-word')).toHaveText('apple')
+    updates.length = 0
+    await page.locator('.abc-card').click()
+    await hidden('b','p06')
+  } finally { await child.close(); await tv.close() }
+})
+
+test('Number Blocks follows the host on child and TV screens without guest controls', async ({page,browser})=>{
+  await page.goto('/')
+  const invite = await start(page)
+  const child = await join(browser,invite,'Star')
+  const tv = await browser.newPage({viewport:{width:1280,height:720}})
+  try {
+    await tv.goto(invite.replace('join.html','tv.html'))
+    await press(page,'Back to game')
+    await page.locator('[data-game=blocks] .game-tile').click()
+    await press(page,'1 to 10')
+    const expectBlocks = async (number:number) => {
+      await expect(child.locator('.child-game[data-game=blocks] h1')).toHaveText('Number Blocks')
+      await expect(child.locator('.board button,.controls,.board-action')).toHaveCount(0)
+      await expect(button(child,'Help')).toHaveCount(0)
+      for (const screen of [page,child,tv]) {
+        const card = screen.locator('.screen.blocks')
+        await expect(card.locator('.blocks-number')).toHaveText(String(number))
+        await expect(card.locator('.unit-block')).toHaveCount(number)
+      }
+    }
+    await expectBlocks(1)
+    await child.locator('.screen.blocks').tap()
+    await expectBlocks(1)
+    await page.locator('.blocks-card').click()
+    await expectBlocks(2)
+    await press(page,'1 to 10')
+    await press(page,'Dice faces')
+    await press(page,'12')
+    for (const screen of [page,child,tv]) {
+      await expect(screen.locator('.blocks-number')).toHaveText('12')
+      await expect(screen.locator('.die')).toHaveCount(2)
+      await expect(screen.locator('.pip')).toHaveCount(12)
+    }
+  } finally { await child.context().close(); await tv.close() }
 })
 
 test('Both children can highlight the word on every screen as soon as they join', async ({page,browser})=>{

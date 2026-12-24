@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { byWord, cards, levels } from '../src/deck.ts'
+import { alphabet, byWord, cards, levels } from '../src/deck.ts'
 import {
   count, displayGate, equation, filled, has, pairedRows, readingParts, validMarkers, validSnapshot, type View,
 } from '../src/display.ts'
 import {
   advance, answer, buildAt, changeDots, checkGuess, checkOrCompare, countOn, current, home, initial,
-  markLater, operands, cardNumber, play, predict, publicView, review, selectSound, snapshot, start, toggle, typeNumber, undo, validSave, withNameWords,
+  markLater, operands, cardNumber, play, predict, publicView, review, selectSound, snapshot, start, toggle, typeNumber, undo, validSave, withAbcWords, withNameWords,
   type AddTurn, type Game, type MakeTurn,
 } from '../src/game.ts'
 
@@ -317,7 +317,191 @@ test('The Name It preference follows the host across sets, reviews and retries, 
   assert.deepEqual(publicView(start(home(reading),'name',0,'dog')),publicView(first))
 })
 
-for (const mode of ['name','read','make','add'] as const) {
+test('ABC follows A to Z from any chosen letter, including after a save and a full cycle', () => {
+  const letters = [...'abcdefghijklmnopqrstuvwxyz']
+  assert.deepEqual(levels.abc[0].items, letters)
+  assert.deepEqual(new Set(levels.abc[1].items), new Set(letters))
+  assert.deepEqual(new Set(alphabet.keys()), new Set(letters))
+  assert.deepEqual(publicView(start(initial,'abc',0)), {kind:'abc',letter:'a',image:'p29'})
+  for (const [offset, first] of letters.entries()) {
+    let game = start(initial,'abc',0,first)
+    for (let i = 0; i < 53; i++) {
+      const letter = letters[(offset+i) % letters.length]
+      assert.equal(current(game.run!), letter)
+      assert.equal(cardNumber(game.run!), i+1)
+      if (i === 25) {
+        game = JSON.parse(JSON.stringify(game))
+        assert.ok(validSave(game))
+      }
+      game = advance(game)
+    }
+    const done = advance(start(initial,'abc',0,first),'finish')
+    const extra = start(done,'abc',0,undefined,1)
+    assert.equal(current(extra.run!), letters[(offset+1) % letters.length])
+    assert.equal(current(start(done,'abc',0).run!), 'a')
+  }
+})
+
+test('Mix it up shuffles the alphabet while keeping the chosen first letter', t => {
+  t.mock.method(Math, 'random', () => 0.5)
+  const ordered = start(initial,'abc',0,'m')
+  const mixed = start(initial,'abc',1,'m')
+  assert.equal(current(mixed.run!), 'm')
+  assert.notDeepEqual(mixed.run!.deck, ordered.run!.deck)
+  assert.deepEqual(new Set(mixed.run!.deck), new Set(ordered.run!.deck))
+})
+
+test('ABC shares a letter and picture before reveal and adds only its matching word on reveal', () => {
+  for (const [letter, {image, word}] of alphabet) {
+    assert.equal(word[0], letter)
+    assert.ok(existsSync('public/art/' + image + '.webp'))
+    const game = start(initial,'abc',1,letter)
+    const hidden = {kind:'abc', letter, image}
+    assert.deepEqual(publicView(game), hidden)
+    assert.deepEqual(snapshot(withNameWords(game,false)), snapshot(game))
+    assert.ok(validSnapshot(snapshot(game)))
+    const shown = play(game,{mode:'abc', revealed:true})
+    assert.deepEqual(publicView(shown), {...hidden,word})
+    assert.ok(validSnapshot(snapshot(shown)))
+    const saved = JSON.parse(JSON.stringify(shown))
+    assert.ok(validSave(saved))
+    assert.deepEqual(publicView(saved), {...hidden,word})
+    assert.deepEqual(publicView(advance(saved,'repeat')),hidden)
+  }
+  const game = start(initial,'abc',0)
+  const card = {kind:'abc',letter:'a',image:'p29'}
+  for (const patch of [
+    {letter:'A'}, {letter:'ab'}, {letter:'3'}, {letter:null}, {letter:''},
+    {image:'p185'}, {image:'../a'}, {word:undefined}, {word:null}, {word:42},
+    {word:'ball'}, {word:'Apple'}, {word:'a-b'}, {word:'a'.repeat(11)}, {prompt:'apple'},
+  ]) assert.equal(validSnapshot({...snapshot(game),view:{...card,...patch}}),false)
+})
+
+test('The ABC preference updates the current letter and stays independent of Name It', () => {
+  const game = start(initial,'abc',0)
+  const apple = {kind:'abc',letter:'a',image:'p29',word:'apple'}
+  assert.equal(withAbcWords(game,false),game)
+  const both = withAbcWords(game,true)
+  assert.equal(withAbcWords(both,true),both)
+  assert.equal(both.roundId,game.roundId)
+  assert.equal(both.revision,game.revision+1)
+  assert.deepEqual(both.run!.turn,{mode:'abc',revealed:false})
+  assert.deepEqual(publicView(both),apple)
+  assert.deepEqual(publicView(advance(both)),{kind:'abc',letter:'b',image:'p06',word:'ball'})
+  assert.deepEqual(publicView(review(advance(markLater(both),'finish'))),apple)
+  assert.ok(validSave(both))
+  assert.equal(validSave({...both,showAbcWordWithPicture:'no'}),false)
+  const reset = withAbcWords(play(both,{mode:'abc',revealed:true}),false)
+  assert.deepEqual(publicView(reset),publicView(game))
+  const naming = start(home(withNameWords(both,false)),'name',0,'dog')
+  assert.equal(publicView(naming).kind,'picture')
+  assert.deepEqual(snapshot(withAbcWords(naming,false)),snapshot(naming))
+  assert.deepEqual(publicView(start(home(naming),'abc',0)),apple)
+})
+
+test('ABC restores a finite review in marked order and rejects invalid saves', () => {
+  let game = start(initial,'abc',0,'y')
+  game = markLater(advance(markLater(game)))
+  game = markLater(advance(advance(game)))
+  const retry = review(advance(game,'finish'))
+  assert.deepEqual(retry.run!.deck, ['y','z','b'])
+  assert.ok(validSave(retry))
+  assert.deepEqual(publicView(advance(advance(advance(retry)))), {kind:'finish'})
+  const run = game.run!
+  for (const patch of [
+    {turn:{mode:'abc',revealed:'yes'}}, {turn:{mode:'abc',revealed:false,word:'ball'}},
+    {level:2}, {cardNumber:undefined}, {deck:['a','b']}, {deck:[...run.deck].reverse()},
+    {deck:['Y',...run.deck.slice(1)]}, {revisit:['apple']},
+  ]) assert.equal(validSave({...game,run:{...run,...patch}}),false)
+})
+
+test('Number Blocks counts from any starting number through 10 and wraps to 1', () => {
+  const keys = Array.from({length:10}, (_, i) => String(i + 1))
+  assert.deepEqual(levels.blocks[0].items, keys)
+  assert.deepEqual(new Set(levels.blocks[1].items), new Set(keys))
+  assert.deepEqual(publicView(start(initial,'blocks',0)), {kind:'blocks',number:1})
+  for (const [offset,first] of keys.entries()) {
+    let game = start(initial,'blocks',0,first)
+    for (let i = 0; i <= 20; i++) {
+      const number = (offset + i) % 10 + 1
+      assert.deepEqual(game.run!.turn, {mode:'blocks'})
+      assert.deepEqual(publicView(game), {kind:'blocks',number})
+      assert.equal(current(game.run!), String(number))
+      assert.equal(cardNumber(game.run!), i+1)
+      if (number === 10) {
+        game = JSON.parse(JSON.stringify(game))
+        assert.ok(validSave(game))
+      }
+      game = advance(game)
+    }
+    const done = advance(start(initial,'blocks',0,first),'finish')
+    const extra = start(done,'blocks',0,undefined,1)
+    assert.equal(current(extra.run!), keys[(offset+1)%10])
+    assert.equal(current(start(done,'blocks',0).run!), '1')
+  }
+})
+
+test('Number Blocks shuffles, reviews in marked order, and rejects extra turn and display fields', t => {
+  t.mock.method(Math,'random',() => 0.5)
+  const mixed = start(initial,'blocks',1,'9')
+  const game = start(initial,'blocks',0,'9')
+  assert.equal(current(mixed.run!), '9')
+  assert.notDeepEqual(mixed.run!.deck, game.run!.deck)
+  const marked = markLater(advance(advance(markLater(game))))
+  const retry = review(advance(marked,'finish'))
+  assert.deepEqual(retry.run!.deck, ['9','1'])
+  assert.ok(validSave(retry))
+  assert.deepEqual(publicView(advance(advance(retry))), {kind:'finish'})
+  const run = game.run!
+  for (const patch of [
+    {turn:{mode:'blocks',revealed:true}}, {turn:{mode:'blocks',number:4}}, {level:4},
+    {cardNumber:undefined}, {deck:['1','2']}, {deck:[...run.deck].reverse()},
+    {deck:['0',...run.deck.slice(1)]}, {revisit:['11']},
+  ]) assert.equal(validSave({...game,run:{...run,...patch}}),false)
+  const base = snapshot(game)
+  for (const number of [0,11,-1,NaN,Infinity,1.5,'1',null,undefined]) {
+    assert.equal(validSnapshot({...base,view:{kind:'blocks',number}}),false)
+  }
+  assert.equal(validSnapshot({...base,view:{...base.view,word:'nine'}}),false)
+})
+
+test('Dice wrap after 12 while the original blocks wrap after 10', t => {
+  t.mock.method(Math,'random',() => 0.5)
+  const keys = Array.from({length:12}, (_, i) => String(i + 1))
+  assert.deepEqual(levels.blocks[2].items, keys)
+  assert.deepEqual(new Set(levels.blocks[3].items), new Set(keys))
+  for (const level of [0,1]) {
+    const blocks = start(initial,'blocks',level,'10')
+    assert.deepEqual(publicView(blocks), {kind:'blocks',number:10})
+    assert.equal(validSave({...blocks,run:{...blocks.run!,cardNumber:0,deck:['11']}}),false)
+    let dice = start(initial,'blocks',level+2,'11')
+    assert.equal(current(dice.run!), '11')
+    if (level === 1) assert.notDeepEqual(dice.run!.deck,start(initial,'blocks',2,'11').run!.deck)
+    for (let i=0; i<25; ++i) {
+      const number = Number(current(dice.run!))
+      if (level === 0) assert.equal(number, (10+i)%12+1)
+      assert.deepEqual(publicView(dice), {kind:'blocks',number,dice:true})
+      assert.ok(validSnapshot(snapshot(dice)))
+      assert.ok(validSave(dice))
+      dice = advance(dice)
+    }
+    const retry = review(advance(markLater(dice),'finish'))
+    assert.deepEqual(publicView(retry), publicView(dice))
+  }
+  const ordered = start(initial,'blocks',2)
+  const run = ordered.run!
+  assert.equal(validSave({...ordered,run:{...run,deck:[...run.deck].reverse()}}),false)
+  assert.equal(validSave({...ordered,run:{...run,turn:{mode:'blocks',dice:true}}}),false)
+  const base = snapshot(ordered)
+  for (const number of [0,13,10.5,'11',undefined]) {
+    assert.equal(validSnapshot({...base,view:{...base.view,number}}),false)
+  }
+  for (const dice of [false,undefined,null,0,1,'true',{}]) {
+    assert.equal(validSnapshot({...base,view:{...base.view,dice}}),false)
+  }
+})
+
+for (const mode of ['name','abc','blocks','read','make','add'] as const) {
   test(mode + ' deals every card once per pass, resets each turn and finishes only on request', () => {
     for (const [level, {items}] of levels[mode].entries()) {
       const first = items.at(-1)!
@@ -342,8 +526,8 @@ for (const mode of ['name','read','make','add'] as const) {
           previous = current(run)
           seen.add(previous)
           const t = run.turn
-          const played = play(game, t.mode === 'name' || t.mode === 'read' ? { ...t, revealed: true }
-            : t.mode === 'make' ? toggle(t, 2) : predict(t, '1'))
+          const played = play(game, t.mode === 'make' ? toggle(t, 2) : t.mode === 'add' ? predict(t, '1')
+            : t.mode === 'blocks' ? t : { ...t, revealed: true })
           const repeated = advance(played, 'repeat')
           assert.equal(current(repeated.run!), previous)
           assert.equal(cardNumber(repeated.run!), cardNumber(run))
@@ -395,7 +579,7 @@ test('Invalid or stale messages cannot replace the current display or disclose a
   const invalid = [
     null, 'no', { ...base, version: 2 }, { ...base, revision: -1 }, { ...base, roundId: NaN },
     { ...base, deck: ['fish'] }, ...[
-      { kind: 'picture', image: '../bad' }, { kind: 'picture', image: 'p181' },
+      { kind: 'picture', image: '../bad' }, { kind: 'picture', image: 'p185' },
       { kind: 'picture', image: 'p02', word: 'dog' }, { kind: 'word', word: 'fish', image: 'p03' },
       { kind: 'word', word: 'x'.repeat(30) }, { kind: 'word', word: 'sun', highlight: [0,4] },
       { kind: 'make', target: 11, dots: 1, checked: true },

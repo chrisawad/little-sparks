@@ -10,6 +10,7 @@ export function padFor(game:Game): Pad {
   const run = game.run
   if (!run || run.done) return 'watch'
   const t = run.turn
+  if (t.mode === 'abc' || t.mode === 'blocks') return 'watch'
   if (t.mode === 'name' || t.mode === 'read') return t.revealed ? 'watch' : 'talk'
   if (t.mode === 'make') {
     const solved = t.checked && count(t.dots) === Number(current(run))

@@ -21,6 +21,7 @@ The menu and sheets 1–5 each supplied four transparent 627 × 627 WebP files. 
 | sheet12.png | p121.webp through p140.webp | bicycle, scooter, tractor, taxi, ambulance, helicopter, rocket, boat, wagon, motorcycle, tree, flower, leaf, mushroom, cloud, moon, star, rainbow, snowman, kite |
 | sheet13.png | p141.webp through p160.webp | shirt, pants, dress, skirt, coat, boots, mittens, scarf, glasses, shorts, drum, guitar, piano, trumpet, blocks, doll, puzzle, crayon, balloon, robot |
 | sheet14.png | p161.webp through p180.webp | whale, dolphin, shark, octopus, crab, lobster, jellyfish, seal, seahorse, starfish, nest, spider, snail, ant, worm, bird, cactus, acorn, tent, shovel |
+| abc.png | p181.webp through p184.webp and abc.webp | Igloo, queen, umbrella, xylophone and menu letters. The spare quilt is unused. |
 | scenery.png | meadow.webp | Sky and meadow |
 
 Fredoka and Nunito variable Latin fonts and Andika Bold Latin come from Fontsource 5.3.1. The WOFF2 files and their SIL Open Font License texts are in [public/fonts](public/fonts). Icons on the controller come from lucide-react.
@@ -166,6 +167,14 @@ The final edit used an upright mop as its reference.
 #### Rug (`p54.webp`)
 
     Rework this toddler flashcard to show a very recognizable Persian-style living room AREA RUG lying flat on the floor, seen from above at a gentle perspective. Replace all the simple horizontal stripes with a rich red carpet field, one big centered ornate gold and ivory diamond medallion, matching floral corners and a navy patterned border all around. The rug is wide horizontally, about 1.55 times as wide as it appears tall. Short cream fringe on the left and right short ends ONLY. Keep the design bold and simple enough to read at small size. Show its short thick pile and bound edge. A complete single rug in a square image, fills 85% of width with transparent margins. Same friendly soft gouache and colored pencil texture. Isolated on TRUE TRANSPARENT background. No visible floor, no other items, no shadows or furniture, no text, no logos, no face.
+
+### ABC illustrations
+
+The built-in image generator supplied four new ABC examples and the menu illustration. The other 22 examples use existing pictures. Number Blocks uses the existing `p155.webp` on the menu. The game draws individual blocks and die faces to match the current number.
+
+    Create a crisp transparent PNG sprite sheet with exactly 6 completely independent cutout illustrations for the Little Sparks preschool picture-book game in a strict THREE columns by TWO rows landscape 3:2 grid. Equal square cells. Each whole illustration is centered inside its own cell with about 12% clear margin on all edges of that cell. Total transparency between objects, absolutely no panels or grid lines, background, cast shadows, ground or scenery. Bright natural colors, softly painted gouache and colored pencil texture, simple friendly rounded shapes with tactile shading, warm light from upper left, clean edges. The six separate illustrations, in reading order, are as follows.
+    Top left: one small domed white snow block igloo with an arched entry passage, soft powder blue shading between individual ice bricks and a dark blue entrance. Top center: one friendly smiling adult storybook queen with warm brown skin, brown curly hair, a clearly visible large gold crown, and a full purple gown, entire figure. Original design, no existing character. Top right: one open bright scarlet and yellow curved umbrella with a blue hooked handle, no rain.
+    Bottom left: one colorful classic wooden toy XYLOPHONE with a graduated rainbow row of 8 colored bars, two small wooden mallets resting on it, at a slight angle. Bottom center: a single lively grouped illustration of the three large clearly legible chunky freestanding uppercase letters 'ABC' together in this exact order on a gentle upward arc with a coral A, sunny yellow B, and sky-blue C. Each like a painted wooden toy, thick rounded bevels. Bottom right: one folded square patchwork quilt made with small colorful fabric squares and a stitched blue hem. No text except the requested ABC, no numbers or symbols, no faces on inanimate objects. Make the margins between all six images generous even if that requires slightly smaller objects. Each is centered separately on true transparent alpha.
 
 ### Meadow
 

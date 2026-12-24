@@ -48,6 +48,8 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
 .skip:not(:focus) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0 }
 [data-game="name"] { --accent: #b94a24; --deep: #913919; --soft: #ffead6; --bottom: #f7b786; --pale: #fff1e2 }
 [data-game="read"] { --accent: #6e4cbc; --deep: #553095; --soft: #e9e1ff; --bottom: #bfa8ee; --pale: #f1ecff }
+[data-game="abc"] { --accent: #ad345f; --deep: #85224e; --soft: #ffdeeb; --bottom: #f2a7bd; --pale: #fff0f5 }
+[data-game="blocks"] { --accent: #1e60a9; --deep: #194d88; --soft: #d6ecff; --bottom: #89bde7; --pale: #e8f5ff }
 [data-game="make"] { --accent: #057763; --deep: #085f56; --soft: #cdf5e9; --bottom: #7ccfb9; --pale: #def9f2 }
 [data-game="add"] { --accent: #946005; --deep: #744508; --soft: #ffedb3; --bottom: #efc265; --pale: #fff5ce }
 .app {
@@ -216,7 +218,7 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
   letter-spacing: -.018em;
   text-wrap: balance;
 }
-[data-game="make"] .tile-copy strong { font-size: clamp(1.28rem, .54rem + 3.7cqw, 1.8rem) }
+:is([data-game="make"],[data-game="blocks"]) .tile-copy strong { font-size: clamp(1.28rem, .54rem + 3.7cqw, 1.8rem) }
 .tile-copy > span { color: #3f5064; font-size: clamp(.94rem, .62rem + 1.7cqw, 1.16rem); font-weight: 770 }
 .go {
   display: grid;
@@ -278,7 +280,7 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
   .go { display: none }
   .tile-copy { width: 100%; gap: .3rem }
   .tile-copy strong { font-size: clamp(1.38rem, 15cqw, 1.9rem) }
-  [data-game="make"] .tile-copy strong { font-size: clamp(1.06rem, 10.9cqw, 1.6rem) }
+  :is([data-game="make"],[data-game="blocks"]) .tile-copy strong { font-size: clamp(1.06rem, 10.9cqw, 1.6rem) }
   .tile-copy > span { font-size: clamp(.82rem, 8.1cqw, 1rem); text-wrap: balance }
   .landing-actions { margin-top: 1.45rem }
   .how { padding-inline: 1rem }
@@ -451,7 +453,7 @@ button:active:not(:disabled), a:active { transform: translateY(2px) }
   .game-tile img { width: 3rem; max-height: none }
   .game-tile .go { display: none }
   .tile-copy { width: 100% }
-  .tile-copy strong, [data-game="make"] .tile-copy strong { font-size: 1.2rem }
+  .tile-copy strong, :is([data-game="make"],[data-game="blocks"]) .tile-copy strong { font-size: 1.2rem }
 }
 
 /* Keep every menu tool named, even when the installation action goes away. */

@@ -4,7 +4,7 @@ import { levels, type Operation } from './deck.ts'
 import { home, open, type Game, type Run } from './game.ts'
 import { screenHistory } from './history.ts'
 
-const dialogs = ['name','read','make','add','subtraction','mixed','help','install','settings','family','endRoom','pair','tv','browser'] as const
+const dialogs = ['name','read','abc','blocks','make','add','subtraction','mixed','help','install','settings','family','endRoom','pair','tv','browser'] as const
 export type Modal = typeof dialogs[number]
 type Screen = Modal | 'play' | 'finish'
 const pages = screenHistory<Screen>('phone', [...dialogs, 'play', 'finish'])

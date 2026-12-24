@@ -3,7 +3,7 @@ import { moreAnimals, moreFood } from './name-animals-food.ts'
 import { moreHome, moreVehicles, moreOutside } from './name-home-outside.ts'
 import { clothes, playtime, seaAnimals, nature } from './name-play-nature.ts'
 
-export type Activity = 'name' | 'read' | 'make' | 'add'
+export type Activity = 'name' | 'read' | 'abc' | 'blocks' | 'make' | 'add'
 const vowels = ['a', 'e', 'i', 'o', 'u'] as const
 type ShortVowel = typeof vowels[number]
 export type Card = {
@@ -303,13 +303,26 @@ export const cards: Card[] = [
 ]
 
 export const byWord = new Map(cards.map(card => [card.word, card]))
+// Four pictures belong only to ABC. Keep the naming and reading decks intact.
+const examples: (string | Pick<Card, 'word' | 'image'>)[] = [
+  'apple', 'ball', 'cat', 'dog', 'elephant', 'fish', 'goat', 'hat',
+  {word:'igloo', image:'p181'}, 'jam', 'kite', 'lion', 'moon', 'nest', 'octopus', 'pig',
+  {word:'queen', image:'p182'}, 'rabbit', 'sun', 'turtle', {word:'umbrella', image:'p183'},
+  'van', 'whale', {word:'xylophone', image:'p184'}, 'yogurt', 'zebra',
+]
+export const alphabet = new Map<string, Pick<Card, 'word' | 'image'>>(examples.map(example => {
+  const card = typeof example === 'string' ? byWord.get(example)! : example
+  return [card.word[0], { word: card.word, image: card.image }]
+}))
 export const activities = {
   name: { title: 'Name It', label: 'Say what you see', prompt: 'A point, a sound or a word all count. Play until you tap Finish.' },
   read: { title: 'Read It', label: 'Sound out words', prompt: 'Pick sounds your reader knows.' },
+  abc: { title: 'ABC', label: 'Meet the letters', prompt: 'Find the big and little letters. Tap the picture to see the word.' },
+  blocks: { title: 'Number Blocks', label: 'Count the blocks', prompt: 'Point to the number and count the blocks together. Tap once to move on.' },
   make: { title: 'Make the Number', label: 'Count and place dots', prompt: 'Tap or drag to add dots. Tap a dot to remove it. Any arrangement works.' },
   add: { title: 'Add It Up', label: 'Add and subtract', prompt: 'Tap or drag to add diamonds. Type your answer or say it aloud.' },
 } as const
-export type Level = { label: string, hint: string, items: string[], letters?: string, vowel?: ShortVowel, operation?: Operation }
+export type Level = { label: string, hint: string, items: string[], letters?: string, vowel?: ShortVowel, operation?: Operation, dice?: true }
 const names = (group: Card[]) => group.map(c => c.word)
 const words = (choose: (card: Card) => boolean) => names(cards.filter(choose))
 const readingWords = words(c => !!c.reading)
@@ -382,6 +395,16 @@ export const levels: Record<Activity, Level[]> = {
     { label: 'Double letters', hint: 'Try ll and gg', letters: 'll', items: words(c => c.reading?.level === 'double') },
     { label: 'Starting blends', hint: 'Try fr, br and tr', letters: 'fr', items: ['frog','brush','truck'] },
     { label: 'All words', hint: `Mix all ${readingWords.length} words`, letters: 'az', items: readingWords },
+  ],
+  abc: [
+    { label: 'A to Z', hint: 'In order', items: [...alphabet.keys()] },
+    { label: 'Mix it up', hint: 'In a different order', items: [...alphabet.keys()] },
+  ],
+  blocks: [
+    { label: '1 to 10', hint: 'In order', items: range(1, 10) },
+    { label: 'Mix it up', hint: 'In a different order', items: range(1, 10) },
+    { label: '1 to 12', hint: 'In order', items: range(1, 12), dice: true },
+    { label: 'Mix it up', hint: 'In a different order', items: range(1, 12), dice: true },
   ],
   make: [
     { label: '1 to 3', hint: 'Count a small group', items: range(1, 3) },
