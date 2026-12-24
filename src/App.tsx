@@ -21,7 +21,7 @@ const games: Activity[] = ['name', 'read', 'abc', 'blocks', 'make', 'add']
 const kidsKey = 'little-sparks.kids-mode.v1'
 
 function readKidsMode() {
-  try { return localStorage.getItem(kidsKey) === 'on' } catch { return false }
+  try { return localStorage.getItem(kidsKey) !== 'off' } catch { return true }
 }
 
 function Brand() {

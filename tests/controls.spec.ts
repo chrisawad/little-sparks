@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { button, cell, choose, expectNumberKeys, noOverflow, observeRetries, press, preview, visibleCounters } from './helpers.ts'
+import { grownUpState, button, cell, choose, expectNumberKeys, noOverflow, observeRetries, press, preview, visibleCounters } from './helpers.ts'
 
-test.use({ hasTouch:true })
+test.use({ hasTouch:true, storageState: grownUpState })
 
 const radio = (page: Page,name: string) => page.getByRole('radio',{name,exact:true})
 async function math(page: Page, op:'Subtraction'|'Mixed', first: string) {

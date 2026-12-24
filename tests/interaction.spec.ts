@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { button, cell, choose, letter, nextSound, press, preview } from './helpers.ts'
+import { grownUpState, button, cell, choose, letter, nextSound, press, preview } from './helpers.ts'
+
+test.use({ storageState: grownUpState })
 
 // A Gray-code walk changes exactly one cell at a time. Collect the board from
 // the actual preview DOM, independently of the phone reducer and bit counter.

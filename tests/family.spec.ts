@@ -1,7 +1,9 @@
 import { test, expect, type Browser, type Page } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 import type { ChildView } from '../src/family/protocol.ts'
-import { button, cell, choose, clickPicture, expectNumberKeys, letter, nextSound, noOverflow, observeRetries, press, preview, settingsOnRight, visibleCounters } from './helpers.ts'
+import { grownUpState, button, cell, choose, clickPicture, expectNumberKeys, letter, nextSound, noOverflow, observeRetries, press, preview, settingsOnRight, visibleCounters } from './helpers.ts'
+
+test.use({ storageState: grownUpState })
 
 async function start(page:Page) {
   await press(page,'Family room')

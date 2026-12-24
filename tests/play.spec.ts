@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { button, cell, choose, clickPicture, expectNumberKeys, letter, nextSound, noOverflow, press, preview, visibleCounters } from './helpers.ts'
+import { grownUpState, button, cell, choose, clickPicture, expectNumberKeys, letter, nextSound, noOverflow, press, preview, visibleCounters } from './helpers.ts'
+
+test.use({ storageState: grownUpState })
 
 test('The picture menus let a child choose a game, a set, and a card without giving away reading pictures', async ({page}) => {
   await page.goto('/')
@@ -70,6 +72,7 @@ test('ABC starts with both letter cases, reveals on tap and remembers its own pr
   await abc.check()
   await name.uncheck()
   await press(page,'Close')
+  await expect(page.locator('dialog')).toHaveCount(0)
   await expect(card.locator('.abc-word')).toHaveText('ball')
   await page.reload()
   await expect(card.locator('.abc-word')).toHaveText('ball')

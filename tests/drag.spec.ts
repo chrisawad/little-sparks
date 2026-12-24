@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { button, cell, choose, press, visibleCounters } from './helpers.ts'
+import { grownUpState, button, cell, choose, press, visibleCounters } from './helpers.ts'
 
-test.use({ hasTouch:true, isMobile:true })
+test.use({ hasTouch:true, isMobile:true, storageState: grownUpState })
 
 // Use native touch dispatch so the browser decides when to scroll, cancel a
 // pointer or synthesize a click. Event handlers alone cannot exercise that.

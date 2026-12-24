@@ -32,7 +32,7 @@ In **Add It Up**, a correct number on any device immediately fills in missing di
 
 The gear changes which side the board occupies beside the keys. Back closes settings first. Back from the game asks before leaving. Choose **Stay** to keep playing.
 
-**Kids mode** is a preference on the main phone. Switch modes beside Settings, even while hosting. In either mode, the host controls **Name It** word visibility, reveals **Read It** pictures and chooses when to move on. Switch to grown-up mode for prompts and guesses.
+**Kids mode** is the default on the main phone. Switch modes beside Settings, even while hosting. Your device remembers your choice across games. In either mode, the host controls **Name It** word visibility, reveals **Read It** pictures and chooses when to move on. Switch to grown-up mode for prompts and guesses.
 
 If a child’s connection drops, everyone else can keep playing. Reopen the same tab to reclaim a symbol. If the parent refreshes, the game and room resume from tab storage when available. After waking a device, allow a moment to reconnect before tapping **Try again**. Ending the room clears child screens and browser displays. The parent’s card and any direct Chromecast connection continue. The last child explicitly leaving also ends the room.
 

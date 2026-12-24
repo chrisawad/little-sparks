@@ -2,7 +2,9 @@ import { test, expect } from '@playwright/test'
 import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { WebSocket } from 'ws'
-import { button, cell, choose, clickPicture, press, visibleCounters } from './helpers.ts'
+import { grownUpState, button, cell, choose, clickPicture, press, visibleCounters } from './helpers.ts'
+
+test.use({ storageState: grownUpState })
 
 const host = 'http://127.0.0.1:4218'
 

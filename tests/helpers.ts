@@ -1,6 +1,16 @@
 import { expect, type Page } from '@playwright/test'
 import type { Activity } from '../src/deck.ts'
 
+// Suites exercising prompts, Cast controls and family guesses use a device
+// whose owner has already chosen grown-up mode. Fresh devices start in Kids mode.
+export const grownUpState = {
+  cookies: [],
+  origins: [4216,4217,4218,4220].map(port => ({
+    origin: 'http://127.0.0.1:' + port,
+    localStorage: [{ name: 'little-sparks.kids-mode.v1', value: 'off' }],
+  })),
+}
+
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 export const press = (page: Page, name: string) => button(page, name).click()
 export async function expectNumberKeys(page: Page) {

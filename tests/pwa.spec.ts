@@ -23,7 +23,8 @@ test('Install starts the menu header and Settings stays on the right in a game a
   }
   await checkLayout('Install')
   await page.setViewportSize({width:320,height:568})
-  await expect(bar.locator('button span:visible')).toHaveText(['Install','Family',/TV|Cast/,'Help','Kids','Settings'])
+  await expect(bar.locator('button span:visible')).toHaveText(['Install','Family',/TV|Cast/,'Help','Grown-up','Settings'])
+  await press(page,'Switch to grown-up mode')
   await choose(page,'make','6')
   await expect(bar.locator('.wordmark')).toHaveText('Little Sparks')
   await expect(button(page,'Install')).toHaveCount(0)
@@ -234,6 +235,7 @@ test.describe('PWA release lifecycle', () => {
       await page.goto(releases.url)
       await page.waitForFunction(() => !!navigator.serviceWorker.controller)
       await expect(page.locator('.update-notice')).toHaveCount(0)
+      await press(page,'Switch to grown-up mode')
       await choose(page,'name','lion')
       await press(page,'Again later')
       for (let i = 0; i < 3; i++) await press(page,'Skip')

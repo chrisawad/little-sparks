@@ -1,6 +1,8 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { namespace, validSnapshot, type Snapshot } from '../src/display.ts'
-import { button, cell, choose, clickPicture, expectNumberKeys, letter, nextSound, noOverflow, press, settingsOnRight, visibleCounters } from './helpers.ts'
+import { grownUpState, button, cell, choose, clickPicture, expectNumberKeys, letter, nextSound, noOverflow, press, settingsOnRight, visibleCounters } from './helpers.ts'
+
+test.use({ storageState: grownUpState })
 
 const origin = 'http://127.0.0.1:4217'
 const senderPath = '**/cv/js/sender/v1/cast_sender.js*'
