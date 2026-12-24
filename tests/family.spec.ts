@@ -364,10 +364,15 @@ test('Number Blocks follows the host on child and TV screens without guest contr
       await expect(child.locator('.child-game[data-game=blocks] h1')).toHaveText('Number Blocks')
       await expect(child.locator('.board button,.controls,.board-action')).toHaveCount(0)
       await expect(button(child,'Help')).toHaveCount(0)
+      const color = await page.locator('.blocks-number').evaluate(node => getComputedStyle(node).color)
       for (const screen of [page,child,tv]) {
         const card = screen.locator('.screen.blocks')
         await expect(card.locator('.blocks-number')).toHaveText(String(number))
+        await expect(card.locator('.blocks-number')).toBeVisible()
         await expect(card.locator('.unit-block')).toHaveCount(number)
+        await expect(card.locator('.unit-block').last()).toBeVisible()
+        await expect(card.locator('.blocks-number')).toHaveCSS('color',color)
+        await expect(card.locator('.unit-block').last()).toHaveCSS('background-color',color)
       }
     }
     await expectBlocks(1)
@@ -375,6 +380,10 @@ test('Number Blocks follows the host on child and TV screens without guest contr
     await expectBlocks(1)
     await page.locator('.blocks-card').click()
     await expectBlocks(2)
+    await child.setViewportSize({width:1024,height:768})
+    await press(page,'1 to 10')
+    await press(page,'8')
+    await expectBlocks(8)
     await press(page,'1 to 10')
     await press(page,'Dice faces')
     await press(page,'12')

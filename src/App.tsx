@@ -165,7 +165,8 @@ function SequencePicker({ mode, game, close }: { mode: 'abc' | 'blocks', game: G
     </div>
     <h2>Start with a {letters ? 'letter' : 'number'}</h2>
     <div className="sequence-picker">
-      {first.items.map(item => <button key={item} onClick={() => begin(start(game,mode,first.index,item))}>
+      {first.items.map(item => <button key={item} data-block-count={letters || dice ? undefined : item}
+        onClick={() => begin(start(game,mode,first.index,item))}>
         {letters ? item.toUpperCase() + item : item}
       </button>)}
     </div>

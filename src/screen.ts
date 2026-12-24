@@ -116,6 +116,7 @@ export function renderScreen(root: HTMLElement, view: View | null) {
       break
     }
     case 'blocks':
+      if (!view.dice) stage.dataset.blockCount = String(view.number)
       stage.append(element('span', 'blocks-number', String(view.number)),
         view.dice ? diceFaces(view.number) : blockStacks(view.number))
       break

@@ -173,17 +173,28 @@
   .abc-letters { font-size: min(42cqw, 26cqh) }
   .abc-letters.wide { font-size: min(36cqw, 26cqh) }
 }
+/* The picker, numeral and both stacks share one color for each quantity. */
+[data-block-count="1"]  { --block-color: #d52940 }
+[data-block-count="2"]  { --block-color: #1565c4 }
+[data-block-count="3"]  { --block-color: #a66700 }
+[data-block-count="4"]  { --block-color: #1d7e3e }
+[data-block-count="5"]  { --block-color: #8542d1 }
+[data-block-count="6"]  { --block-color: #cd4c00 }
+[data-block-count="7"]  { --block-color: #c12283 }
+[data-block-count="8"]  { --block-color: #007a7a }
+[data-block-count="9"]  { --block-color: #914b2b }
+[data-block-count="10"] { --block-color: #394774 }
 .screen.blocks {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
   place-items: center;
   padding: 4cqmin;
   gap: 2cqw;
+  color: var(--block-color, var(--blue));
 }
 .blocks-number {
   font: 700 min(32vw, 53vh)/1.1 var(--reading);
   font-size: min(32cqw, 53cqh);
-  color: var(--blue);
   padding-bottom: .13em;
 }
 .dice-faces {
@@ -231,18 +242,13 @@
 }
 .block-stack { display: flex; flex-direction: column-reverse; gap: .022em }
 .unit-block {
-  --paint: #f15d41;
   position: relative;
   width: 1em;
   height: 1em;
   border-radius: .105em;
-  background: linear-gradient(140deg, #ffffff47, transparent 55%, #380e2714), var(--paint);
+  background: linear-gradient(140deg, #ffffff47, transparent 55%, #380e2714), currentColor;
   box-shadow: inset .035em .035em .035em #ffffff5c, inset -.03em -.04em .04em #45234530;
 }
-.unit-block:nth-child(2) { --paint: #2781df }
-.unit-block:nth-child(3) { --paint: #ffb31e }
-.unit-block:nth-child(4) { --paint: #16ac85 }
-.unit-block:nth-child(5) { --paint: #9962e0 }
 .unit-block::after, .unit-block:last-child::before {
   content: '';
   position: absolute;
@@ -251,12 +257,12 @@
 .unit-block::after {
   inset: -.078em -.22em .078em calc(100% - .025em);
   transform: skewY(-33deg);
-  background: linear-gradient(#241a5020, #29164354), var(--paint);
+  background: linear-gradient(#241a5020, #29164354), currentColor;
 }
 .unit-block:last-child::before {
   inset: -.151em -.1em calc(100% - .035em) .11em;
   transform: skewX(-54deg);
-  background: linear-gradient(#ffffff44, #ffffff85), var(--paint);
+  background: linear-gradient(#ffffff44, #ffffff85), currentColor;
 }
 @media (max-aspect-ratio: 1/1) {
   .tv .screen.pair { flex-direction: column-reverse; gap: 2vmin }
