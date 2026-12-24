@@ -76,7 +76,7 @@ The standard production game caches its local cards, fonts and screens after the
 
 **Every game keeps going.** In the standard view, tap **Finish** for a recap. Each picture, word, number or math problem in the chosen group comes up once before the game shuffles again. The first card after a shuffle differs from the one you just saw. To move forward, tap the named picture in **Name It** or the blue **Next card** arrow in the other games. **Skip** moves on without a reveal.
 
-In **Name It**, choose **Animals**, **At home**, **Food**, **Things that go**, **Outside** or **All pictures** for a mix of all 60.
+In **Name It**, choose **Animals**, **At home**, **Food**, **Things that go**, **Outside**, **Clothes**, **Playtime** or **Sea animals**. **All pictures** mixes all 180 cards. Open **Choose the first card** and type part of a word in **Find a picture** to jump to a favorite. Choosing a picture starts its topic.
 
 **Again later** saves a picture or problem for optional review when you finish, even across shuffles. **Repeat** resets the current card. **Revisit** goes through saved cards once. **One more** gives you one extra turn. **Games** returns to the menu. Selecting a different group or set starts a new round.
 

@@ -190,9 +190,21 @@ dialog[data-game=name] .levels, .read-sets { margin-block-start: .9rem; gap: .55
 }
 details { margin-top: .9rem }
 summary { min-height: 44px; padding: .8rem 0; color: var(--deep) }
+.find-picture {
+  width: 100%;
+  min-height: 44px;
+  padding: .65rem 1rem;
+  margin-bottom: .75rem;
+  border: 2px solid #acc7df;
+  border-radius: 1rem;
+  color: var(--deep);
+  background: white;
+  font: inherit;
+}
 .pick-card { display: flex; flex-wrap: wrap; gap: .55rem; padding: .2rem }
 .pick-card button { padding-inline: .8rem }
 dialog:not([data-game=read]) .pick-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(5.3rem,100%), 1fr)) }
+dialog[data-game=name] .pick-card { grid-template-columns: repeat(auto-fit, minmax(min(7rem,100%), 1fr)) }
 .pick-card button:has(img, .mini-frames) { flex-direction: column; padding: .6rem .3rem; gap: .34rem }
 .pick-card img { width: min(100%, 4.5rem); height: auto; aspect-ratio: 1; object-fit: contain }
 [data-game=read] .pick-card button { font: 700 1.2rem/1.25 var(--reading) }

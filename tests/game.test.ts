@@ -226,7 +226,10 @@ test('Each sound step uses only the intended letters, and TV views project only 
   assert.equal(byWord.size, cards.length)
   assert.equal(byWord.get('elephant')?.reading, undefined)
   assert.deepEqual(byWord.get('fish')?.reading?.sounds, ['f','i','sh'])
-  assert.equal(cards.length, 60)
+  assert.equal(cards.length, 180)
+  assert.equal(new Set(cards.map(c => c.image)).size, cards.length)
+  const topics = levels.name.filter((_, i) => i !== 2).flatMap(level => level.items)
+  assert.deepEqual(topics.sort(), [...byWord.keys()].sort())
   const readers = cards.filter(c => c.reading)
   assert.equal(readers.length, 40)
   assert.deepEqual(new Set(levels.read.flatMap(level => level.items)), new Set(readers.map(c => c.word)))
@@ -240,7 +243,7 @@ test('Each sound step uses only the intended letters, and TV views project only 
     assert.ok(card.model.toLowerCase().includes(card.word))
     assert.ok(card.action && card.also.length)
     assert.ok(existsSync('public/art/' + card.image + '.webp'))
-    assert.match(card.image, /^p\d{2}$/)
+    assert.match(card.image, /^p\d{2,3}$/)
     const game = start(initial, 'name', 2, card.word)
     for (const prompt of ['ask','choice','model'] as const) {
       const showing = play(game, { mode: 'name', prompt, revealed: false })
@@ -392,7 +395,7 @@ test('Invalid or stale messages cannot replace the current display or disclose a
   const invalid = [
     null, 'no', { ...base, version: 2 }, { ...base, revision: -1 }, { ...base, roundId: NaN },
     { ...base, deck: ['fish'] }, ...[
-      { kind: 'picture', image: '../bad' }, { kind: 'picture', image: 'p61' },
+      { kind: 'picture', image: '../bad' }, { kind: 'picture', image: 'p181' },
       { kind: 'picture', image: 'p02', word: 'dog' }, { kind: 'word', word: 'fish', image: 'p03' },
       { kind: 'word', word: 'x'.repeat(30) }, { kind: 'word', word: 'sun', highlight: [0,4] },
       { kind: 'make', target: 11, dots: 1, checked: true },

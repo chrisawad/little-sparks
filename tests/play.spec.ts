@@ -10,18 +10,18 @@ test('The picture menus let a child choose a game, a set, and a card without giv
     images.every(image => (image as HTMLImageElement).naturalWidth && image.getBoundingClientRect().width > 100)
   )).toBe(true)
   for (const [mode,selector,count] of [
-    ['name','.set-pictures',6],['read','.letter-tiles',12],['make','.mini-frames',3],['add','.mini-frames',5],
+    ['name','.set-pictures',9],['read','.letter-tiles',12],['make','.mini-frames',3],['add','.mini-frames',5],
   ] as const) {
     await page.locator('[data-game='+mode+'] .game-tile img').click()
     await expect(page.locator('.levels button > '+selector)).toHaveCount(count)
     await page.locator('summary').click()
     if (mode === 'name') {
-      await expect(page.locator('.pick-card img')).toHaveCount(60)
-      await expect(page.locator('.levels strong')).toHaveText(['Animals','At home','Food','Things that go','Outside','All pictures'])
-      await expect(page.locator('.levels')).toContainText('Mix all 60 pictures')
+      await expect(page.locator('.pick-card img')).toHaveCount(180)
+      await expect(page.locator('.levels strong')).toHaveText(['Animals','At home','Food','Things that go','Outside','Clothes','Playtime','Sea animals','All pictures'])
+      await expect(page.locator('.levels')).toContainText('Mix all 180 pictures')
       await expect.poll(() => page.locator('.pick-card img').evaluateAll(images =>
         images.every(image => (image as HTMLImageElement).naturalWidth > 250)
-      )).toBe(true)
+      ),{timeout:15000}).toBe(true)
     }
     if (mode === 'read') {
       await expect(page.locator('dialog img:not(.wordmark img)')).toHaveCount(0)
@@ -158,6 +158,29 @@ test('Show word with picture changes the current card and remembers picture-firs
   } finally { await page.close() }
 })
 
+test('Finding a new picture starts its topic and shows the same card on TV', async ({page}) => {
+  await page.goto('/')
+  const tv = await preview(page)
+  await page.locator('[data-game=name] .game-tile').click()
+  await expect(page.locator('.pick-card img')).toHaveCount(0)
+  await page.locator('summary').click()
+  const search = page.getByRole('searchbox', {name:'Find a picture'})
+  await search.fill('xyz')
+  await expect(page.locator('.pick-card button')).toHaveCount(0)
+  await expect(page.getByText('No pictures found. Try another word.')).toBeVisible()
+  await search.fill('  OCTO')
+  await expect(page.locator('.pick-card button')).toHaveText(['octopus'])
+  await press(page,'octopus')
+  await expect(button(page,'Sea animals')).toBeVisible()
+  await press(page,'Model it')
+  await expect(page.locator('.prompt h2')).toContainText('eight arms')
+  for (const screen of [page,tv]) {
+    await expect(screen.locator('.pair .print')).toHaveText('octopus')
+    await expect(screen.locator('.pair img')).toHaveAttribute('src','./art/p164.webp')
+  }
+  await expect(tv.locator('body')).not.toContainText('eight arms')
+})
+
 test('A whole Food deck, repeat, reload and a reshuffle stay in sync with the TV', async ({page}) => {
   await page.goto('/')
   const tv = await preview(page)
@@ -165,12 +188,13 @@ test('A whole Food deck, repeat, reload and a reshuffle stay in sync with the TV
   await expect(button(page,'Food')).toBeVisible()
   const images = new Set()
   let previous = ''
-  for (let n = 1; n <= 10; n++) {
+  const foodCount = 29
+  for (let n = 1; n <= foodCount + 1; n++) {
     await expect(page.locator('.progress')).toHaveText('Picture ' + n)
     const image = (await page.locator('.live-card img').getAttribute('src'))!
     expect(image).not.toBe(previous)
     previous = image
-    if (n <= 9) images.add(image)
+    if (n <= foodCount) images.add(image)
     await expect(tv.locator('.pair img')).toHaveAttribute('src',image)
     await expect(tv.locator('.pair .print')).toHaveText(await page.locator('.pair .print').innerText())
     if (n === 4) {
@@ -187,7 +211,7 @@ test('A whole Food deck, repeat, reload and a reshuffle stay in sync with the TV
     }
     await clickPicture(page)
   }
-  expect(images.size).toBe(9)
+  expect(images.size).toBe(foodCount)
   await press(page,'Finish')
   await expect(button(page,'Revisit 1 card')).toBeVisible()
   await press(page,'Keep playing')

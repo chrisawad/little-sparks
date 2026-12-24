@@ -1,4 +1,7 @@
 import type { ImageId } from './display.ts'
+import { moreAnimals, moreFood } from './name-animals-food.ts'
+import { moreHome, moreVehicles, moreOutside } from './name-home-outside.ts'
+import { clothes, playtime, seaAnimals, nature } from './name-play-nature.ts'
 
 export type Activity = 'name' | 'read' | 'make' | 'add'
 const vowels = ['a', 'e', 'i', 'o', 'u'] as const
@@ -85,8 +88,8 @@ export const cards: Card[] = [
     reading: { sounds: ['sh', 'e', 'll'], level: 'sh', question: 'Where might you find this shell?' },
   },
   {
-    image: 'p15', word: 'dish', also: ['plate', 'bowl'], choice: 'A dish or a cup?',
-    model: 'An empty dish. Let’s fill it!', action: 'Pretend to put a snack on the dish.',
+    image: 'p15', word: 'dish', also: ['plate', 'dinner plate'], choice: 'A dish or a cup?',
+    model: 'A plate! A plate is a kind of dish.', action: 'Pretend to put a snack on the dish.',
     reading: { sounds: ['d', 'i', 'sh'], level: 'sh', question: 'What snack would fit on this dish?' },
   },
   {
@@ -251,7 +254,7 @@ export const cards: Card[] = [
     reading: { sounds: ['l', 'o', 'g'], level: 'o', question: 'What might live under a log?' },
   },
   {
-    image: 'p52', word: 'mop', also: ['clean', 'broom'], choice: 'A brush or a mop?',
+    image: 'p52', word: 'mop', also: ['clean', 'swish'], choice: 'A brush or a mop?',
     model: 'A mop for cleaning the floor.', action: 'Pretend to mop from side to side.',
     reading: { sounds: ['m', 'o', 'p'], level: 'o', question: 'When might you need a mop?' },
   },
@@ -262,8 +265,8 @@ export const cards: Card[] = [
   },
   {
     image: 'p54', word: 'rug', also: ['carpet', 'mat'], choice: 'A towel or a rug?',
-    model: 'A rug with colorful stripes.', action: 'Find a rug or point to the floor.',
-    reading: { sounds: ['r', 'u', 'g'], level: 'u', question: 'Which stripe on the rug do you like?' },
+    model: 'A red rug on the floor.', action: 'Find a rug or point to the floor.',
+    reading: { sounds: ['r', 'u', 'g'], level: 'u', question: 'What colors can you spot on the rug?' },
   },
   {
     image: 'p55', word: 'tub', also: ['bath', 'bathtub'], choice: 'A tub or a cup?',
@@ -295,6 +298,8 @@ export const cards: Card[] = [
     model: 'A gray rock. It looks heavy!', action: 'Pretend to lift a heavy rock with both hands.',
     reading: { sounds: ['r', 'o', 'ck'], level: 'ck', question: 'What would happen if a rock fell in water?' },
   },
+  ...moreAnimals, ...moreFood, ...moreHome, ...moreVehicles, ...moreOutside,
+  ...clothes, ...playtime, ...seaAnimals, ...nature,
 ]
 
 export const byWord = new Map(cards.map(card => [card.word, card]))
@@ -305,7 +310,8 @@ export const activities = {
   add: { title: 'Add It Up', label: 'Add and subtract', prompt: 'Tap or drag to add diamonds. Type your answer or say it aloud.' },
 } as const
 export type Level = { label: string, hint: string, items: string[], letters?: string, vowel?: ShortVowel, operation?: Operation }
-const words = (choose: (card: Card) => boolean) => cards.filter(choose).map(c => c.word)
+const names = (group: Card[]) => group.map(c => c.word)
+const words = (choose: (card: Card) => boolean) => names(cards.filter(choose))
 const readingWords = words(c => !!c.reading)
 const shortVowel = (vowel: ShortVowel): Level => ({
   label: 'Short ' + vowel, hint: '', vowel, letters: vowel, items: words(c => c.reading?.level === vowel),
@@ -337,21 +343,29 @@ export const levels: Record<Activity, Level[]> = {
   name: [
     { label: 'Animals', hint: 'Pets, farm and wild animals', items: [
       'dog', 'cat', 'fish', 'pig', 'hen', 'elephant', 'bat', 'duck', 'cow', 'horse', 'rabbit', 'frog', 'turtle', 'monkey', 'lion', 'bug',
+      ...names(moreAnimals),
     ] },
     { label: 'At home', hint: 'Everyday things', items: [
       'ball', 'cup', 'hat', 'brush', 'dish', 'pot', 'pen', 'fan', 'shoe', 'sock', 'teddy', 'book',
       'bag', 'bed', 'bib', 'pin', 'mop', 'rug', 'tub', 'bell', 'lock',
+      ...names(moreHome),
     ] },
-    { label: 'All pictures', hint: `Mix all ${cards.length} pictures`, items: words(() => true) },
+    { label: 'All pictures', hint: `Mix all ${cards.length} pictures`, items: names(cards) },
     { label: 'Food', hint: 'Fruit, snacks and more', items: [
       'apple', 'banana', 'strawberry', 'carrot', 'bread', 'egg', 'cheese', 'pizza', 'jam',
+      ...names(moreFood),
     ] },
     { label: 'Things that go', hint: 'Land, sea and sky', items: [
       'bus', 'ship', 'car', 'train', 'airplane', 'truck', 'van',
+      ...names(moreVehicles),
     ] },
     { label: 'Outside', hint: 'Nature and exploring', items: [
       'map', 'sun', 'shell', 'net', 'log', 'hill', 'rock',
+      ...names(moreOutside), ...names(nature),
     ] },
+    { label: 'Clothes', hint: 'Getting dressed', items: names(clothes) },
+    { label: 'Playtime', hint: 'Toys, art and music', items: names(playtime) },
+    { label: 'Sea animals', hint: 'Life in the ocean', items: names(seaAnimals) },
   ],
   // Saved cards refer to level numbers, so append new groups after the original five.
   read: [

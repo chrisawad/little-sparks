@@ -127,7 +127,10 @@ function MiniFrame({ item }: { item: string }) {
 function SetPicture({ mode, index }: { mode: Activity, index: number }) {
   const items = levels[mode][index].items
   if (mode === 'name') {
-    const samples = [['lion', 'duck'], ['book', 'teddy'], ['bus', 'fish'], ['apple', 'banana'], ['truck', 'car'], ['hill', 'sun']][index]
+    const samples = [
+      ['lion', 'duck'], ['book', 'teddy'], ['bus', 'fish'], ['apple', 'banana'], ['truck', 'car'],
+      ['hill', 'sun'], ['shirt', 'boots'], ['drum', 'robot'], ['whale', 'crab'],
+    ][index]
     return <span className="set-pictures" aria-hidden="true">
       {samples.map(word => <img key={word} src={'./art/' + byWord.get(word)!.image + '.webp'} alt="" />)}
     </span>
@@ -160,6 +163,9 @@ function OperationPicker({ selected }: { selected: Operation }) {
 function ChooseLevel({ mode, game, close, operation = 'addition' }: {
   mode: Activity, game: Game, close: () => void, operation?: Operation
 }) {
+  const [showCards, setShowCards] = useState(false)
+  const [search, setSearch] = useState('')
+  const query = search.trim().toLowerCase()
   function pick(level: number, first?: string) {
     begin(start(game, mode, level, first))
   }
@@ -171,8 +177,13 @@ function ChooseLevel({ mode, game, close, operation = 'addition' }: {
   // preserving its saved index and giving specific groups first choice.
   if (mode === 'name') groups.push(...groups.splice(2, 1))
   const firstCards = new Map<string, number>()
-  for (const {items,index} of [...vowels, ...groups]) {
-    for (const item of items) if (!firstCards.has(item)) firstCards.set(item, index)
+  // Keep the full picture collection out of the page until the picker opens.
+  if (showCards) {
+    for (const {items,index} of [...vowels, ...groups]) {
+      for (const item of items) {
+        if (!firstCards.has(item) && item.includes(query)) firstCards.set(item, index)
+      }
+    }
   }
   return <Sheet title={activities[mode].title} mode={mode} close={close}>
     {mode === 'add' && <OperationPicker selected={operation} />}
@@ -194,8 +205,11 @@ function ChooseLevel({ mode, game, close, operation = 'addition' }: {
           {mode !== 'read' && <ChevronRight aria-hidden="true" />}
         </button>)}
     </div>
-    <details>
+    <details onToggle={event => setShowCards(event.currentTarget.open)}>
       <summary>Choose the first card</summary>
+      {mode === 'name' && <input className="find-picture" type="search" placeholder="Find a picture"
+        aria-label="Find a picture" value={search} onChange={event => setSearch(event.target.value)} />}
+      {query && !firstCards.size && <p role="status">No pictures found. Try another word.</p>}
       <div className="pick-card">
         {[...firstCards].map(([key,index]) => {
           const label = mode === 'add' ? problem(...operands(key)) : key

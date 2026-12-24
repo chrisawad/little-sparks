@@ -15,6 +15,12 @@ The menu and sheets 1–5 each supplied four transparent 627 × 627 WebP files. 
 | sheet6.png | p21.webp through p32.webp | Duck, cow, horse, rabbit, frog, turtle, monkey, lion, apple, banana, strawberry, carrot |
 | sheet7.png | p33.webp through p44.webp | Bread, egg, cheese, pizza, car, train, airplane, truck, shoe, sock, teddy, book |
 | sheet8.png | p45.webp through p60.webp | Bag, jam, bed, net, bib, pin, log, mop, bug, rug, tub, van, bell, hill, lock, rock |
+| sheet9.png | p61.webp through p80.webp | sheep, goat, donkey, rooster, chick, mouse, squirrel, fox, bear, deer, zebra, giraffe, tiger, panda, kangaroo, penguin, owl, parrot, bee, butterfly |
+| sheet10.png | p81.webp through p100.webp | pear, orange, grapes, peach, cherries, lemon, pineapple, watermelon, tomato, corn, peas, broccoli, potato, cucumber, cookie, pancake, sandwich, donut, milk, yogurt |
+| sheet11.png | p101.webp through p120.webp | chair, table, sofa, lamp, clock, door, window, pillow, blanket, key, spoon, fork, bowl, bottle, kettle, soap, towel, toothbrush, comb, broom |
+| sheet12.png | p121.webp through p140.webp | bicycle, scooter, tractor, taxi, ambulance, helicopter, rocket, boat, wagon, motorcycle, tree, flower, leaf, mushroom, cloud, moon, star, rainbow, snowman, kite |
+| sheet13.png | p141.webp through p160.webp | shirt, pants, dress, skirt, coat, boots, mittens, scarf, glasses, shorts, drum, guitar, piano, trumpet, blocks, doll, puzzle, crayon, balloon, robot |
+| sheet14.png | p161.webp through p180.webp | whale, dolphin, shark, octopus, crab, lobster, jellyfish, seal, seahorse, starfish, nest, spider, snail, ant, worm, bird, cactus, acorn, tent, shovel |
 | scenery.png | meadow.webp | Sky and meadow |
 
 Fredoka and Nunito variable Latin fonts and Andika Bold Latin come from Fontsource 5.3.1. The WOFF2 files and their SIL Open Font License texts are in [public/fonts](public/fonts). Icons on the controller come from lucide-react.
@@ -88,6 +94,78 @@ Both sheets used this opening paragraph followed by the corresponding rows.
 The built-in image generator edited the van from sheet 8 so children can distinguish it from the yellow school bus. The new 627 × 627 cutout replaces `public/art/p56.webp` in both picture and reading cards.
 
     Edit the attached Little Sparks flashcard illustration. Repaint only the yellow body of this small delivery van in a cheerful, saturated medium cobalt blue. Keep the pale sky-blue glass visibly lighter than the body. Preserve the exact van silhouette, plain solid cargo side panel, wheels, dark bumpers, white headlights, mirrors, three-quarter angle, size, position, and softly textured gouache and colored pencil shading. Keep the square canvas with transparent margins around the whole vehicle. True transparent background, clean edges, no stray marks, no ground, no text, no logo.
+
+### Name It sheets 9–14
+
+The built-in image generator made six transparent sheets of 20 pictures. The game uses individually centered WebP cutouts with transparent padding in `public/art`. Each sheet used this shared prompt followed by its five rows.
+
+    Create a PORTRAIT 4:5 transparent PNG sprite sheet with EXACTLY 20 different flashcard cutouts for the preschool game Little Sparks. Strict grid: FOUR columns across, FIVE horizontal rows down. Each cell is an equal square, and each object is entire and centered at x = 12.5%,37.5%,62.5%,87.5% of image width and y = 10%,30%,50%,70%,90% of image height. Use about 74% of each cell's width or height. Keep wide clear transparent gutters around every object and generous margins on all edges. All 20 individual cutouts are separate on TRUE transparent alpha. No boxes, grid lines, backgrounds, scenery, text, labels, letters, numbers, logos or ground shadows. Match a beautifully illustrated contemporary children's picture book in soft textured gouache and colored pencil. Rounded sculptural shapes, warm light from upper left, tactile painted shading, vibrant natural candy colors, crisp silhouettes, no heavy outlines. Friendly expressive eyes on animals only. No extra objects. Strict reading order, each row contains four subjects from left to right.
+
+#### Sheet 9 (`p61` through `p80`)
+
+    Row 1: fluffy white lamb-like sheep with a dark face; small white goat with short curved horns and beard; gray donkey with long ears and a dark mane; proud rooster with a red comb and colorful tail feathers.
+    Row 2: tiny fluffy yellow chick; small gray mouse with pink ears and a curled thin tail; brown squirrel with a big bushy tail; red fox with white-tipped tail.
+    Row 3: sitting brown bear cub; tan spotted deer fawn; black and white striped zebra; friendly giraffe with a long neck and patches.
+    Row 4: orange tiger with black stripes; cuddly black and white giant panda; kangaroo with a long tail and visible pouch; black and white penguin with orange feet.
+    Row 5: round brown owl with big eyes; colorful red and blue parrot; friendly round yellow and black striped bee with wings; bright orange and turquoise butterfly with spread wings.
+
+#### Sheet 10 (`p81` through `p100`)
+
+    Row 1: single green pear; one round orange citrus fruit with dimpled skin and a green leaf; a bunch of purple grapes; one fuzzy pink peach with central crease and leaf.
+    Row 2: two red cherries joined at the stems; one yellow lemon; one pineapple with a green crown; a juicy triangular red watermelon slice with green rind and black seeds.
+    Row 3: one bright red tomato; yellow corn on the cob partly peeled; open green pea pod with round green peas; one head of broccoli.
+    Row 4: one brown potato with a few eyes; one long green cucumber with a freshly sliced end; one round chocolate chip cookie; one round golden pancake with a little melting butter and syrup.
+    Row 5: one triangular layered sandwich; single pink frosted ring donut with sprinkles; a clear glass full of white milk; small open pot of pink yogurt with a spoon sticking out.
+
+#### Sheet 11 (`p101` through `p120`)
+
+    Row 1: a wooden kitchen chair; small wooden table with four legs and empty top; soft teal sofa; a lit yellow bedside lamp.
+    Row 2: round analog wall clock with two hands and simple dots without numbers; blue wooden front door with a small gold knob in white frame; four pane sky-blue window with white frame and sill; a puffy white pillow with blue piping.
+    Row 3: folded pink blanket with a fringed edge; golden house key; shiny silver spoon; silver fork with four tines.
+    Row 4: empty turquoise cereal bowl; a clear baby bottle with a peach cap and nipple; a round red whistling kettle with a short spout and big handle; a pink bar of soap with a few bubbles.
+    Row 5: a fluffy rolled blue bath towel; a single blue toothbrush with white bristles; a red hair comb with evenly spaced teeth; a straw broom with a long wooden handle.
+
+#### Sheet 12 (`p121` through `p140`)
+
+    Row 1: a red pedal bicycle with two wheels; a blue kick scooter with handlebar and two small wheels; a green farm tractor with giant back tire; a yellow taxi cab with a black checkered stripe and plain roof light.
+    Row 2: white ambulance with blue medical star symbol, red side stripe and emergency lights; orange helicopter with a main rotor and a tail rotor; red and white space rocket blasting upward; a little sailboat with white sails on a blue hull.
+    Row 3: red pull wagon with four black wheels and handle; a blue motorcycle; a leafy green tree with a brown trunk; single pink daisy flower with a stem and leaves.
+    Row 4: one bright green maple leaf; one round red mushroom with white spots and cream stalk; one fluffy puffy white cloud edged in light blue; golden crescent moon.
+    Row 5: gold five-pointed star; a single arched colorful rainbow; snowman with carrot nose and scarf; a multicolor diamond kite with a short ribbon tail.
+
+#### Sheet 13 (`p141` through `p160`)
+
+    Row 1: red short sleeve T-shirt; blue denim long pants; pink short sleeved dress with a full skirt; yellow pleated skirt.
+    Row 2: green warm hooded winter coat with zipper; pair of yellow rain boots; pair of cozy red knitted mittens with thumbs; striped blue scarf with a short fringe.
+    Row 3: blue eyeglasses with clear lenses; green shorts; toy drum with two drumsticks across its top; brown acoustic guitar.
+    Row 4: small black grand piano showing ivory and black keys; a shiny brass trumpet; a small pile of colorful cube wooden building blocks with no markings; a smiling cloth rag doll with brown yarn braids wearing a dress.
+    Row 5: four colorful interlocking assembled jigsaw puzzle pieces; one thick red wax crayon angled diagonally in a blank wrapper; one round red inflated balloon with a tied end and a short string; friendly toy robot with square head, short arms and legs.
+
+#### Sheet 14 (`p161` through `p180`)
+
+    Row 1: a friendly blue whale with a little spout of water; a leaping gray dolphin with clear bottlenose; a gray shark with a tall dorsal fin and a few small white triangle teeth; a happy purple octopus with curled arms.
+    Row 2: a red crab with two large raised pincers and a wide body; an orange lobster with a long segmented tail and two claws; a pink jellyfish with short wavy tentacles; a sitting silvery gray harbor seal with flippers and whiskers.
+    Row 3: one golden seahorse with curled tail; one textured coral orange five-armed starfish; a woven twig bird nest with three small blue eggs; a friendly dark spider with eight legs.
+    Row 4: a little snail with a big spiral shell; a small dark brown ant with three body sections and six legs; pink curved earthworm; a small blue songbird with orange beak and yellow breast.
+    Row 5: a green saguaro cactus with raised arms; a brown acorn with a cap; orange triangular camping tent with open door; a red sand shovel with a D-shaped handle.
+
+### Revised household pictures
+
+The built-in image generator edited the original dish, mop and rug. Both games share the revised pictures in `public/art`.
+
+#### Round dish (`p15.webp`)
+
+    Edit this Little Sparks flashcard into a familiar perfectly ROUND dinner plate seen DIRECTLY from straight above. The outline is a true circle, equal width and height. Make it look like an everyday flat white ceramic dinner plate: a broad decorated raised rim with a bright blue painted border and a few tiny matching blue leaf motifs, a very shallow inner bevel and a large empty flat white center. Keep it clearly distinct from a deep bowl. Make the silhouette clear on a warm white screen. Keep the friendly hand-painted gouache and pencil shading with soft highlights. One plate only, centered in a square image with 8% transparent margins. True transparent background. No food, no utensils, no text, no other objects. No ground shadow.
+
+#### Mop (`p52.webp`)
+
+The final edit used an upright mop as its reference.
+
+    Make a small natural adjustment to this exact Little Sparks cotton string mop illustration. Keep the mop HEAD sitting flat with a horizontal base as if resting on a floor. Keep this handle length and thickness. Gently lean only the straight rigid teal pole about 16 degrees to the RIGHT of vertical, as a person might hold the mop at rest. Top of grip at x=61% y=10%, pivot center at x=44% y=65%. The socket turns slightly with the pole and connects naturally to the big soft cotton head, well balanced, no bend or kink. Keep the big cream string mop head about 45% of canvas width. The whole mop centered on the square canvas with generous transparent margins. Preserve the soft gouache texture, colors and all other details. Transparent background. No person, no text, no visible floor, no shadow or other objects.
+
+#### Rug (`p54.webp`)
+
+    Rework this toddler flashcard to show a very recognizable Persian-style living room AREA RUG lying flat on the floor, seen from above at a gentle perspective. Replace all the simple horizontal stripes with a rich red carpet field, one big centered ornate gold and ivory diamond medallion, matching floral corners and a navy patterned border all around. The rug is wide horizontally, about 1.55 times as wide as it appears tall. Short cream fringe on the left and right short ends ONLY. Keep the design bold and simple enough to read at small size. Show its short thick pile and bound edge. A complete single rug in a square image, fills 85% of width with transparent margins. Same friendly soft gouache and colored pencil texture. Isolated on TRUE TRANSPARENT background. No visible floor, no other items, no shadows or furniture, no text, no logos, no face.
 
 ### Meadow
 
