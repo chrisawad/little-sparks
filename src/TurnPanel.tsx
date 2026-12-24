@@ -88,9 +88,9 @@ function QuantityCard({ game, last }: { game: Game, last: boolean }) {
   const view = publicView(game)
   if (view.kind !== 'blocks') return null
   const cue = last ? 'Tap to finish' : 'Tap for the next number'
-  const unit = view.dice ? 'dot' : 'block'
+  const label = view.dice ? 'Dot count' : 'Block count'
   return <button className="name-card blocks-card" onClick={() => update(advance(game), true)}
-    aria-label={view.number + ' ' + unit + (view.number === 1 ? '' : 's') + '. ' + cue}>
+    aria-label={label + ', ' + view.number + '. ' + cue}>
     <LiveCard view={view} />
     <span className="tap-cue"><Pointer aria-hidden="true" /> <span>{cue}</span></span>
     <BoardIcon kind="next" />

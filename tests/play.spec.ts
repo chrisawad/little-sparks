@@ -120,6 +120,7 @@ test('Number Blocks and Dice faces count the displayed numeral and advance in on
   await press(page,'1 to 10')
   const card = page.locator('.blocks-card')
   for (let n = 1; n <= 10; n++) {
+    await expect(card).toHaveAccessibleName('Block count, ' + n + '. Tap for the next number')
     await expect(card.locator('.blocks-number')).toHaveText(String(n))
     await expect(card.locator('.blocks-number')).toHaveCSS('color',colors[n-1])
     await expect(card.locator('.unit-block')).toHaveCount(n)
@@ -139,6 +140,7 @@ test('Number Blocks and Dice faces count the displayed numeral and advance in on
   await press(page,'1 to 12')
   const diceColor = await card.locator('.blocks-number').evaluate(node => getComputedStyle(node).color)
   for (let n = 1; n <= 12; n++) {
+    await expect(card).toHaveAccessibleName('Dot count, ' + n + '. Tap for the next number')
     await expect(card.locator('.blocks-number')).toHaveText(String(n))
     await expect(card.locator('.blocks-number')).toHaveCSS('color',diceColor)
     await expect(card.locator('.die')).toHaveCount(Math.ceil(n/6))
