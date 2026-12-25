@@ -439,12 +439,18 @@ test('Both children can highlight the word on every screen as soon as they join'
     await nextSound(moon)
     await expect(star.locator('.letter.sound')).toHaveText('r')
     await expect(page.locator('.letter.sound')).toHaveText('r')
+    await letter(star,0).click({delay:650})
     await expect(tv.locator('img')).toHaveCount(0)
-    await press(page,'Show picture')
+    await expect(button(page,'Show picture')).toBeVisible()
+    await letter(page,0).click({delay:650})
     for (const screen of [star,moon,tv]) {
       await expect(screen.locator('.pair img')).toHaveAccessibleName('truck')
       await expect(screen.locator('.reading-card, .board-action, .tap-cue')).toHaveCount(0)
     }
+    await star.locator('.pair img').tap()
+    await expect(page.locator('.pair .print')).toHaveText('truck')
+    await page.locator('.pair .print').click()
+    for (const screen of [star,moon,tv]) await expect(screen.locator('.word')).toBeVisible()
   } finally { await star.close(); await moon.close() }
 })
 

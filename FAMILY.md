@@ -20,7 +20,7 @@ Tap **Back to game** on the parent phone to keep playing. Everyone can join in. 
 | Activity | Each child | Grown-up |
 | --- | --- | --- |
 | Name It | Point, name the picture or try a sound | Tap once to advance. Turn off **Show word with picture** in Settings to reveal the word with one tap and advance with the next |
-| Read It | Tap a letter to select a sound, tap beside the word to advance, or ask for help | Read along, select a sound or reveal the picture |
+| Read It | Tap a letter, tap beside the word for the next sound, or ask for help | Hold the board or tap **Picture** to reveal the picture. Tap the board again for the next word. |
 | ABC | Find both forms of the letter and name the picture | Tap to reveal the word and tap again to advance. Enable **Show ABC words** for one-tap play |
 | Number Blocks | Count the cubes or dice dots and say the number | Tap to reveal the number on every screen, then tap again to advance. Enable **Show number right away** for one-tap play |
 | Make the Number | Tap or drag to add dots. Tap a dot to remove it. Check the count and try matching rows when offered | Help count, show equal rows or choose the next card |

@@ -967,7 +967,7 @@ dialog[data-game=name] .pick-card { grid-template-columns: repeat(auto-fit, minm
   .playing[data-game="read"]:not(.kids) .round { margin-block: 3px 0 }
   .playing[data-game="read"]:not(.kids) .round-head { margin-block: 0 5px }
   .playing[data-game="read"]:not(.kids) .controls { padding: 6px; gap: 4px }
-  .playing[data-game="read"]:not(.kids) .controls .prompt { padding: 9px 12px; gap: 4px; border-radius: 14px }
+  .playing[data-game="read"]:not(.kids) .controls .prompt { padding: 6px 12px; gap: 4px; border-radius: 14px }
   .playing[data-game="read"]:not(.kids) .controls .prompt h2 { font-size: 1.18rem; text-wrap: balance }
   .playing[data-game="read"]:not(.kids) .controls .prompt p:last-child { font-size: .9375rem; line-height: 1.24 }
   .playing[data-game="read"]:not(.kids) .controls .turn-links { padding-top: 1px }
@@ -986,3 +986,30 @@ dialog[data-game=name] .pick-card { grid-template-columns: repeat(auto-fit, minm
 }
 
 .read-board .board-action.next { background: #2664ab; box-shadow: 0 3px 0 #194886 }
+.read-board, .read-board button { -webkit-touch-callout: none }
+.read-board.revealed {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.read-board.revealed img { -webkit-user-drag: none }
+.read-next {
+  grid-area: 2 / 1;
+  align-self: center;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .35rem;
+  margin: 0 4px 12px 10px;
+  color: var(--deep);
+  text-align: center;
+  line-height: 1.15;
+  font-weight: 850;
+}
+.read-next svg { width: 1.15rem; height: 1.15rem; flex: none }
+@container card (max-width: 18rem) {
+  .read-next { font-size: .875rem }
+  .read-next svg { display: none }
+}
+.read-board.revealed:active .board-action.next { background: #194886; box-shadow: none }

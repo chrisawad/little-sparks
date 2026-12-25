@@ -117,16 +117,12 @@ function CountTogether({ value, dice, shown }: { value: number, dice: boolean, s
 function ReadWord({ game, turn, last, word, send, kids }: {
   game: Game, turn: ReadTurn, last: boolean, word: string, send: Submit, kids: boolean
 }) {
-  const action = !turn.revealed ? 'Show picture' : last ? 'Finish set' : 'Next card'
   function tap() {
     if (turn.revealed) update(advance(game))
     else send({ ...turn, revealed: true }, true)
   }
   const select = (index?: number) => send(selectSound(turn,word,index))
-  return <ReadingBoard view={publicView(game)} onSound={select} showParts={kids}>
-    <BoardAction kind={turn.revealed ? 'next' : 'picture'} label={action}
-      caption={!turn.revealed ? 'Picture' : last ? 'Finish' : 'Next'} onClick={tap} />
-  </ReadingBoard>
+  return <ReadingBoard view={publicView(game)} onSound={select} showParts={kids} onAction={tap} last={last} />
 }
 
 function ReadIt({ turn, card }: { turn: ReadTurn, card: Card }) {
@@ -138,7 +134,7 @@ function ReadIt({ turn, card }: { turn: ReadTurn, card: Card }) {
   </Note>
   if (!sounding && !turn.together) return <div className="prompt" aria-live="polite" aria-atomic="true">
     <h2><BookOpen aria-hidden="true" size={20} /> Read the word</h2>
-    <p>Tap a letter or use Next sound. Then say the whole word.</p>
+    <p>Tap a letter or Next sound. Hold the board for a picture.</p>
   </div>
   return <Note title={sounding ? 'Read together' : 'Blend the sounds'}
     icon={<BookOpen aria-hidden="true" />}>
@@ -149,7 +145,7 @@ function ReadIt({ turn, card }: { turn: ReadTurn, card: Card }) {
       <h2>Now say the whole word.</h2>}
     <p>{sounding ? (last ? 'Say the last sound. Tap Next sound to blend.' :
       'Say the highlighted sound. Tap Next sound to continue.') :
-      'Choose Picture when you’re ready.'}</p>
+      'Hold the board or tap Picture.'}</p>
   </Note>
 }
 

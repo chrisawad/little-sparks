@@ -3,6 +3,7 @@ import { ArrowRight, Check, Delete, Eye, Image as Picture, Pointer, Shuffle, Typ
 import { count, equation, filled, has, pairedRows, problem, readingParts, validMarkers, type View } from './display.ts'
 import { renderScreen } from './screen.ts'
 import { useFrameDrag, type FillCells } from './useFrameDrag.ts'
+import { useReadPress } from './useReadPress.ts'
 
 type SoundTap = (letter?: number) => void
 
@@ -21,11 +22,12 @@ export function BoardAction({ kind, label, caption, onClick }: { kind: Action, l
   </button>
 }
 
-export function ReadingBoard({ view, onSound, showParts, children }: {
-  view: View, onSound: SoundTap, showParts?: boolean, children?: ReactNode
+export function ReadingBoard({ view, onSound, showParts, onAction, last }: {
+  view: View, onSound: SoundTap, showParts?: boolean, onAction?: () => void, last?: boolean
 }) {
   const reading = view.kind === 'word'
-  return <div className={reading ? 'read-board reading-card' : 'read-board'}>
+  const press = useReadPress(reading, onAction)
+  return <div className={reading ? 'read-board reading-card' : 'read-board revealed'} {...press}>
     {reading ? <WordCard view={view} onSound={onSound}>
       {showParts && <div className="sounds" role="group" aria-label={'Sounds in ' + view.word}>
         {readingParts(view.word).map((part, i, parts) => {
@@ -39,7 +41,10 @@ export function ReadingBoard({ view, onSound, showParts, children }: {
         })}
       </div>}
     </WordCard> : <LiveCard view={view} />}
-    {children}
+    {!reading && onAction && <span className="read-next" aria-hidden="true"><Pointer />Tap anywhere</span>}
+    {onAction && <BoardAction kind={reading ? 'picture' : 'next'}
+      label={reading ? 'Show picture' : last ? 'Finish set' : 'Next card'}
+      caption={reading ? 'Picture' : last ? 'Finish' : 'Next'} onClick={onAction} />}
   </div>
 }
 

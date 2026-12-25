@@ -21,7 +21,7 @@ The [What Works Clearinghouse reading guide for K–3](https://ies.ed.gov/ncee/w
 
 - Start with real words using sound patterns she knows from school. Keep the word in normal lowercase type. Withhold pictures, silhouettes, revealing sounds, category hints and pronunciation until she has tried. Avoid cycling through predictable pairs that let her guess by memory.
 - Tap a letter to highlight the whole spelling for its sound. Tap beside the word to move from left to right. Keep **sh** together in **fish** and **ck** together in **duck**. In **truck**, highlight **t** and **r** separately. After the last group, highlight the whole word for a smooth blend. The parent can say the sounds clearly and smoothly blend them into the whole word. Avoid teaching letter names as the sounds or adding a vowel after each consonant.
-- The picture icon reveals the matching image while the word remains visible. Ask a meaning question such as “Where would a fish live?” For a difficult word, model it, blend it together, try once more and show the picture. The adult taps the blue arrow to move on.
+- On the main device, hold the board or tap **Picture** to show the matching image alongside the word. Ask a meaning question such as “Where would a fish live?” For a difficult word, model it, blend it together, try once more and show the picture. The picture stays up until the adult taps the board or selects **Next**.
 - After an easy word, occasionally offer a sentence built from known patterns, or find the word in a book. Cards are one part of learning to read. Include shared stories outside the game.
 
 ### Example starter deck
