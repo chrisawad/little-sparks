@@ -264,7 +264,7 @@ function Help({ close }: { close: () => void }) {
         <Smartphone aria-hidden="true" /><div><h2>Play on more devices</h2>
           <p>Open Family and create a private room. Everyone who joins can tap the same board. Only the grown-up sees everyone’s guesses.</p></div>
         <BookOpen aria-hidden="true" /><div><h2>Read together</h2>
-        <p>In Name It, tap the picture to move on. Turn off Show word with picture in Settings to reveal the word on the first tap and move on with the next. In Read It, tap a letter to highlight a sound or tap beside the word for the next one. Choose Picture to reveal it.</p></div>
+        <p>In Name It, tap the picture to move on. Turn off Show word with picture in Settings to reveal the word on the first tap and move on with the next. In Read It, tap a letter to highlight a sound or tap beside the word for the next one. Press and hold anywhere on the board or tap Picture. Once the picture appears, tap the board again for the next word.</p></div>
       <Type aria-hidden="true" /><div><h2>Meet the alphabet</h2>
         <p>In ABC, point to the big and little letters. Tap the picture to see the word. Tap again for the next letter. Turn on Show ABC words in Settings for one-tap play.</p></div>
       <Hand aria-hidden="true" /><div><h2>Count together</h2>
